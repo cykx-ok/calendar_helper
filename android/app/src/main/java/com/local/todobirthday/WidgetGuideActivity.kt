@@ -27,10 +27,33 @@ import android.widget.Toast
  */
 class WidgetGuideActivity : Activity() {
 
+    companion object {
+        const val ACTION_PIN_RESULT = "com.local.todobirthday.PIN_RESULT"
+    }
+
+
     private lateinit var previewHost: FrameLayout
     private lateinit var chipRow: LinearLayout
     private lateinit var hint: TextView
     private var size = "small"
+
+    private val pinReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            val id = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
+            logPin("callback id=$id")
+            if (id != -1) {
+                hint.visibility = View.VISIBLE
+                hint.text = "已经放到桌面上了，回桌面就能看到这张卡片。"
+            }
+        }
+    }
+
+    /** 真机排查用：把 pin 的真实结果写进应用私有文件，`run-as ... cat files/pin.log` 能看。 */
+    private fun logPin(msg: String) {
+        runCatching {
+            java.io.File(filesDir, "pin.log").appendText("${System.currentTimeMillis()} $msg\n")
+        }
+    }
 
     private val night: Boolean
         get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -129,9 +152,9 @@ class WidgetGuideActivity : Activity() {
         ).apply { topMargin = dp(20) })
 
         val steps = listOf(
-            "回到桌面，长按空白处 2 秒，等图标开始晃",
-            "点底部「卡片」（其他手机叫「小组件」）",
-            "找到「日历小帮手」，选好尺寸拖到桌面上"
+            "点下面的按钮，系统会问要不要「添加到主屏幕」",
+            "弹出来就点「添加」，卡片直接落在桌面上",
+            "没弹出来也别急——国产系统经常吞掉这个弹窗，用右边的浮窗卡片一样能在桌面看到"
         )
         steps.forEachIndexed { index, text ->
             val row = LinearLayout(this).apply {
@@ -189,20 +212,17 @@ class WidgetGuideActivity : Activity() {
             setOnClickListener { pin() }
         }, LinearLayout.LayoutParams(0, dp(46), 1f))
         actions.addView(TextView(this).apply {
-            text = "去桌面"
+            text = "浮窗卡片"
             setTextColor(ink2)
             textSize = 13f
             gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
                 setStroke(dp(1), line)
                 setColor(Color.TRANSPARENT)
             }
-            setOnClickListener {
-                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                })
-            }
+            setOnClickListener { useOverlay() }
         }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(10) })
         root.addView(actions, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -211,6 +231,15 @@ class WidgetGuideActivity : Activity() {
         setContentView(root)
         renderPreview()
         applyInsets(root)
+        val filter = android.content.IntentFilter(ACTION_PIN_RESULT)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(pinReceiver, filter, android.content.Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(pinReceiver, filter)
+            }
+        }
     }
 
     /** Android 15+ 强制 edge-to-edge，这里自己让出状态栏，别把标题压在系统栏下面。 */
@@ -234,6 +263,21 @@ class WidgetGuideActivity : Activity() {
         }
         root.setOnApplyWindowInsetsListener { _, insets -> update(insets); insets }
         root.post { update(root.rootWindowInsets) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        OverlayService.setAppForeground(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        OverlayService.setAppForeground(false)
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(pinReceiver) }
+        super.onDestroy()
     }
 
     private fun buildChips() {
@@ -287,25 +331,59 @@ class WidgetGuideActivity : Activity() {
         }
         val name = ComponentName(this, cls)
         val before = runCatching { manager?.getAppWidgetIds(name)?.size ?: 0 }.getOrDefault(0)
+        val callback = android.app.PendingIntent.getBroadcast(
+            this, 0,
+            android.content.Intent(ACTION_PIN_RESULT).setPackage(packageName),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
         val requested = runCatching {
             manager != null && manager.isRequestPinAppWidgetSupported &&
-                manager.requestPinAppWidget(name, null, null)
-        }.getOrDefault(false)
+                manager.requestPinAppWidget(name, null, callback)
+        }.onFailure { logPin("throw ${it.message}") }.getOrDefault(false)
+        logPin("pin size=$size requested=$requested supported=${manager?.isRequestPinAppWidgetSupported}")
 
         hint.visibility = View.VISIBLE
         if (!requested) {
             hint.text = "这台手机的系统不支持一键添加，按上面三步手动放就行，30 秒的事。"
             return
         }
-        hint.text = "已经向系统发出请求，正在等它弹「添加到主屏幕」…"
+        hint.text = "正在打开系统的添加窗口…"
+        // 关键：系统的「添加卡片」对话框属于桌面进程，它只会浮在桌面那一层上。
+        // 我们全屏盖在前面时它会被压在底下，所以请求发出后把自己退到后台。
+        window.decorView.postDelayed({
+            runCatching { moveTaskToBack(true) }
+        }, 350)
         // 真机（realme / OPPO 等）经常「返回成功但什么都不弹」，两秒半后自己核对一下。
         android.os.Handler(mainLooper).postDelayed({
             val after = runCatching { manager?.getAppWidgetIds(name)?.size ?: 0 }.getOrDefault(0)
-            hint.text = if (after > before) {
-                "放好了，回桌面就能看到这张卡片。"
+            if (after > before) {
+                hint.text = "放好了，回桌面就能看到这张卡片。"
+            } else if (OverlayService.canDraw(this)) {
+                hint.text = "系统把添加窗口吞了（这台 realme 就是这样）。点右边「浮窗卡片」，一样能在桌面看到，还能随便拖。"
             } else {
-                "系统没有弹窗，说明这台手机不响应一键添加。按上面三步手动放：长按桌面空白处 →「卡片」→ 找到「日历小帮手」。"
+                hint.text = "系统把添加窗口吞了（这台 realme 就是这样）。点右边「浮窗卡片」，允许一次悬浮窗就行。"
             }
         }, 2600)
+    }
+
+    /** 系统桌面不收第三方卡片的机器上，用悬浮窗在桌面浮一张自己画的卡。 */
+    private fun useOverlay() {
+        if (!OverlayService.canDraw(this)) {
+            Toast.makeText(this, "先在列表里打开「日历小帮手」的开关，回来再点一次", Toast.LENGTH_LONG).show()
+            runCatching {
+                startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:$packageName")
+                    )
+                )
+            }
+            return
+        }
+        OverlayService.turnOn(this)
+        Toast.makeText(this, "浮窗卡片打开了，回桌面看看", Toast.LENGTH_SHORT).show()
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        })
     }
 }

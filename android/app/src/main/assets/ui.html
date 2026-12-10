@@ -267,7 +267,7 @@ section, li { contain:layout style; }
     <div class="field" id="widget-row" hidden>
       <span>
         <span class="label">加到桌面</span>
-        <span class="hint">点尺寸先看真实样子，再拖到桌面；系统不支持一键添加也能手动放</span>
+        <span class="hint">点尺寸先看真实样子，再交给系统放上桌面；系统不认就用下面那张浮窗卡片</span>
       </span>
       <span class="pin-chips">
         <button class="chip" type="button" data-pin="small">2×2 小卡</button>
@@ -275,6 +275,14 @@ section, li { contain:layout style; }
         <button class="chip" type="button" data-pin="large">4×4 大板</button>
       </span>
     </div>
+
+    <label class="field" id="overlay-row" hidden>
+      <span>
+        <span class="label">浮窗卡片</span>
+        <span class="hint">桌面不收卡片时用它：桌面上浮一张能拖动的日历卡，点一下进 app，点右上角 × 关掉</span>
+      </span>
+      <input type="checkbox" class="switch" id="overlay-toggle">
+    </label>
 
     <p class="group-title">提醒</p>
     <label class="field">
@@ -876,6 +884,8 @@ section, li { contain:layout style; }
       ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
       : '数据存在本机，导出后可以带到别的设备'
     byId('widget-row').hidden = !android
+  byId('overlay-row').hidden = !android
+  if (android) byId('overlay-toggle').checked = android.overlay === true
     byId('android-version-row').hidden = !android
     byId('android-version').textContent = android && android.version ? android.version + ' · 提醒由系统闹钟触发' : ''
     syncWhenChips()
@@ -1133,6 +1143,18 @@ section, li { contain:layout style; }
     toast(this.checked ? '常驻提醒条已打开，通知栏会一直挂着' : '常驻提醒条已关掉')
   })
   byId('notify-toggle').addEventListener('change', function () { call('updateSettings', { notify: this.checked }) })
+  byId('overlay-toggle').addEventListener('change', function () {
+    var want = this.checked
+    var box = this
+    call('overlayToggle', { on: want }).then(function (res) {
+      if (res && res.ok) {
+        toast(want ? '桌面浮窗卡片已打开，按 Home 键回桌面看看' : '浮窗卡片已关掉')
+      } else {
+        box.checked = false
+        toast('先在系统里允许「显示在其他应用上层」，回来再打开')
+      }
+    })
+  })
   byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })
   Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (chip) {
     chip.addEventListener('click', function () {

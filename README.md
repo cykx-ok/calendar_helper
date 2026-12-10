@@ -121,3 +121,11 @@ bash macos-src/standalone/build.sh
 - 设置页安卓化：无悬停项隐藏、数据位置文案、版本号
 - 全局 `[hidden] { display:none !important }`，修掉条件行藏不住的样式冲突
 - 模拟器（Pixel 6 / Android 14）验证：闹钟偏差 10~13ms、通知 actions=2、点完成写回 data.json 并重排
+
+## 2.3（2026-12-10）
+
+真机（realme RMX3800 / Android 16）上把「桌面卡片」这条链路追到底：`requestPinAppWidget` 返回 true，系统也启动了 launcher 的 `AddItemActivity`（CONFIRM_PIN_APPWIDGET），但该 Activity 在 15ms 内 `finish()`，屏幕上什么都不显示，成功回调也不触发；桌面「卡片」中心不收录任何第三方卡片，长按图标也没有「小部件」入口。结论是这台机器的桌面只认白名单，widget 代码本身没问题。
+
+于是加了一个不依赖桌面白名单的形态：`OverlayService`（悬浮窗卡片）——可拖动并记住坐标、点击进 app、右上角 × 关闭、数据实时联动、app 前台自动隐藏、开机/回桌面自动恢复。设置页「桌面」组新增「浮窗卡片」开关；引导页三步文案改成真话，底部右侧按钮改为「浮窗卡片」；`pin()` 时先把引导页退到后台，让系统的添加对话框有机会浮出来。三星尺寸预览、常驻条、提醒逻辑保持不变。
+
+已知限制：浮窗卡片需要 SYSTEM_ALERT_WINDOW，浮在所有应用之上，不是桌面原生格子。

@@ -148,5 +148,6 @@ class BootReceiver : BroadcastReceiver() {
         Reminders.catchUp(app)
         CalendarWidget.refreshAll(app)
         Reminders.refreshOngoing(app)
+        if (OverlayService.isOn(app) && OverlayService.canDraw(app)) OverlayService.turnOn(app)
     }
 }

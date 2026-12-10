@@ -64,7 +64,7 @@ object CalendarWidget {
         return PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private data class Snapshot(
+    internal data class Snapshot(
         val day: String,
         val monthLine: String,
         val monthShort: String,
@@ -80,7 +80,7 @@ object CalendarWidget {
         val weekAdded: Int,
     )
 
-    private fun snapshot(context: Context): Snapshot {
+    internal fun snapshot(context: Context): Snapshot {
         val today = LocalDate.now()
         val data = runCatching { Store.load() }.getOrDefault(org.json.JSONObject())
         val state = runCatching {

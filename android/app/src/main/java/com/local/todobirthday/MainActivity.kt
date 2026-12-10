@@ -151,10 +151,14 @@ class MainActivity : Activity() {
         pushState()
         CalendarWidget.refreshAll(this)
         Reminders.refreshOngoing(this)
+        OverlayService.refresh(this)
     }
 
     override fun onResume() {
         super.onResume()
+        // 浮窗卡片（桌面那张）被系统回收过就顺手拉起来
+        if (OverlayService.isOn(this) && OverlayService.canDraw(this)) OverlayService.turnOn(this)
+        OverlayService.setAppForeground(true)
         val filter = IntentFilter(ReminderReceiver.ACTION_REFRESH)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(refreshReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -169,6 +173,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        OverlayService.setAppForeground(false)
         runCatching { unregisterReceiver(refreshReceiver) }
     }
 
@@ -265,6 +270,8 @@ class MainActivity : Activity() {
             put("notifications", notificationGranted())
             put("exactAlarm", exactAlarmGranted())
             put("version", runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "")
+            put("overlay", OverlayService.isOn(this@MainActivity))
+            put("overlayGranted", OverlayService.canDraw(this@MainActivity))
         })
         json.put("state", state)
         return json
@@ -316,6 +323,33 @@ class MainActivity : Activity() {
                 Intent(this, WidgetGuideActivity::class.java)
                     .putExtra("size", payload.optString("size"))
             )
+            reply(JSONObject().put("ok", true))
+            return
+        }
+        if (action == "overlayState") {
+            reply(
+                JSONObject().put("ok", true).put("on", OverlayService.isOn(this))
+                    .put("granted", OverlayService.canDraw(this))
+            )
+            return
+        }
+        if (action == "overlayToggle") {
+            val want = payload.optBoolean("on")
+            if (want && !OverlayService.canDraw(this)) {
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                    )
+                }
+                reply(JSONObject().put("ok", false).put("needPermission", true).put("on", false))
+                return
+            }
+            if (want) OverlayService.turnOn(this) else OverlayService.turnOff(this)
+            reply(JSONObject().put("ok", true).put("on", OverlayService.isOn(this)))
+            return
+        }
+        if (action == "overlayRefresh") {
+            OverlayService.refresh(this)
             reply(JSONObject().put("ok", true))
             return
         }
