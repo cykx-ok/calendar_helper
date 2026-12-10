@@ -14,6 +14,14 @@
         android:name="android.software.live_wallpaper"
         android:required="false" />
 
+    <!-- 要知道当前是不是在桌面（「卡片总在最后」用），需要能看见桌面这个应用 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

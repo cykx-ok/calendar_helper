@@ -303,6 +303,17 @@ section, li { contain:layout style; }
       <input type="checkbox" class="switch" id="overlay-toggle">
     </label>
 
+    <div class="field" id="overlay-scope-row" hidden>
+      <span>
+        <span class="label">浮窗卡片的位置</span>
+        <span class="hint">总在最前会盖在别的应用上；总在最后只在桌面出现，一开应用就收起</span>
+      </span>
+      <span class="pin-chips">
+        <button class="chip" type="button" data-scope="top">总在最前</button>
+        <button class="chip" type="button" data-scope="desktop">总在最后</button>
+      </span>
+    </div>
+
     <p class="group-title">提醒</p>
     <label class="field">
       <span><span class="label">通知提醒</span><span class="hint">关掉之后一条都不会响</span></span>
@@ -913,7 +924,14 @@ section, li { contain:layout style; }
     })
   }
   byId('overlay-row').hidden = !android
+  byId('overlay-scope-row').hidden = !android
   if (android) byId('overlay-toggle').checked = android.overlay === true
+  if (android) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-scope]'), function (chip) {
+      var on = chip.getAttribute('data-scope') === (android.overlayScope || 'top')
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+  }
     byId('android-version-row').hidden = !android
     byId('android-version').textContent = android && android.version ? android.version + ' · 提醒由系统闹钟触发' : ''
     syncWhenChips()
@@ -1200,6 +1218,14 @@ section, li { contain:layout style; }
         box.checked = false
         toast('先在系统里允许「显示在其他应用上层」，回来再打开')
       }
+    })
+  })
+  Array.prototype.forEach.call(document.querySelectorAll('[data-scope]'), function (chip) {
+    chip.addEventListener('click', function () {
+      var scope = chip.getAttribute('data-scope')
+      call('overlayScope', { scope: scope }).then(function () {
+        toast(scope === 'desktop' ? '卡片只会在桌面出现，开应用就自动收起' : '卡片会一直浮在最前面')
+      })
     })
   })
   byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })

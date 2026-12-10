@@ -274,6 +274,8 @@ class MainActivity : Activity() {
             put("version", runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "")
             put("overlay", OverlayService.isOn(this@MainActivity))
             put("overlayGranted", OverlayService.canDraw(this@MainActivity))
+            put("overlayScope", OverlayService.scope(this@MainActivity))
+            put("usageGranted", OverlayService.hasUsageAccess(this@MainActivity))
             put("wallpaper", CardWallpaperService.isActive(this@MainActivity))
             put("wallpaperWide", getSharedPreferences(CardWallpaperService.PREFS, 0)
                 .getBoolean(CardWallpaperService.KEY_WIDE, false))
@@ -351,6 +353,19 @@ class MainActivity : Activity() {
             }
             if (want) OverlayService.turnOn(this) else OverlayService.turnOff(this)
             reply(JSONObject().put("ok", true).put("on", OverlayService.isOn(this)))
+            return
+        }
+        if (action == "overlayScope") {
+            val want = if (payload.optString("scope") == OverlayService.SCOPE_DESKTOP)
+                OverlayService.SCOPE_DESKTOP else OverlayService.SCOPE_TOP
+            if (want == OverlayService.SCOPE_DESKTOP && !OverlayService.hasUsageAccess(this)) {
+                runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                replyState()
+                toast("先给一次「使用情况访问」权限，它才知道你什么时候在桌面")
+                return
+            }
+            OverlayService.setScope(this, want)
+            replyState()
             return
         }
         if (action == "overlayRefresh") {

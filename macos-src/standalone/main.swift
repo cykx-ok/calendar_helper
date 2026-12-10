@@ -938,9 +938,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         card.state = DesktopCard.shared.isVisible ? .on : .off
         card.toolTip = "贴在桌面上的那张日历卡；再点一下收起"
         menu.addItem(card)
-        let top = actionable("卡片总在最前", #selector(toggleCardOnTop))
-        top.state = DesktopCard.shared.staysOnTop ? .on : .off
-        menu.addItem(top)
+        let front = actionable("卡片总在最前", #selector(pickCardLayer(_:)))
+        front.representedObject = "front"
+        front.state = DesktopCard.shared.staysOnTop ? .on : .off
+        menu.addItem(front)
+        let back = actionable("卡片总在最后", #selector(pickCardLayer(_:)))
+        back.representedObject = "back"
+        back.toolTip = "贴着桌面、被所有窗口盖住；按 F11 或「显示桌面」才看得到"
+        back.state = DesktopCard.shared.staysOnTop ? .off : .on
+        menu.addItem(back)
 
         let sizeMenu = NSMenu()
         for option in CardSize.allCases {
@@ -983,8 +989,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     @objc private func refreshMenu() { statusItem.menu?.update() }
 
-    @objc private func toggleCardOnTop() {
-        DesktopCard.shared.staysOnTop.toggle()
+    @objc private func pickCardLayer(_ sender: NSMenuItem) {
+        let front = (sender.representedObject as? String) != "back"
+        DesktopCard.shared.staysOnTop = front
         statusItem.menu?.update()
     }
 
