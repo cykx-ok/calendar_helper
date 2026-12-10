@@ -276,6 +276,25 @@ section, li { contain:layout style; }
       </span>
     </div>
 
+    <label class="field" id="wp-row" hidden>
+      <span>
+        <span class="label">桌面壁纸卡片</span>
+        <span class="hint">把卡片画进壁纸：在图标下面、在应用后面，滑到哪页都在。打开后系统会问一次要不要换壁纸</span>
+      </span>
+      <input type="checkbox" class="switch" id="wp-toggle">
+    </label>
+
+    <div class="field" id="wp-size-row" hidden>
+      <span>
+        <span class="label">壁纸卡片尺寸</span>
+        <span class="hint">宽卡右边多一列最近三件待办</span>
+      </span>
+      <span class="pin-chips">
+        <button class="chip" type="button" data-wpsize="small">2×2 小卡</button>
+        <button class="chip" type="button" data-wpsize="wide">4×2 宽卡</button>
+      </span>
+    </div>
+
     <label class="field" id="overlay-row" hidden>
       <span>
         <span class="label">浮窗卡片</span>
@@ -884,6 +903,15 @@ section, li { contain:layout style; }
       ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
       : '数据存在本机，导出后可以带到别的设备'
     byId('widget-row').hidden = !android
+  byId('wp-row').hidden = !android
+  byId('wp-size-row').hidden = !android || !(android && android.wallpaper === true)
+  if (android) byId('wp-toggle').checked = android.wallpaper === true
+  if (android) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-wpsize]'), function (chip) {
+      var on = (chip.getAttribute('data-wpsize') === 'wide') === (android.wallpaperWide === true)
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+  }
   byId('overlay-row').hidden = !android
   if (android) byId('overlay-toggle').checked = android.overlay === true
     byId('android-version-row').hidden = !android
@@ -1143,6 +1171,25 @@ section, li { contain:layout style; }
     toast(this.checked ? '常驻提醒条已打开，通知栏会一直挂着' : '常驻提醒条已关掉')
   })
   byId('notify-toggle').addEventListener('change', function () { call('updateSettings', { notify: this.checked }) })
+  byId('wp-toggle').addEventListener('change', function () {
+    var want = this.checked
+    var box = this
+    call('wallpaperSet', { on: want }).then(function (res) {
+      if (res && res.ok) {
+        toast(want ? '系统会问一次要不要换成这张壁纸，点「设置壁纸」就行' : '换个普通壁纸就关掉了')
+      } else {
+        box.checked = !want
+        toast('这台机器没开启动态壁纸入口')
+      }
+    })
+  })
+  Array.prototype.forEach.call(document.querySelectorAll('[data-wpsize]'), function (chip) {
+    chip.addEventListener('click', function () {
+      call('wallpaperSize', { size: chip.getAttribute('data-wpsize') }).then(function () {
+        toast(chip.getAttribute('data-wpsize') === 'wide' ? '壁纸卡片换成宽卡' : '壁纸卡片换成小卡')
+      })
+    })
+  })
   byId('overlay-toggle').addEventListener('change', function () {
     var want = this.checked
     var box = this
