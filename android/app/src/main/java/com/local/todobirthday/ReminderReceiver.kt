@@ -1,0 +1,129 @@
+package com.local.todobirthday
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import org.json.JSONObject
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+/** 闹钟到点、以及通知上的「完成 / 推迟」都走这里。 */
+class ReminderReceiver : BroadcastReceiver() {
+
+    companion object {
+        const val ACTION_FIRE = "com.local.todobirthday.FIRE"
+        const val ACTION_COMPLETE = "com.local.todobirthday.COMPLETE"
+        const val ACTION_SNOOZE = "com.local.todobirthday.SNOOZE"
+        const val ACTION_REFRESH = "com.local.todobirthday.REFRESH"
+        private val MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext
+        when (intent.action) {
+            ACTION_COMPLETE -> {
+                val id = intent.getStringExtra("id") ?: return
+                Reminders.cancelNotification(app, id)
+                complete(app, id)
+                Reminders.reschedule(app)
+                app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
+            }
+            ACTION_SNOOZE -> {
+                val id = intent.getStringExtra("id") ?: return
+                Reminders.cancelNotification(app, id)
+                snooze(app, id)
+                Reminders.reschedule(app)
+                app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
+            }
+            else -> {
+                val key = intent.getStringExtra("key") ?: return
+                val title = intent.getStringExtra("title") ?: "提醒"
+                val body = intent.getStringExtra("body") ?: ""
+                val target = intent.getStringExtra("target") ?: ""
+                Log.i("CalendarHelper", "fire $key at ${System.currentTimeMillis()} (intent at ${intent.getLongExtra("at", 0)})")
+                Reminders.markFired(key)
+                Reminders.post(app, title, body, target, key)
+            }
+        }
+    }
+
+    private fun complete(context: Context, id: String) {
+        Store.mutate { data ->
+            val todos = Logic.objects(data.optJSONArray("todos"))
+            val target = todos.firstOrNull { it.optString("id") == id } ?: return@mutate "这条待办已不存在"
+            val list = Logic.arrayOf(todos.map { todo ->
+                if (todo.optString("id") != id) todo else JSONObject(todo.toString()).apply {
+                    put("done", true)
+                    put("doneAt", Logic.nowIso())
+                }
+            })
+            data.put("todos", list)
+            // 重复的待办勾完自动生成下一次
+            val repeat = target.optString("repeat", "none")
+            if (repeat == "weekly" || repeat == "monthly") {
+                val due = Logic.parseDue(target.optString("due"))
+                if (due != null) {
+                    var cursor = LocalDateTime.of(due.date, due.time ?: java.time.LocalTime.of(9, 0))
+                    val step = if (repeat == "monthly") java.time.Period.ofMonths(1) else java.time.Period.ofWeeks(1)
+                    val now = LocalDateTime.now()
+                    var guard = 0
+                    while (!cursor.isAfter(now) && guard < 500) {
+                        cursor = cursor.plus(step)
+                        guard += 1
+                    }
+                    val text = Logic.dueText(cursor.toLocalDate(), if (due.time != null) cursor.toLocalTime() else null)
+                    val next = JSONObject().apply {
+                        put("id", java.util.UUID.randomUUID().toString())
+                        put("title", target.optString("title"))
+                        put("due", text)
+                        put("done", false)
+                        put("repeat", repeat)
+                        put("auto", true)
+                        put("createdAt", Logic.nowIso())
+                        put("doneAt", "")
+                    }
+                    data.put("todos", Logic.arrayOf(Logic.objects(data.optJSONArray("todos")) + next))
+                }
+            }
+            null
+        }
+    }
+
+    private fun snooze(context: Context, id: String) {
+        Store.mutate { data ->
+            val todos = Logic.objects(data.optJSONArray("todos"))
+            if (todos.none { it.optString("id") == id }) return@mutate "这条待办已不存在"
+            val next = LocalDateTime.now().plusHours(1)
+            val text = MINUTE.format(next)
+            data.put("todos", Logic.arrayOf(todos.map { todo ->
+                if (todo.optString("id") != id) todo else JSONObject(todo.toString()).apply {
+                    put("due", text)
+                }
+            }))
+            val fired = data.optJSONObject("fired") ?: JSONObject()
+            val keys = fired.keys().asSequence().filter { it.startsWith("t:$id:") }.toList()
+            keys.forEach { fired.remove(it) }
+            data.put("fired", fired)
+            null
+        }
+    }
+}
+
+/** 开机、应用更新、改时间/时区后，重排闹钟并补发最近 24 小时漏掉的提醒。 */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_TIMEZONE_CHANGED
+        ) return
+        val app = context.applicationContext
+        Store.init(app)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Reminders.ensureChannels(app)
+        Reminders.reschedule(app)
+        Reminders.catchUp(app)
+    }
+}

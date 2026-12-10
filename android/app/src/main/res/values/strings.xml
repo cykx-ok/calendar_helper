@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日历小帮手</string>
+    <string name="channel_reminders">提醒</string>
+    <string name="channel_digest">逾期汇总</string>
+</resources>

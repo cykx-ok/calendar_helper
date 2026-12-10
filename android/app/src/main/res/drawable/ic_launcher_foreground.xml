@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 米白卡片 -->
+    <path
+        android:fillColor="#FFFCF7"
+        android:pathData="M30,34 C30,30.7 32.7,28 36,28 L72,28 C75.3,28 78,30.7 78,34 L78,76 C78,79.3 75.3,82 72,82 L36,82 C32.7,82 30,79.3 30,76 Z" />
+    <!-- 陶土色抬头 -->
+    <path
+        android:fillColor="#B4562F"
+        android:pathData="M30,34 C30,30.7 32.7,28 36,28 L72,28 C75.3,28 78,30.7 78,34 L78,43 L30,43 Z" />
+    <!-- 挂环 -->
+    <path
+        android:fillColor="#FFFCF7"
+        android:pathData="M41,24 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="#FFFCF7"
+        android:pathData="M67,24 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <!-- 日期格 -->
+    <path
+        android:fillColor="#B4562F"
+        android:pathData="M38,52 L46,52 L46,58 L38,58 Z" />
+    <path
+        android:fillColor="#E7DED1"
+        android:pathData="M50,52 L58,52 L58,58 L50,58 Z" />
+    <path
+        android:fillColor="#E7DED1"
+        android:pathData="M62,52 L70,52 L70,58 L62,58 Z" />
+    <path
+        android:fillColor="#E7DED1"
+        android:pathData="M38,62 L46,62 L46,68 L38,68 Z" />
+    <path
+        android:fillColor="#B4562F"
+        android:pathData="M50,62 L58,62 L58,68 L50,68 Z" />
+    <path
+        android:fillColor="#E7DED1"
+        android:pathData="M62,62 L70,62 L70,68 L62,68 Z" />
+</vector>

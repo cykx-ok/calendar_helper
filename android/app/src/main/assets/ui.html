@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>待办与生日</title>
+<style>
+/* Paper & terracotta — the same palette as the app icon. */
+:root {
+  color-scheme: light dark;
+  --paper:#F5F0E8; --card:#FFFCF7; --ink:#221E19; --ink2:#6E6455; --ink3:#A1937F;
+  --line:rgba(74,60,44,.10); --line2:rgba(74,60,44,.18); --wash:rgba(74,60,44,.045);
+  --terra:#B4562F; --terra-ink:#FFF8F1; --terra-soft:rgba(180,86,47,.10);
+  --late:#A63A2A; --soon:#9C6A1E;
+  --shadow:0 1px 2px rgba(60,45,30,.04), 0 10px 28px rgba(60,45,30,.05);
+  --serif:"Iowan Old Style", "Songti SC", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#161210; --card:#221D18; --ink:#F2ECE3; --ink2:#B3A693; --ink3:#7E7263;
+    --line:rgba(242,236,227,.09); --line2:rgba(242,236,227,.18); --wash:rgba(242,236,227,.05);
+    --terra:#D4845A; --terra-ink:#241B13; --terra-soft:rgba(212,132,90,.16);
+    --late:#E39884; --soon:#D8B07A;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 12px 30px rgba(0,0,0,.30);
+  }
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html { -webkit-font-smoothing:antialiased; }
+body { margin:0; padding:16px 14px 18px; background:var(--paper); color:var(--ink);
+  font:12.5px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  letter-spacing:.01em; }
+main { max-width:430px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+::selection { background:var(--terra-soft); }
+
+/* ---------- header: the date reads like a calendar leaf ---------- */
+header { display:flex; align-items:center; gap:14px; padding:2px 4px 0; }
+.cal { display:flex; flex-direction:column; align-items:center; gap:6px; padding-top:2px; }
+.cal-num { font-family:var(--serif); font-size:50px; line-height:.92; font-weight:500;
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+.cal-rule { width:26px; height:3px; border-radius:2px; background:var(--terra); }
+.meta { display:flex; flex-direction:column; gap:3px; padding-top:4px; }
+.date-line { font-size:14px; font-weight:600; letter-spacing:.02em; display:flex; gap:7px; align-items:baseline; }
+.date-line .sep { color:var(--ink3); font-weight:400; }
+.lunar { color:var(--ink2); font-size:11px; letter-spacing:.05em; }
+.tools { margin-left:auto; display:flex; gap:6px; align-self:flex-start; padding-top:6px; }
+.icon { height:28px; width:28px; padding:0; border-radius:9px; background:transparent;
+  border:1px solid var(--line); color:var(--ink2); font-size:12px; line-height:1; cursor:pointer;
+  transition:background .16s, color .16s, border-color .16s; }
+.icon:hover { background:var(--card); color:var(--ink); border-color:var(--line2); }
+.icon[aria-pressed=true] { background:var(--terra-soft); color:var(--terra); border-color:transparent; }
+.digest { margin:2px 4px 0; color:var(--ink2); font-size:11px; letter-spacing:.03em; min-height:16px; }
+.digest strong { color:var(--late); font-weight:600; }
+
+/* ---------- cards ---------- */
+section { background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow);
+  animation:rise .32s ease both; }
+section[hidden] { display:none; }
+section:nth-child(4) { animation-delay:.03s; }
+section:nth-child(5) { animation-delay:.06s; }
+section:nth-child(6) { animation-delay:.09s; }
+h2 { margin:0; font-size:10.5px; font-weight:600; color:var(--ink3);
+  letter-spacing:.16em; display:flex; justify-content:space-between; align-items:center; }
+h2 .count { font-size:10px; letter-spacing:.06em; color:var(--ink2); background:var(--wash);
+  padding:1px 7px; border-radius:999px; font-weight:500; }
+ul { list-style:none; margin:0; padding:0; }
+
+/* ---------- rows ---------- */
+li { display:flex; align-items:center; gap:10px; padding:9px 0;
+  border-bottom:1px solid var(--line); position:relative; }
+li:last-child { border-bottom:0; padding-bottom:2px; }
+li.group { padding:12px 0 4px; border-bottom:0; color:var(--ink3);
+  font-size:10px; letter-spacing:.14em; gap:8px; }
+li.group::after { content:''; flex:1; height:1px; background:var(--line); }
+li.group.overdue { color:var(--late); }
+li.group.overdue::after { background:var(--terra-soft); }
+.name { flex:1; min-width:0; overflow-wrap:anywhere; font-size:12.5px; line-height:1.5; }
+.tiny { display:block; color:var(--ink3); font-size:10.5px; letter-spacing:.02em; margin-top:1px; }
+.due { color:var(--ink2); font-size:10.5px; flex:none; background:var(--wash);
+  padding:2px 8px; border-radius:999px; letter-spacing:.03em; white-space:nowrap; }
+.due.late { color:var(--late); background:var(--terra-soft); font-weight:500; }
+.due.soon { color:var(--soon); background:transparent; }
+
+/* the checkbox is a hand-drawn ring, not a system square */
+ul input[type=checkbox] { appearance:none; -webkit-appearance:none; width:16px; height:16px;
+  border:1.4px solid var(--line2); border-radius:50%; background:transparent; margin:2px 0 0;
+  flex:none; cursor:pointer; position:relative; transition:border-color .16s, background .16s; }
+ul input[type=checkbox]:hover { border-color:var(--terra); }
+ul input[type=checkbox]:checked { background:var(--terra); border-color:var(--terra); }
+ul input[type=checkbox]:checked::after { content:''; position:absolute; left:4.4px; top:2.6px;
+  width:4px; height:7px; border:solid var(--terra-ink); border-width:0 1.6px 1.6px 0; transform:rotate(42deg); }
+
+/* row actions stay quiet until the pointer arrives */
+.ghost { background:transparent; border:0; color:var(--ink3); height:22px; min-width:22px;
+  padding:0 4px; font-size:11px; border-radius:6px; cursor:pointer; opacity:0;
+  transition:opacity .15s, background .15s, color .15s; }
+li:hover .ghost, li:focus-within .ghost, li.editing .ghost, li.snooze .ghost { opacity:1; }
+.ghost:hover { background:var(--wash); color:var(--ink); }
+.ghost[data-remove]:hover { color:var(--late); }
+li.editing { background:var(--terra-soft); border-radius:10px; padding-left:8px; padding-right:8px;
+  border-bottom-color:transparent; }
+li.flash { animation:flash 1.6s ease-out 2; border-radius:10px; }
+@keyframes flash { 0%,40% { background:var(--terra-soft); } 100% { background:transparent; } }
+
+/* ---------- composer ---------- */
+form { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+input, select { height:30px; border:1px solid var(--line); border-radius:9px;
+  background:var(--paper); color:var(--ink); font:inherit; font-size:12px; padding:0 9px;
+  outline:none; transition:border-color .16s, box-shadow .16s, background .16s; }
+input:hover, select:hover { border-color:var(--line2); }
+input:focus, select:focus { border-color:var(--terra); box-shadow:0 0 0 3px var(--terra-soft); background:var(--card); }
+input::placeholder { color:var(--ink3); }
+input[type=number] { -moz-appearance:textfield; }
+form input[type=text] { flex:1 1 100%; height:32px; }
+#birthday-form input[type=number] { width:46px; padding:0 6px; }
+#birthday-form select { max-width:74px; }
+#todo-form select { max-width:72px; }
+#todo-form input[type=date] { flex:1 1 auto; }
+#leap-row[hidden] { display:none; }
+/* 安卓用原生选择器，网页里这两个输入框只负责存值 */
+.android #todo-date, .android #todo-time { display:none; }
+#todo-when[hidden] { display:none; }
+button { height:30px; padding:0 14px; border:0; border-radius:9px; background:var(--terra);
+  color:var(--terra-ink); font:inherit; font-size:12px; font-weight:500; cursor:pointer;
+  letter-spacing:.04em; transition:filter .16s, transform .1s; }
+button:hover { filter:brightness(1.06); }
+button:active { transform:translateY(1px); }
+.link { align-self:flex-start; height:auto; padding:2px 0; border:0; background:transparent;
+  color:var(--ink3); font-size:11px; font-weight:400; cursor:pointer; letter-spacing:.04em; }
+.link:hover { color:var(--terra); filter:none; }
+.empty { color:var(--ink3); font-size:11.5px; padding:14px 0 12px; justify-content:center;
+  letter-spacing:.04em; }
+
+/* ---------- chips & snooze ---------- */
+.chip { height:23px; padding:0 7px; border:1px solid var(--line); border-radius:999px;
+  background:transparent; color:var(--ink2); font-size:11px; font-weight:400; cursor:pointer;
+  letter-spacing:.02em; transition:all .15s; }
+.chip:hover { border-color:var(--terra); color:var(--terra); filter:none; }
+.chip[aria-pressed=true] { background:var(--terra); color:var(--terra-ink); border-color:transparent; }
+.chips { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:-2px; }
+#event-milestones .chip { font-size:10.5px; letter-spacing:0; }
+li.snooze { border-bottom:0; padding:0 0 10px 26px; gap:6px; align-items:center;
+  animation:rise .18s ease both; }
+li.snooze .hint { font-size:10px; color:var(--ink3); letter-spacing:.05em; }
+
+/* ---------- settings ---------- */
+.field { display:flex; align-items:center; justify-content:space-between; gap:12px;
+  font-size:12px; padding:9px 0; border-bottom:1px solid var(--line); }
+.field:last-child { border-bottom:0; padding-bottom:0; }
+.field .hint { display:block; color:var(--ink3); font-size:10.5px; margin-top:1px; }
+.field select { flex:none; max-width:56%; }
+.stat { color:var(--ink2); font-size:11px; letter-spacing:.04em; }
+input.switch { appearance:none; -webkit-appearance:none; width:34px; height:20px; flex:none;
+  border-radius:999px; border:1px solid var(--line2); background:var(--wash); position:relative;
+  cursor:pointer; padding:0; transition:background .18s, border-color .18s; }
+input.switch::after { content:''; position:absolute; top:2px; left:2px; width:14px; height:14px;
+  border-radius:50%; background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.22);
+  transition:transform .18s; }
+input.switch:checked { background:var(--terra); border-color:var(--terra); }
+input.switch:checked::after { transform:translateX(14px); background:var(--terra-ink); }
+
+/* ---------- search & tooltip ---------- */
+#searchrow { display:flex; animation:rise .18s ease both; }
+#searchrow[hidden] { display:none; }
+#searchrow input { flex:1; height:32px; background:var(--card); border-radius:11px; }
+#tip { position:fixed; z-index:20; max-width:250px; padding:10px 12px; border-radius:12px;
+  background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);
+  font-size:11px; line-height:1.7; color:var(--ink); pointer-events:none; }
+#tip[hidden] { display:none; }
+#tip span { display:block; color:var(--ink2); }
+#tip b { font-weight:600; color:var(--ink); margin-right:6px; }
+
+@keyframes rise { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+}
+::-webkit-scrollbar { width:0; height:0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="cal"><div class="cal-num" id="day">--</div><div class="cal-rule"></div></div>
+    <div class="meta">
+      <div class="date-line"><span id="year"></span><span class="sep">·</span><span id="month"></span><span class="sep">·</span><span id="weekday"></span></div>
+      <div class="lunar" id="lunar"></div>
+    </div>
+    <div class="tools">
+      <button class="icon" id="search-toggle" type="button" title="搜索" aria-label="搜索">搜</button>
+      <button class="icon" id="gear" type="button" title="设置" aria-label="设置">&#9881;</button>
+    </div>
+  </header>
+
+  <div class="digest" id="digest"></div>
+
+  <div id="searchrow" hidden>
+    <input type="text" id="search" placeholder="搜索待办、生日、纪念日">
+  </div>
+
+  <section id="settings" hidden>
+    <h2>设置</h2>
+    <label class="field">
+      <span><span class="label">生日右侧显示</span><span class="hint">还有多少天 / 已过多少天 / 哪一天</span></span>
+      <select id="birthday-mode">
+        <option value="countdown">还有多少天</option>
+        <option value="elapsed">已经过了多少天</option>
+        <option value="date">哪一天</option>
+        <option value="all">日期 + 两个天数</option>
+      </select>
+    </label>
+    <label class="field" id="tooltip-field">
+      <span><span class="label">悬停显示细节</span><span class="hint">鼠标移到条目上弹出详情</span></span>
+      <input type="checkbox" class="switch" id="tooltip-toggle">
+    </label>
+    <label class="field">
+      <span class="label">显示待办</span>
+      <input type="checkbox" class="switch" id="show-todos">
+    </label>
+    <label class="field">
+      <span class="label">显示纪念日</span>
+      <input type="checkbox" class="switch" id="show-events">
+    </label>
+    <label class="field">
+      <span><span class="label">逾期每天提醒</span><span class="hint">没完成的待办每天汇总提醒一次</span></span>
+      <input type="checkbox" class="switch" id="overdue-daily">
+    </label>
+    <div class="field">
+      <span class="stat" id="weekly-stat"></span>
+    </div>
+    <div class="field">
+      <span class="hint" id="data-hint">数据在 ~/.dsh/todo-birthday-reminders，每天自动备份保留 14 天</span>
+    </div>
+    <div class="field">
+      <span class="label">数据</span>
+      <span style="display:flex;gap:6px">
+        <button class="chip" type="button" id="export-data">导出</button>
+        <button class="chip" type="button" id="import-data">导入</button>
+      </span>
+    </div>
+    <div class="field" id="android-notify-row" hidden>
+      <span><span class="label">系统通知</span><span class="hint" id="android-notify-hint">到点会弹通知</span></span>
+      <button class="chip" type="button" id="android-notify">开启</button>
+    </div>
+    <div class="field" id="android-exact-row" hidden>
+      <span><span class="label">准时提醒</span><span class="hint" id="android-exact-hint">允许精确闹钟，误差在一分钟内</span></span>
+      <button class="chip" type="button" id="android-exact">开启</button>
+    </div>
+    <div class="field" id="android-version-row" hidden>
+      <span><span class="label">版本</span><span class="hint" id="android-version"></span></span>
+    </div>
+    <div class="field" id="android-test-row" hidden>
+      <span><span class="label">测试通知</span><span class="hint">发一条通知，确认能看到</span></span>
+      <button class="chip" type="button" id="android-test">发送</button>
+    </div>
+  </section>
+
+  <section id="todo-section">
+    <h2><span>待办</span><span class="count" id="todo-count"></span></h2>
+    <form id="todo-form">
+      <input type="text" id="todo-title" placeholder="记点什么，例如：明天 9 点 开会" maxlength="200">
+    <div class="chips" id="todo-when" hidden>
+      <button type="button" class="chip" id="pick-date">日期</button>
+      <button type="button" class="chip" id="pick-time">时间</button>
+    </div>
+      <input type="date" id="todo-date">
+      <input type="time" id="todo-time">
+      <select id="todo-repeat"><option value="none">单次</option><option value="weekly">每周</option><option value="monthly">每月</option></select>
+      <button type="submit" id="todo-submit">添加</button>
+    </form>
+    <ul id="todos"></ul>
+    <button type="button" class="link" id="clear-done" hidden>清除已完成</button>
+  </section>
+
+  <section>
+    <h2>生日</h2>
+    <form id="birthday-form">
+      <input type="text" id="birthday-name" placeholder="名字" maxlength="80">
+      <select id="birthday-calendar"><option value="solar">公历</option><option value="lunar">农历</option></select>
+      <input type="number" id="birthday-month" min="1" max="12" value="1" aria-label="月">
+      <input type="number" id="birthday-day" min="1" max="31" value="1" aria-label="日">
+      <input type="number" id="birthday-year" min="1900" max="2100" placeholder="年" aria-label="年">
+      <label class="field" id="leap-row" style="gap:4px" hidden><span class="hint">闰月</span><input type="checkbox" id="birthday-leap"></label>
+      <button type="submit" id="birthday-submit">添加</button>
+    </form>
+    <ul id="birthdays"></ul>
+  </section>
+
+  <section id="event-section">
+    <h2>纪念日</h2>
+    <form id="event-form">
+      <input type="text" id="event-title" placeholder="哪一个日子值得记住" maxlength="120">
+      <input type="date" id="event-date">
+      <button type="submit" id="event-submit">添加</button>
+    </form>
+    <div class="chips" id="event-milestones">
+      <button type="button" class="chip" data-ms="30">30 天</button>
+      <button type="button" class="chip" data-ms="60">60 天</button>
+      <button type="button" class="chip" data-ms="100">100 天</button>
+      <button type="button" class="chip" data-ms="520">520 天</button>
+      <button type="button" class="chip" data-ms="1000">1000 天</button>
+      <button type="button" class="chip" data-ms="1314">1314 天</button>
+      <button type="button" class="chip" data-yearly="1">每年</button>
+    </div>
+    <ul id="events"></ul>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script>
+(function () {
+  'use strict'
+  // Android 的 WebView 没有 webkit.messageHandlers，这里补一层同名桥，页面其余部分完全不用改。
+  if (!window.webkit || !window.webkit.messageHandlers) {
+    window.webkit = { messageHandlers: { api: { postMessage: function (message) { window.AndroidApi.post(JSON.stringify(message)) } } } }
+  }
+  var state = null
+  var pending = null
+  var editing = { kind: '', id: '' }
+  var expanded = ''
+  var query = ''
+  var milestoneDraft = []
+  var yearlyDraft = false
+  var tip = document.getElementById('tip')
+  var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六']
+  var CN_NUM = { '一':1, '二':2, '三':3, '四':4, '五':5, '六':6, '日':7, '天':7 }
+  function byId(id) { return document.getElementById(id) }
+  function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] }) }
+  function parseDate(text) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || '')); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null }
+  function todayDate() { return parseDate(state && state.today) || new Date() }
+  function nowDate() { return state && state.now ? new Date(state.now) : new Date() }
+  /** "2026-12-22T09:00" -> "12 月 22 日 09:00", the date a row is anchored to. */
+  function dueAbsolute(text) {
+    var date = parseDate(text)
+    if (!date) return ''
+    var time = String(text).length > 10 ? String(text).slice(11, 16) : ''
+    var today = todayDate()
+    var dateText = date.getFullYear() === today.getFullYear()
+      ? (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日'
+      : date.getFullYear() + ' 年 ' + (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日'
+    return dateText + (time ? ' ' + time : '')
+  }
+  function monthDay(text) { var d = parseDate(text); return d ? (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日' : '' }
+  function dayDelta(a, b) { return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) }
+  function setting(key, fallback) {
+    var value = state && state.settings ? state.settings[key] : undefined
+    return value === undefined || value === null ? fallback : value
+  }
+  function call(action, payload) {
+    return new Promise(function (resolve) { pending = resolve; window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} }) })
+  }
+  /** 只发不等回复（原生弹窗这类异步交互用它，避免把 pending 顶掉）。 */
+  function notify(action, payload) {
+    window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} })
+  }
+  window.__bridgeReply = function (data) {
+    var resolve = pending; pending = null
+    if (resolve) resolve(data)
+    if (data && data.ok === true && data.state) { state = data.state; render() }
+    else if (data && data.error) alert(data.error)
+  }
+
+  function findItem(kind, id) {
+    var list = kind === 'todo' ? state.todos : kind === 'birthday' ? state.birthdays : state.events
+    for (var i = 0; i < list.length; i += 1) { if (list[i].id === id) return list[i] }
+    return null
+  }
+
+  function resetForms(clear) {
+    editing = { kind: '', id: '' }
+    expanded = ''
+    byId('todo-submit').textContent = '添加'
+    byId('birthday-submit').textContent = '添加'
+    byId('event-submit').textContent = '添加'
+    if (clear !== false) {
+      byId('todo-title').value = ''
+      byId('todo-date').value = ''
+      byId('todo-time').value = ''
+      byId('todo-repeat').value = 'none'
+      byId('birthday-name').value = ''
+      byId('birthday-year').value = ''
+      byId('birthday-leap').checked = false
+      byId('event-title').value = ''
+      byId('event-date').value = ''
+      milestoneDraft = []
+      yearlyDraft = false
+    }
+    syncMilestoneChips()
+    if (state) render()
+  }
+
+  function startEdit(kind, id) {
+    var item = findItem(kind, id)
+    if (!item) return
+    resetForms(false)
+    editing = { kind: kind, id: id }
+    if (kind === 'todo') {
+      byId('todo-title').value = item.title
+      var due = item.due || ''
+      byId('todo-date').value = due.slice(0, 10)
+      byId('todo-time').value = due.length > 10 ? due.slice(11, 16) : ''
+      byId('todo-repeat').value = item.repeat === 'weekly' || item.repeat === 'monthly' ? item.repeat : 'none'
+      byId('todo-submit').textContent = '保存'
+      byId('todo-title').focus()
+    } else if (kind === 'birthday') {
+      byId('birthday-name').value = item.name
+      byId('birthday-calendar').value = item.calendar === 'lunar' ? 'lunar' : 'solar'
+      byId('birthday-month').value = item.month
+      byId('birthday-day').value = item.day
+      byId('birthday-year').value = item.year > 0 ? item.year : ''
+      byId('birthday-leap').checked = item.leap === true
+      syncLeapRow()
+      byId('birthday-submit').textContent = '保存'
+      byId('birthday-name').focus()
+    } else {
+      byId('event-title').value = item.title
+      byId('event-date').value = item.date
+      milestoneDraft = Array.isArray(item.milestones) ? item.milestones.slice() : []
+      yearlyDraft = item.repeat === 'yearly'
+      syncMilestoneChips()
+      byId('event-submit').textContent = '保存'
+      byId('event-title').focus()
+    }
+    render()
+  }
+
+  function syncMilestoneChips() {
+    var chips = document.querySelectorAll('#event-milestones [data-ms]')
+    for (var i = 0; i < chips.length; i += 1) {
+      var value = Number(chips[i].getAttribute('data-ms'))
+      chips[i].setAttribute('aria-pressed', String(milestoneDraft.indexOf(value) >= 0))
+    }
+    var yearlyChip = document.querySelector('#event-milestones [data-yearly]')
+    if (yearlyChip) yearlyChip.setAttribute('aria-pressed', String(yearlyDraft))
+  }
+
+  function syncLeapRow() {
+    byId('leap-row').hidden = byId('birthday-calendar').value !== 'lunar'
+  }
+
+  /** 安卓上没有能用的 date/time 输入框，用两个 chip 显示当前选择，点开系统选择器。 */
+  function syncWhenChips() {
+    var dateChip = byId('pick-date')
+    var timeChip = byId('pick-time')
+    var dateValue = byId('todo-date').value
+    var timeValue = byId('todo-time').value
+    var date = dateValue ? parseDate(dateValue) : null
+    dateChip.textContent = date ? (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日' : '日期'
+    timeChip.textContent = timeValue || '时间'
+    dateChip.setAttribute('aria-pressed', String(!!date))
+    timeChip.setAttribute('aria-pressed', String(!!timeValue))
+  }
+
+  window.__pickerResult = function (kind, value) {
+    if (kind === 'date') byId('todo-date').value = value || ''
+    else byId('todo-time').value = value || ''
+    syncWhenChips()
+  }
+
+  /** Pull a date and a clock time out of free text; returns the remaining title. */
+  function parseNatural(text, today) {
+    var rest = text
+    var date = null
+    var hour = null
+    var minute = 0
+    var match
+    if ((match = /(大后天|后天|明天|今天)/.exec(rest))) {
+      var offset = match[1] === '今天' ? 0 : match[1] === '明天' ? 1 : match[1] === '后天' ? 2 : 3
+      date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
+      rest = rest.replace(match[1], ' ')
+    } else if ((match = /(下下周|下周|这周|本周)?\s*(?:周|星期|礼拜)([一二三四五六日天])/.exec(rest))) {
+      var target = CN_NUM[match[2]]
+      var weekday = today.getDay() === 0 ? 7 : today.getDay()
+      var delta = target - weekday
+      if (match[1] === '下周') delta += 7
+      else if (match[1] === '下下周') delta += 14
+      else if (delta <= 0) delta += 7
+      date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + delta)
+      rest = rest.replace(match[0], ' ')
+    } else if ((match = /(\d{1,2})\s*[月\/]\s*(\d{1,2})\s*[日号]?/.exec(rest))) {
+      date = new Date(today.getFullYear(), Number(match[1]) - 1, Number(match[2]))
+      if (date < new Date(today.getFullYear(), today.getMonth(), today.getDate())) date.setFullYear(today.getFullYear() + 1)
+      rest = rest.replace(match[0], ' ')
+    }
+    var meridiem = null
+    if ((match = /(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*(\d{1,2})\s*[:：]\s*(\d{1,2})/.exec(rest))) {
+      meridiem = match[1]; hour = Number(match[2]); minute = Number(match[3])
+      rest = rest.replace(match[0], ' ')
+    } else if ((match = /(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*(\d{1,2})\s*点\s*(半|\d{1,2})?/.exec(rest))) {
+      meridiem = match[1]; hour = Number(match[2])
+      minute = match[3] === '半' ? 30 : match[3] ? Number(match[3]) : 0
+      rest = rest.replace(match[0], ' ')
+    } else if ((match = /(\d{1,2})\s*[:：]\s*(\d{1,2})/.exec(rest))) {
+      hour = Number(match[1]); minute = Number(match[2])
+      rest = rest.replace(match[0], ' ')
+    } else if ((match = /(\d{1,2})\s*点\s*(半|\d{1,2})?/.exec(rest))) {
+      hour = Number(match[1])
+      minute = match[2] === '半' ? 30 : match[2] ? Number(match[2]) : 0
+      rest = rest.replace(match[0], ' ')
+    }
+    if (hour !== null) {
+      if ((meridiem === '下午' || meridiem === '傍晚' || meridiem === '晚上') && hour < 12) hour += 12
+      if (meridiem === '中午' && hour < 11) hour += 12
+      if (meridiem === '凌晨' && hour === 12) hour = 0
+      if (hour > 23) hour = 23
+      if (minute > 59) minute = 0
+      if (hour !== null && date === null && meridiem !== null) date = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+    }
+    function pad(n) { return String(n).padStart(2, '0') }
+    var dateText = date === null ? '' : date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+    var timeText = hour === null ? '' : pad(hour) + ':' + pad(minute)
+    return {
+      title: rest.replace(/\s+/g, ' ').trim(),
+      date: dateText,
+      time: timeText,
+    }
+  }
+
+  function birthdaySide(b) {
+    var mode = setting('widgetBirthdayMode', 'countdown')
+    var nextDays = b.nextDays || 0
+    var elapsed = b.elapsedDays || 0
+    if (mode === 'date') return monthDay(b.next)
+    if (mode === 'elapsed') return '已过 ' + elapsed + ' 天'
+    if (mode === 'all') return monthDay(b.next) + ' · 还有 ' + nextDays + ' 天'
+    return nextDays === 0 ? '今天' : '还有 ' + nextDays + ' 天'
+  }
+
+  /* 一个纪念日只有日期一个输入，其余都是「节点」：固定天数，或按年的周年。
+     两者放同一张表里排序，列表只显示最近的那个，就不会互相抢位。 */
+  function eventMarkers(e) {
+    var base = parseDate(e.date)
+    if (!base) return []
+    var today = todayDate()
+    var byDay = {}
+    var order = []
+    function add(date, label, wins) {
+      var inDays = dayDelta(today, date)
+      if (inDays < 0) return
+      var key = date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate()
+      if (byDay[key] !== undefined && !wins) return
+      if (byDay[key] === undefined) order.push(key)
+      byDay[key] = { label: label, inDays: inDays, date: date }
+    }
+    add(base, '纪念日', false)
+    var milestones = Array.isArray(e.milestones) ? e.milestones : []
+    for (var index = 0; index < milestones.length; index += 1) {
+      var offset = Number(milestones[index])
+      if (!(offset > 0)) continue
+      add(new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset), '第 ' + offset + ' 天', false)
+    }
+    if (e.repeat === 'yearly') {
+      for (var step = 0; step < 3; step += 1) {
+        var year = today.getFullYear() + step
+        var month = base.getMonth()
+        var occurrence = new Date(year, month, Math.min(base.getDate(), new Date(year, month + 1, 0).getDate()))
+        if (occurrence.getTime() < base.getTime() || dayDelta(today, occurrence) < 0) continue
+        var age = occurrence.getFullYear() - base.getFullYear()
+        add(occurrence, age > 0 ? age + ' 周年' : '纪念日', true)
+        break
+      }
+    }
+    return order.map(function (key) { return byDay[key] }).sort(function (a, b) { return a.inDays - b.inDays })
+  }
+
+  function eventLines(e) {
+    var base = parseDate(e.date)
+    var elapsed = base ? dayDelta(base, todayDate()) : 0
+    var markers = eventMarkers(e)
+    var nearest = markers.length > 0 ? markers[0] : null
+    if (!nearest) return { side: '已过 ' + Math.max(0, elapsed) + ' 天', small: monthDay(e.date) }
+    var small = [monthDay(e.date)]
+    if (elapsed >= 0) small.push('已过 ' + elapsed + ' 天')
+    if (nearest.label !== '纪念日') small.push(nearest.label)
+    return { side: nearest.inDays === 0 ? '今天' : '还有 ' + nearest.inDays + ' 天', small: small.join(' · ') }
+  }
+
+  function todoGroup(todo) {
+    if (!todo.due) return 'none'
+    var dueDate = parseDate(todo.due)
+    if (!dueDate) return 'none'
+    if (todo.due.length > 10) {
+      var at = new Date(todo.due)
+      if (!isNaN(at.getTime()) && at.getTime() < nowDate().getTime()) return 'overdue'
+    }
+    var delta = dayDelta(todayDate(), dueDate)
+    if (delta < 0) return 'overdue'
+    if (delta === 0) return 'today'
+    return 'later'
+  }
+
+  function rowActions(kind, id) {
+    var isEditing = editing.kind === kind && editing.id === id
+    var editAttr = isEditing ? 'data-cancel="1"' : 'data-edit="' + kind + ':' + esc(id) + '"'
+    var more = kind === 'todo' ? '<button class="ghost" data-more="' + esc(id) + '" title="延后">⋯</button>' : ''
+    return more
+      + '<button class="ghost" ' + editAttr + '>' + (isEditing ? '取消' : '编') + '</button>'
+      + '<button class="ghost" data-remove="' + kind + ':' + esc(id) + '">删</button>'
+  }
+
+  function matches(text) {
+    if (query === '') return true
+    return String(text).toLowerCase().indexOf(query) >= 0
+  }
+
+  function render() {
+    if (!state) return
+    var today = todayDate()
+    byId('day').textContent = today.getDate()
+    byId('year').textContent = today.getFullYear() + ' 年'
+    byId('month').textContent = (today.getMonth()+1) + ' 月'
+    byId('weekday').textContent = WEEK[today.getDay()]
+    byId('lunar').textContent = state.todayLunar ? '农历 ' + state.todayLunar : ''
+    var openAll = state.todos.filter(function (todo) { return !todo.done })
+    var lateCount = openAll.filter(function (todo) { return todoGroup(todo) === 'overdue' }).length
+    var todayCount = openAll.filter(function (todo) { return todoGroup(todo) === 'today' }).length
+    var bits = [openAll.length === 0 ? '今天没有要办的事' : openAll.length + ' 项待办']
+    if (todayCount > 0) bits.push('今天 ' + todayCount + ' 项')
+    byId('digest').innerHTML = bits.join(' · ') + (lateCount > 0 ? ' · <strong>' + lateCount + ' 项逾期</strong>' : '')
+
+    byId('birthday-mode').value = setting('widgetBirthdayMode', 'countdown')
+    byId('tooltip-toggle').checked = setting('widgetTooltip', true) !== false
+    byId('show-todos').checked = setting('widgetShowTodos', true) !== false
+    byId('show-events').checked = setting('widgetShowEvents', true) !== false
+    byId('overdue-daily').checked = setting('overdueDaily', true) !== false
+    var android = state.android || null
+    byId('android-notify-row').hidden = !android || android.notifications === true
+    byId('android-exact-row').hidden = !android || android.exactAlarm === true
+    byId('android-test-row').hidden = !android || android.notifications !== true
+    document.body.classList.toggle('android', !!android)
+    byId('todo-when').hidden = !android
+    byId('tooltip-field').hidden = !!android
+    byId('data-hint').textContent = android
+      ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
+      : '数据在 ~/.dsh/todo-birthday-reminders，每天自动备份保留 14 天'
+    byId('android-version-row').hidden = !android
+    byId('android-version').textContent = android && android.version ? android.version + ' · 提醒由系统闹钟触发' : ''
+    syncWhenChips()
+    byId('todo-section').hidden = setting('widgetShowTodos', true) === false
+    byId('event-section').hidden = setting('widgetShowEvents', true) === false
+    syncLeapRow()
+
+    var open = state.todos.filter(function (todo) { return !todo.done && matches(todo.title) })
+    var done = state.todos.filter(function (todo) { return todo.done && matches(todo.title) })
+    byId('todo-count').textContent = open.length === 0 ? '' : open.length + ' 项'
+
+    var order = [['overdue', '已逾期'], ['today', '今天'], ['later', '接下来'], ['none', '无日期']]
+    var html = ''
+    var groups = { overdue: [], today: [], later: [], none: [] }
+    open.forEach(function (todo) { groups[todoGroup(todo)].push(todo) })
+    // Inside a group the soonest deadline comes first; undated ones keep the order they were added.
+    Object.keys(groups).forEach(function (key) {
+      groups[key].sort(function (left, right) {
+        if (key === 'none') return String(left.createdAt || '').localeCompare(String(right.createdAt || ''))
+        var dueOrder = String(left.due || '').localeCompare(String(right.due || ''))
+        return dueOrder || String(left.title || '').localeCompare(String(right.title || ''), 'zh-CN')
+      })
+    })
+    var visible = order.filter(function (pair) { return groups[pair[0]].length > 0 })
+    visible.forEach(function (pair) {
+      if (visible.length > 1) html += '<li class="group ' + pair[0] + '">' + pair[1] + ' · ' + groups[pair[0]].length + '</li>'
+      groups[pair[0]].forEach(function (todo) {
+        var tone = todo.tone === 'late' ? 'late' : ''
+        var isEditing = editing.kind === 'todo' && editing.id === todo.id
+        var meta = []
+        if (todo.due) meta.push(todo.dateLabel || dueAbsolute(todo.due))
+        // Past two months the countdown degrades to a bare date, which is already on the left.
+        var side = todo.label || ''
+        var dueDate = todo.due ? parseDate(todo.due) : null
+        if (dueDate && side === (dueDate.getMonth() + 1) + '/' + dueDate.getDate()) side = ''
+        if (todo.repeat === 'weekly') meta.push('↻ 每周')
+        if (todo.repeat === 'monthly') meta.push('↻ 每月')
+        html += '<li' + (isEditing ? ' class="editing"' : '') + ' data-tip="todo:' + esc(todo.id) + '">'
+          + '<input type="checkbox" data-toggle="' + esc(todo.id) + '">'
+          + '<span class="name">' + esc(todo.title) + (meta.length > 0 ? '<span class="tiny">' + esc(meta.join(' · ')) + '</span>' : '') + '</span>'
+          + (side ? '<span class="due ' + tone + '">' + esc(side) + '</span>' : '')
+          + rowActions('todo', todo.id)
+          + '</li>'
+        if (expanded === todo.id) {
+          html += '<li class="snooze"><span class="hint">延后到</span>'
+            + '<button class="chip" data-snooze="hour:' + esc(todo.id) + '">1 小时后</button>'
+            + '<button class="chip" data-snooze="tomorrow:' + esc(todo.id) + '">明天</button>'
+            + '<button class="chip" data-snooze="week:' + esc(todo.id) + '">下周</button></li>'
+        }
+      })
+    })
+    if (done.length > 0) {
+      html += '<li class="group">已完成 · ' + done.length + '</li>'
+      done.slice().sort(function (left, right) { return String(right.doneAt || '').localeCompare(String(left.doneAt || '')) }).forEach(function (todo) {
+        var meta = []
+        if (todo.due) meta.push(todo.dateLabel || dueAbsolute(todo.due))
+        if (todo.repeat === 'weekly') meta.push('↻ 每周')
+        if (todo.repeat === 'monthly') meta.push('↻ 每月')
+        html += '<li data-tip="todo:' + esc(todo.id) + '"><input type="checkbox" data-toggle="' + esc(todo.id) + '" checked>'
+          + '<span class="name" style="text-decoration:line-through;color:var(--ink3)">' + esc(todo.title)
+          + (meta.length > 0 ? '<span class="tiny" style="text-decoration:none">' + esc(meta.join(' · ')) + '</span>' : '') + '</span>'
+          + rowActions('todo', todo.id) + '</li>'
+      })
+    }
+    byId('todos').innerHTML = html === '' ? '<li class="empty">' + (query ? '没有找到匹配的待办' : '还没有待办，写下一件小事吧') + '</li>' : html
+    var doneTotal = state.todos.filter(function (todo) { return todo.done }).length
+    byId('clear-done').hidden = doneTotal === 0 || query !== ''
+    byId('clear-done').textContent = '清除 ' + doneTotal + ' 项已完成'
+
+    var birthdays = state.birthdays.filter(function (b) { return matches(b.name) || matches((b.nextLunar || '')) })
+      .slice().sort(function (left, right) { return (left.nextDays || 0) - (right.nextDays || 0) })
+    byId('birthdays').innerHTML = birthdays.length === 0 ? '<li class="empty">' + (query ? '没有找到匹配的生日' : '把重要的生日记下来') + '</li>' : birthdays.map(function (b) {
+      var info = []
+      if (b.leap === true) info.push('农历闰月')
+      if (b.next) info.push(monthDay(b.next))
+      if (b.nextLunar) info.push('农历' + b.nextLunar)
+      if (b.nextAge) info.push(b.nextAge + ' 岁')
+      var active = editing.kind === 'birthday' && editing.id === b.id ? ' class="editing"' : ''
+      return '<li' + active + ' data-tip="birthday:' + esc(b.id) + '"><span class="name">' + esc(b.name) + '<span class="tiny">' + esc(info.join(' · ')) + '</span></span>'
+        + '<span class="due">' + esc(birthdaySide(b)) + '</span>'
+        + rowActions('birthday', b.id) + '</li>'
+    }).join('')
+
+    var events = state.events.filter(function (e) { return matches(e.title) })
+      .slice().sort(function (left, right) {
+        var a = eventMarkers(left)[0]
+        var b = eventMarkers(right)[0]
+        return (a ? a.inDays : 99999) - (b ? b.inDays : 99999)
+      })
+    byId('events').innerHTML = events.length === 0 ? '<li class="empty">' + (query ? '没有找到匹配的纪念日' : '从一个值得纪念的日子开始') + '</li>' : events.map(function (e) {
+      var lines = eventLines(e)
+      var active = editing.kind === 'event' && editing.id === e.id ? ' class="editing"' : ''
+      return '<li' + active + ' data-tip="event:' + esc(e.id) + '"><span class="name">' + esc(e.title) + '<span class="tiny">' + esc(lines.small) + '</span></span>'
+        + '<span class="due">' + esc(lines.side) + '</span>'
+        + rowActions('event', e.id) + '</li>'
+    }).join('')
+
+    var weekAgo = nowDate().getTime() - 7 * 86400000
+    var doneThisWeek = state.todos.filter(function (todo) { return todo.doneAt && new Date(todo.doneAt).getTime() >= weekAgo }).length
+    var addedThisWeek = state.todos.filter(function (todo) { return todo.auto !== true && todo.createdAt && new Date(todo.createdAt).getTime() >= weekAgo }).length
+    byId('weekly-stat').textContent = '本周 · 完成 ' + doneThisWeek + ' · 新增 ' + addedThisWeek + ' · 未完成 ' + openAll.length
+
+    if (state.highlight) {
+      var rows = document.querySelectorAll('[data-tip]')
+      for (var index = 0; index < rows.length; index += 1) {
+        var key = rows[index].getAttribute('data-tip') || ''
+        if (key.slice(key.indexOf(':') + 1) === state.highlight) {
+          rows[index].classList.add('flash')
+          if (rows[index].scrollIntoView) rows[index].scrollIntoView({ block: 'center' })
+          break
+        }
+      }
+    }
+  }
+
+  function findTip(key) {
+    var parts = String(key).split(':')
+    var id = parts.slice(1).join(':')
+    var list = parts[0] === 'todo' ? state.todos : parts[0] === 'birthday' ? state.birthdays : state.events
+    for (var i = 0; i < list.length; i += 1) { if (list[i].id === id) return parts[0] + '|' + JSON.stringify(list[i]) }
+    return ''
+  }
+
+  function tipLines(raw) {
+    var split = raw.indexOf('|')
+    var kind = raw.slice(0, split)
+    var item = JSON.parse(raw.slice(split + 1))
+    var lines = []
+    if (kind === 'todo') {
+      if (item.due) {
+        var due = parseDate(item.due)
+        var diff = due ? dayDelta(todayDate(), due) : 0
+        lines.push(['截止', item.due.length > 10 ? item.due.replace('T', ' ') : item.due])
+        lines.push(['', diff < 0 ? '已逾期 ' + (-diff) + ' 天' : diff === 0 ? '今天到期' : '还有 ' + diff + ' 天'])
+      } else {
+        lines.push(['', '没有设截止日期'])
+      }
+      if (item.repeat === 'weekly') lines.push(['重复', '每周'])
+      if (item.repeat === 'monthly') lines.push(['重复', '每月'])
+      if (item.done) lines.push(['状态', '已完成 ' + String(item.doneAt || '').slice(0, 10)])
+      if (item.createdAt) lines.push(['创建', String(item.createdAt).slice(0, 10)])
+    } else if (kind === 'birthday') {
+      lines.push([item.calendar === 'lunar' ? (item.leap ? '农历闰月' : '农历生日') : '公历生日', (item.month || 0) + ' 月 ' + (item.day || 0) + ' 日'])
+      if (item.next) lines.push(['下一次', monthDay(item.next) + (item.nextLunar ? ' · 农历' + item.nextLunar : '')])
+      lines.push(['还有', (item.nextDays || 0) + ' 天'])
+      if (item.prev) lines.push(['上一次', monthDay(item.prev)])
+      lines.push(['已过', (item.elapsedDays || 0) + ' 天'])
+      if (item.nextAge > 0) lines.push(['年龄', item.nextAge + ' 岁'])
+      if (item.year > 0) lines.push(['出生年', String(item.year)])
+    } else {
+      lines.push(['日期', item.date + (item.repeat === 'yearly' ? ' · 每年' : '')])
+      if ((item.elapsedDays || 0) > 0) lines.push(['已过', item.elapsedDays + ' 天'])
+      var marks = eventMarkers(item)
+      if (marks.length > 0) {
+        lines.push(['下一个', marks[0].label + ' · ' + (marks[0].date.getMonth() + 1) + ' 月 ' + marks[0].date.getDate() + ' 日'
+          + (marks[0].inDays === 0 ? '（今天）' : '（还有 ' + marks[0].inDays + ' 天）')])
+      }
+      if (Array.isArray(item.milestones) && item.milestones.length > 0) lines.push(['提醒', item.milestones.join(' / ') + ' 天'])
+    }
+    return lines
+  }
+
+  function placeTip(x, y) {
+    var box = tip.getBoundingClientRect()
+    var left = Math.min(x + 14, window.innerWidth - box.width - 8)
+    var top = Math.min(y + 16, window.innerHeight - box.height - 8)
+    tip.style.left = Math.max(8, left) + 'px'
+    tip.style.top = Math.max(8, top) + 'px'
+  }
+
+  function showTip(raw, x, y) {
+    tip.innerHTML = tipLines(raw).map(function (line) {
+      return line[0] === '' ? '<span>' + esc(line[1]) + '</span>' : '<span><b>' + esc(line[0]) + '</b> ' + esc(line[1]) + '</span>'
+    }).join('')
+    tip.hidden = false
+    placeTip(x, y)
+  }
+
+  document.addEventListener('mouseover', function (event) {
+    var row = event.target.closest ? event.target.closest('[data-tip]') : null
+    if (!row) return
+    if (setting('widgetTooltip', true) === false) return
+    var raw = findTip(row.getAttribute('data-tip'))
+    if (raw === '') return
+    showTip(raw, event.clientX, event.clientY)
+  })
+  document.addEventListener('mousemove', function (event) {
+    if (tip.hidden) return
+    placeTip(event.clientX, event.clientY)
+  })
+  document.addEventListener('mouseout', function (event) {
+    var row = event.target.closest ? event.target.closest('[data-tip]') : null
+    if (row) tip.hidden = true
+  })
+
+  // 触屏没有 hover：点一下条目就地把详情浮出来，点旁边收起。
+  document.addEventListener('click', function (event) {
+    var row = event.target.closest ? event.target.closest('[data-tip]') : null
+    if (!row) { tip.hidden = true; return }
+    if (event.target.closest('button, input, a')) return
+    var key = row.getAttribute('data-tip')
+    if (tip.hidden === false && tip.getAttribute('data-for') === key) { tip.hidden = true; return }
+    if (setting('widgetTooltip', true) === false) return
+    var raw = findTip(key)
+    if (raw === '') return
+    var box = row.getBoundingClientRect()
+    showTip(raw, box.left, Math.min(box.bottom - 6, window.innerHeight - 40))
+    tip.setAttribute('data-for', key)
+  })
+
+  byId('gear').addEventListener('click', function () {
+    var box = byId('settings')
+    box.hidden = !box.hidden
+    this.setAttribute('aria-pressed', String(!box.hidden))
+  })
+  byId('search-toggle').addEventListener('click', function () {
+    var row = byId('searchrow')
+    row.hidden = !row.hidden
+    this.setAttribute('aria-pressed', String(!row.hidden))
+    if (!row.hidden) byId('search').focus()
+    else { byId('search').value = ''; query = ''; render() }
+  })
+  byId('search').addEventListener('input', function () { query = this.value.trim().toLowerCase(); render() })
+  byId('birthday-mode').addEventListener('change', function () { call('updateSettings', { widgetBirthdayMode: this.value }) })
+  byId('tooltip-toggle').addEventListener('change', function () { call('updateSettings', { widgetTooltip: this.checked }) })
+  byId('show-todos').addEventListener('change', function () { call('updateSettings', { widgetShowTodos: this.checked }) })
+  byId('show-events').addEventListener('change', function () { call('updateSettings', { widgetShowEvents: this.checked }) })
+  byId('overdue-daily').addEventListener('change', function () { call('updateSettings', { overdueDaily: this.checked }) })
+  byId('birthday-calendar').addEventListener('change', syncLeapRow)
+  byId('event-milestones').addEventListener('click', function (event) {
+    var yearlyChip = event.target.closest ? event.target.closest('[data-yearly]') : null
+    if (yearlyChip) {
+      yearlyDraft = !yearlyDraft
+      syncMilestoneChips()
+      return
+    }
+    var chip = event.target.closest ? event.target.closest('[data-ms]') : null
+    if (!chip) return
+    var value = Number(chip.getAttribute('data-ms'))
+    var index = milestoneDraft.indexOf(value)
+    if (index >= 0) milestoneDraft.splice(index, 1)
+    else milestoneDraft.push(value)
+    milestoneDraft.sort(function (a, b) { return a - b })
+    syncMilestoneChips()
+  })
+  byId('export-data').addEventListener('click', function () { call('exportData', {}) })
+  byId('android-notify').addEventListener('click', function () { call('requestNotificationPermission', {}) })
+  byId('android-exact').addEventListener('click', function () { call('requestExactAlarm', {}) })
+  byId('android-test').addEventListener('click', function () { call('testNotification', {}) })
+  byId('pick-date').addEventListener('click', function () { notify('pickDate', { value: byId('todo-date').value }) })
+  byId('pick-time').addEventListener('click', function () { notify('pickTime', { value: byId('todo-time').value }) })
+  byId('import-data').addEventListener('click', function () {
+    if (!window.confirm('导入会替换当前全部数据（会先自动备份）。继续？')) return
+    call('importData', {})
+  })
+
+  byId('todos').addEventListener('change', function (event) {
+    var id = event.target.getAttribute('data-toggle')
+    if (id) call('toggleTodo', { id: id, done: event.target.checked })
+  })
+  document.addEventListener('click', function (event) {
+    var snooze = event.target.closest ? event.target.closest('[data-snooze]') : null
+    if (snooze) {
+      var spec = snooze.getAttribute('data-snooze').split(':')
+      expanded = ''
+      call('snoozeTodo', { mode: spec[0], id: spec.slice(1).join(':') })
+      return
+    }
+    var cancel = event.target.closest ? event.target.closest('[data-cancel]') : null
+    if (cancel) { resetForms(true); return }
+    var edit = event.target.closest ? event.target.closest('[data-edit]') : null
+    if (edit) {
+      var key = edit.getAttribute('data-edit').split(':')
+      startEdit(key[0], key.slice(1).join(':'))
+      return
+    }
+    var more = event.target.closest ? event.target.closest('[data-more]') : null
+    if (more) {
+      var moreId = more.getAttribute('data-more')
+      expanded = expanded === moreId ? '' : moreId
+      render()
+      return
+    }
+    var target = event.target.closest ? event.target.closest('[data-remove]') : null
+    if (!target) return
+    var parts = target.getAttribute('data-remove').split(':')
+    var kind = parts[0]
+    var id = parts.slice(1).join(':')
+    var item = findItem(kind, id)
+    var label = item === null ? '' : (kind === 'todo' ? item.title : (item.name || item.title))
+    if (!window.confirm('删除「' + label + '」？此操作不能撤销。')) return
+    call(kind === 'todo' ? 'removeTodo' : kind === 'birthday' ? 'removeBirthday' : 'removeEvent', { id: id })
+  })
+  byId('clear-done').addEventListener('click', function () {
+    var done = state === null ? 0 : state.todos.filter(function (todo) { return todo.done }).length
+    if (done === 0) return
+    if (!window.confirm('删除 ' + done + ' 条已完成的待办？')) return
+    call('clearDone', {})
+  })
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return
+    if (editing.kind !== '' || expanded !== '') resetForms(true)
+    else if (!byId('searchrow').hidden) { byId('search-toggle').click() }
+    else call('closeWindow', {})
+  })
+
+  byId('todo-form').addEventListener('submit', function (event) {
+    event.preventDefault()
+    var raw = byId('todo-title').value.trim()
+    if (!raw) return
+    var parsed = parseNatural(raw, todayDate())
+    var title = parsed.title || raw
+    var date = byId('todo-date').value || parsed.date
+    var time = byId('todo-time').value || parsed.time
+    var due = date ? (time ? date + 'T' + time : date) : ''
+    var isEdit = editing.kind === 'todo'
+    var payload = { title: title, due: due, repeat: byId('todo-repeat').value }
+    if (isEdit) payload.id = editing.id
+    call(isEdit ? 'updateTodo' : 'addTodo', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+  })
+  byId('birthday-form').addEventListener('submit', function (event) {
+    event.preventDefault()
+    var name = byId('birthday-name').value.trim()
+    if (!name) return
+    var isEdit = editing.kind === 'birthday'
+    var payload = {
+      name: name,
+      calendar: byId('birthday-calendar').value,
+      month: Number(byId('birthday-month').value),
+      day: Number(byId('birthday-day').value),
+      year: Number(byId('birthday-year').value) || 0,
+      leap: byId('birthday-leap').checked,
+    }
+    if (isEdit) payload.id = editing.id
+    call(isEdit ? 'updateBirthday' : 'addBirthday', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+  })
+  byId('event-form').addEventListener('submit', function (event) {
+    event.preventDefault()
+    var title = byId('event-title').value.trim()
+    var date = byId('event-date').value
+    if (!title || !date) return
+    var isEdit = editing.kind === 'event'
+    var payload = { title: title, date: date, repeat: yearlyDraft ? 'yearly' : 'none', milestones: milestoneDraft.slice() }
+    if (isEdit) payload.id = editing.id
+    call(isEdit ? 'updateEvent' : 'addEvent', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+  })
+
+  setInterval(function () { if (state) call('sync') }, 30000)
+  call('sync')
+})()
+</script>
+</body>
+</html>

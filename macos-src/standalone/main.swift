@@ -1,0 +1,1075 @@
+import AppKit
+import UserNotifications
+import WebKit
+
+let home = FileManager.default.homeDirectoryForCurrentUser
+let dataDirectory = home.appendingPathComponent(".dsh/todo-birthday-reminders", isDirectory: true)
+let dataURL = dataDirectory.appendingPathComponent("data.json")
+let loginPlistURL = home.appendingPathComponent("Library/LaunchAgents/com.local.todobirthday.app.plist")
+
+let dayFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = .current
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+}()
+let minuteFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = .current
+    f.dateFormat = "yyyy-MM-dd'T'HH:mm"
+    return f
+}()
+let chinese = Calendar(identifier: .chinese)
+let lunarMonths = ["正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "腊月"]
+let lunarDays = ["初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+                 "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+                 "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"]
+
+func startOfDay(_ date: Date) -> Date { Calendar.current.startOfDay(for: date) }
+func days(_ from: Date, _ to: Date) -> Int {
+    Calendar.current.dateComponents([.day], from: startOfDay(from), to: startOfDay(to)).day ?? 0
+}
+func lunarParts(_ date: Date) -> (month: Int, day: Int, leap: Bool)? {
+    let parts = chinese.dateComponents([.month, .day, .isLeapMonth], from: date)
+    guard let month = parts.month, let day = parts.day, month >= 1, month <= 12, day >= 1, day <= 30 else { return nil }
+    return (month, day, parts.isLeapMonth ?? false)
+}
+func lunarLabel(_ date: Date) -> String {
+    guard let parts = lunarParts(date) else { return "" }
+    return (parts.leap ? "闰" : "") + lunarMonths[parts.month - 1] + lunarDays[parts.day - 1]
+}
+func parseMonthDay(_ text: String) -> Date? { dayFormatter.date(from: text) }
+func todoDueDate(_ todo: [String: Any]) -> Date? {
+    let due = todo["due"] as? String ?? ""
+    guard !due.isEmpty else { return nil }
+    return due.count > 10 ? minuteFormatter.date(from: due) : dayFormatter.date(from: due)
+}
+func todoDateLabel(_ todo: [String: Any], now: Date = Date()) -> String {
+    guard let date = todoDueDate(todo) else { return "无日期" }
+    let calendar = Calendar.current
+    let year = calendar.component(.year, from: date)
+    let currentYear = calendar.component(.year, from: now)
+    let month = calendar.component(.month, from: date)
+    let day = calendar.component(.day, from: date)
+    let dateText = year == currentYear ? "\(month)月\(day)日" : "\(year)年\(month)月\(day)日"
+    let due = todo["due"] as? String ?? ""
+    guard due.count > 10 else { return dateText }
+    return dateText + String(format: " %02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
+}
+func sortedTodos(_ todos: [[String: Any]]) -> [[String: Any]] {
+    return todos.sorted { left, right in
+        let leftDate = todoDueDate(left)
+        let rightDate = todoDueDate(right)
+        if let leftDate, let rightDate, leftDate != rightDate { return leftDate < rightDate }
+        if leftDate != nil && rightDate == nil { return true }
+        if leftDate == nil && rightDate != nil { return false }
+        let leftTitle = left["title"] as? String ?? ""
+        let rightTitle = right["title"] as? String ?? ""
+        let titleOrder = leftTitle.localizedCompare(rightTitle)
+        return titleOrder == .orderedSame ? (left["id"] as? String ?? "") < (right["id"] as? String ?? "") : titleOrder == .orderedAscending
+    }
+}
+func daysInMonth(_ year: Int, _ month: Int) -> Int {
+    let calendar = Calendar.current
+    guard let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+          let range = calendar.range(of: .day, in: .month, for: first) else { return 31 }
+    return range.count
+}
+func elapsedText(from base: Date, to now: Date) -> String {
+    let parts = Calendar.current.dateComponents([.year, .month, .day], from: startOfDay(base), to: startOfDay(now))
+    var pieces: [String] = []
+    if let years = parts.year, years > 0 { pieces.append("\(years) 年") }
+    if let months = parts.month, months > 0 { pieces.append("\(months) 个月") }
+    if let days = parts.day, days > 0 || pieces.isEmpty { pieces.append("\(days) 天") }
+    return pieces.joined(separator: " ")
+}
+
+/// The nearest lunar occurrence in one direction; a leap-month date falls back to the regular month.
+func lunarWalk(month: Int, day: Int, leap: Bool, from now: Date, step: Int) -> Date? {
+    for wantsLeap in (leap ? [true, false] : [false]) {
+        var cursor = startOfDay(now)
+        for _ in 0..<400 {
+            if let parts = lunarParts(cursor), parts.month == month, parts.day == day, parts.leap == wantsLeap { return cursor }
+            guard let next = Calendar.current.date(byAdding: .day, value: step, to: cursor) else { return nil }
+            cursor = next
+        }
+    }
+    return nil
+}
+
+/// Monochrome calendar glyph for the menu bar; template images follow the bar's tint.
+func statusCalendarImage() -> NSImage {
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+        NSColor.black.setStroke()
+        let body = NSBezierPath(roundedRect: NSRect(x: 2.2, y: 1.8, width: 13.6, height: 12.4), xRadius: 2.6, yRadius: 2.6)
+        body.lineWidth = 1.3
+        body.stroke()
+        let rule = NSBezierPath()
+        rule.move(to: NSPoint(x: 2.2, y: 10.6))
+        rule.line(to: NSPoint(x: 15.8, y: 10.6))
+        rule.lineWidth = 1.3
+        rule.stroke()
+        NSColor.black.setFill()
+        for x in [5.6, 12.4] as [CGFloat] {
+            NSBezierPath(roundedRect: NSRect(x: x - 0.8, y: 12.8, width: 1.6, height: 3.0), xRadius: 0.8, yRadius: 0.8).fill()
+        }
+        return true
+    }
+    image.isTemplate = true
+    return image
+}
+
+func birthdayNext(_ birthday: [String: Any], from now: Date) -> Date? {
+    let month = birthday["month"] as? Int ?? 1
+    let day = birthday["day"] as? Int ?? 1
+    if (birthday["calendar"] as? String ?? "solar") == "lunar" {
+        return lunarWalk(month: month, day: day, leap: birthday["leap"] as? Bool ?? false, from: now, step: 1)
+    }
+    let currentYear = Calendar.current.component(.year, from: now)
+    for target in [currentYear, currentYear + 1] {
+        var components = DateComponents()
+        components.year = target
+        components.month = month
+        // Clamp only when the day does not exist in that month (e.g. Feb 29 in a common year).
+        components.day = min(day, daysInMonth(target, month))
+        if let date = Calendar.current.date(from: components), date >= startOfDay(now) { return date }
+    }
+    return nil
+}
+
+/// The most recent occurrence on or before today, used for the elapsed-days counter.
+func birthdayPrev(_ birthday: [String: Any], from now: Date) -> Date? {
+    let month = birthday["month"] as? Int ?? 1
+    let day = birthday["day"] as? Int ?? 1
+    if (birthday["calendar"] as? String ?? "solar") == "lunar" {
+        return lunarWalk(month: month, day: day, leap: birthday["leap"] as? Bool ?? false, from: now, step: -1)
+    }
+    let currentYear = Calendar.current.component(.year, from: now)
+    for target in [currentYear, currentYear - 1] {
+        var components = DateComponents()
+        components.year = target
+        components.month = month
+        components.day = min(day, daysInMonth(target, month))
+        if let date = Calendar.current.date(from: components), date <= startOfDay(now) { return date }
+    }
+    return nil
+}
+
+func eventNext(_ event: [String: Any], from now: Date) -> Date? {
+    guard let base = parseMonthDay(event["date"] as? String ?? "") else { return nil }
+    if (event["repeat"] as? String ?? "none") != "yearly" { return base }
+    let parts = Calendar.current.dateComponents([.month, .day], from: base)
+    let month = parts.month ?? 1
+    let day = parts.day ?? 1
+    let currentYear = Calendar.current.component(.year, from: now)
+    for target in [currentYear, currentYear + 1] {
+        var components = DateComponents()
+        components.year = target
+        components.month = month
+        components.day = min(day, daysInMonth(target, month))
+        if let date = Calendar.current.date(from: components), date >= startOfDay(now) { return date }
+    }
+    return nil
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, UNUserNotificationCenterDelegate {
+    private var statusItem: NSStatusItem!
+    private var window: NSWindow?
+    private var webView: WKWebView?
+    private var data: [String: Any] = [:]
+    /// Size + mtime of the last version read or written, so an external writer is detected.
+    private var diskStamp = ""
+    /// Entry to scroll to and flash after a notification is clicked.
+    private var highlightID = ""
+    /// True once macOS granted notification permission; otherwise osascript is used.
+    private var canNotify = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        _ = load()
+        diskStamp = fileStamp()
+        backupIfNeeded()
+        requestNotificationPermission()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.image = statusCalendarImage()
+        statusItem.button?.imagePosition = .imageOnly
+        statusItem.button?.toolTip = "待办与生日"
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.checkReminders() }
+        checkReminders()
+        if CommandLine.arguments.contains("--open-window") { openWindow() }
+    }
+
+    // MARK: data
+
+    /// `size:mtime` for the data file, used to notice writes made by the DSH plugin.
+    private func fileStamp() -> String {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: dataURL.path) else { return "missing" }
+        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+        let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        return "\(size):\(modified)"
+    }
+
+    /// Read the file when someone else changed it. Keeping a stale snapshot in memory is
+    /// what made the app overwrite edits made in the DSH panel.
+    private func reloadIfChanged() {
+        let current = fileStamp()
+        guard current != diskStamp else { return }
+        if load() { diskStamp = fileStamp() }
+    }
+
+    private func load() -> Bool {
+        guard let raw = try? Data(contentsOf: dataURL),
+              let object = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] else { return false }
+        data = object
+        data["todos"] = data["todos"] as? [[String: Any]] ?? []
+        data["birthdays"] = data["birthdays"] as? [[String: Any]] ?? []
+        data["events"] = data["events"] as? [[String: Any]] ?? []
+        data["fired"] = data["fired"] as? [String: Double] ?? [:]
+        if data["settings"] as? [String: Any] == nil { data["settings"] = [:] }
+        return true
+    }
+
+    private func save() {
+        try? FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
+        guard let raw = try? JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys]) else { return }
+        try? raw.write(to: dataURL, options: .atomic)
+        diskStamp = fileStamp()
+    }
+
+    private func normalizedMilestones(_ raw: Any?) -> [Int] {
+        let numbers = (raw as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
+        return Array(Set(numbers.filter { $0 > 0 && $0 <= 3650 })).sorted()
+    }
+
+    private func normalizedRepeat(_ raw: String?) -> String {
+        let value = raw ?? "none"
+        return value == "weekly" || value == "monthly" ? value : "none"
+    }
+
+    /// First occurrence after now for a repeating to-do; empty when it does not repeat.
+    private func nextDueText(_ due: String, repeatMode: String) -> String {
+        guard repeatMode == "weekly" || repeatMode == "monthly", !due.isEmpty else { return "" }
+        let timed = due.count > 10
+        guard let base = timed ? minuteFormatter.date(from: due) : dayFormatter.date(from: due) else { return "" }
+        var cursor = base
+        for _ in 0..<500 {
+            cursor = Calendar.current.date(byAdding: repeatMode == "monthly" ? .month : .day,
+                                           value: repeatMode == "monthly" ? 1 : 7, to: cursor) ?? cursor
+            if cursor > Date() { break }
+        }
+        return timed ? minuteFormatter.string(from: cursor) : dayFormatter.string(from: cursor)
+    }
+
+    /// One copy of the data file per day, keeping two weeks.
+    private func backupIfNeeded() {
+        guard FileManager.default.fileExists(atPath: dataURL.path) else { return }
+        let dir = dataDirectory.appendingPathComponent("backups", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appendingPathComponent("data-\(dayFormatter.string(from: Date())).json")
+        if !FileManager.default.fileExists(atPath: target.path) {
+            try? FileManager.default.copyItem(at: dataURL, to: target)
+        }
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+        let daily = names.filter { $0.hasPrefix("data-") && $0.hasSuffix(".json") }.sorted()
+        for name in daily.dropLast(14) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    }
+
+    private func requestNotificationPermission() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
+            self?.canNotify = granted
+        }
+    }
+
+    /// Drop reminder bookkeeping for one entry so an edited date can notify again.
+    private func clearFired(prefix: String) {
+        guard let fired = data["fired"] as? [String: Double] else { return }
+        data["fired"] = fired.filter { !$0.key.hasPrefix(prefix) }
+    }
+
+    // MARK: hover details for the menu bar
+
+    private func todoTip(_ todo: [String: Any], now: Date) -> String {
+        let due = todo["due"] as? String ?? ""
+        guard !due.isEmpty else { return "没有设截止日期" }
+        var lines: [String] = []
+        if due.count > 10, let date = minuteFormatter.date(from: due) {
+            lines.append("截止 \(Calendar.current.component(.month, from: date)) 月 \(Calendar.current.component(.day, from: date)) 日 "
+                + String(format: "%02d:%02d", Calendar.current.component(.hour, from: date), Calendar.current.component(.minute, from: date)))
+            let diff = days(now, date)
+            lines.append(diff < 0 ? "已逾期 \(-diff) 天" : diff == 0 ? "今天到期" : "还有 \(diff) 天")
+        } else if let date = dayFormatter.date(from: due) {
+            lines.append("截止 \(Calendar.current.component(.month, from: date)) 月 \(Calendar.current.component(.day, from: date)) 日")
+            let diff = days(now, date)
+            lines.append(diff < 0 ? "已逾期 \(-diff) 天" : diff == 0 ? "今天到期" : "还有 \(diff) 天")
+        }
+        if let created = todo["createdAt"] as? String, created.count >= 10 { lines.append("创建于 \(created.prefix(10))") }
+        return lines.joined(separator: "\n")
+    }
+
+    private func birthdayTip(_ birthday: [String: Any], now: Date) -> String {
+        let lunar = (birthday["calendar"] as? String ?? "solar") == "lunar"
+        var lines = [(lunar ? "农历 " : "公历 ") + "\(birthday["month"] as? Int ?? 0) 月 \(birthday["day"] as? Int ?? 0) 日"]
+        if let next = birthdayNext(birthday, from: now) {
+            let diff = days(now, next)
+            lines.append("下次 \(Calendar.current.component(.month, from: next)) 月 \(Calendar.current.component(.day, from: next)) 日 · "
+                + (diff == 0 ? "今天" : "还有 \(diff) 天"))
+        }
+        if let prev = birthdayPrev(birthday, from: now) { lines.append("已过 \(max(0, days(prev, now))) 天") }
+        let year = birthday["year"] as? Int ?? 0
+        if year > 0, let next = birthdayNext(birthday, from: now) {
+            let age = Calendar.current.component(.year, from: next) - year
+            if age > 0 { lines.append("\(age) 岁") }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func eventTip(_ event: [String: Any], now: Date) -> String {
+        var lines: [String] = []
+        let base = parseMonthDay(event["date"] as? String ?? "")
+        if let base { lines.append("起始 \(dayFormatter.string(from: base)) · 已过 \(max(0, days(base, now))) 天") }
+        let yearly = (event["repeat"] as? String ?? "none") == "yearly"
+        if let next = eventNext(event, from: now) {
+            let diff = days(now, next)
+            if yearly || diff >= 0 {
+                lines.append("下次 \(Calendar.current.component(.month, from: next)) 月 \(Calendar.current.component(.day, from: next)) 日 · "
+                    + (diff == 0 ? "今天" : "还有 \(diff) 天"))
+            }
+        }
+        if yearly {
+            var extra = "每年"
+            if let base, let next = eventNext(event, from: now) {
+                let years = Calendar.current.component(.year, from: next) - Calendar.current.component(.year, from: base)
+                if years > 0 { extra += " · \(years) 周年" }
+            }
+            lines.append(extra)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private var settings: [String: Any] { data["settings"] as? [String: Any] ?? [:] }
+    private var todos: [[String: Any]] { data["todos"] as? [[String: Any]] ?? [] }
+    private var birthdays: [[String: Any]] { data["birthdays"] as? [[String: Any]] ?? [] }
+    private var events: [[String: Any]] { data["events"] as? [[String: Any]] ?? [] }
+
+    private func dailyClock() -> (Int, Int) {
+        let text = settings["dailyAt"] as? String ?? "09:00"
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return (9, 0) }
+        return (parts[0], parts[1])
+    }
+
+    private func state() -> [String: Any] {
+        let now = Date()
+        let today = dayFormatter.string(from: now)
+        let enrichedTodos: [[String: Any]] = sortedTodos(todos).map { todo in
+            var item = todo
+            let due = todo["due"] as? String ?? ""
+            var label = ""
+            var tone = ""
+            if !due.isEmpty {
+                let timed = due.count > 10
+                let date = timed ? minuteFormatter.date(from: due) : dayFormatter.date(from: due)
+                if let date {
+                    let diff = days(now, date)
+                    let clock = timed ? String(format: " %02d:%02d", Calendar.current.component(.hour, from: date), Calendar.current.component(.minute, from: date)) : ""
+                    if diff < 0 {
+                        label = "逾期 \(-diff) 天"
+                        tone = "late"
+                    } else if diff == 0 {
+                        label = "今天\(clock)"
+                        if date < now { tone = "late" }
+                    } else if diff == 1 {
+                        label = "明天\(clock)"
+                    } else if diff == 2 {
+                        label = "后天\(clock)"
+                    } else if diff <= 60 {
+                        label = "\(diff) 天后"
+                    } else {
+                        label = "\(Calendar.current.component(.month, from: date))/\(Calendar.current.component(.day, from: date))\(clock)"
+                    }
+                }
+            }
+            item["label"] = label
+            item["tone"] = tone
+            item["dateLabel"] = todoDateLabel(todo, now: now)
+            return item
+        }
+        let enrichedBirthdays: [[String: Any]] = birthdays.map { birthday in
+            var item = birthday
+            let next = birthdayNext(birthday, from: now)
+            let prev = birthdayPrev(birthday, from: now)
+            let nextText = next.map { dayFormatter.string(from: $0) } ?? ""
+            let nextLunar = next.map { lunarLabel($0) } ?? ""
+            let prevText = prev.map { dayFormatter.string(from: $0) } ?? ""
+            let birthYear = birthday["year"] as? Int ?? 0
+            var age = 0
+            if birthYear > 0, let next {
+                if (birthday["calendar"] as? String ?? "solar") == "lunar" {
+                    age = (chinese.dateComponents([.year], from: next).year ?? 0) - birthYear
+                } else {
+                    age = Calendar.current.component(.year, from: next) - birthYear
+                }
+            }
+            item["next"] = nextText
+            item["nextLunar"] = nextLunar
+            item["nextAge"] = max(0, age)
+            item["nextDays"] = next.map { days(now, $0) } ?? 0
+            item["prev"] = prevText
+            item["prevLunar"] = prev.map { lunarLabel($0) } ?? ""
+            item["elapsedDays"] = prev.map { max(0, days($0, now)) } ?? 0
+            return item
+        }
+        let enrichedEvents: [[String: Any]] = events.map { event in
+            var item = event
+            let base = parseMonthDay(event["date"] as? String ?? "")
+            let next = eventNext(event, from: now)
+            let yearly = (event["repeat"] as? String ?? "none") == "yearly"
+            let years: Int
+            if let base, let next, yearly {
+                years = Calendar.current.component(.year, from: next) - Calendar.current.component(.year, from: base)
+            } else {
+                years = 0
+            }
+            item["next"] = next.map { dayFormatter.string(from: $0) } ?? ""
+            item["nextDays"] = next.map { days(now, $0) } ?? 0
+            item["elapsedDays"] = base.map { max(0, days($0, now)) } ?? 0
+            item["years"] = max(0, years)
+            item["yearly"] = yearly
+            // The panel derives every "节点" from the raw date and milestone list, so
+            // there is only one place where the two flavours get mixed.
+            item["milestones"] = (event["milestones"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
+            return item
+        }
+        return [
+            "ok": true,
+            "state": [
+                "today": today,
+                "todayLunar": lunarLabel(now),
+                "now": ISO8601DateFormatter().string(from: now),
+                "settings": settings,
+                "highlight": highlightID,
+                "todos": enrichedTodos,
+                "birthdays": enrichedBirthdays,
+                "events": enrichedEvents,
+            ],
+        ]
+    }
+
+    private func reply(_ value: [String: Any]) {
+        guard let webView, let raw = try? JSONSerialization.data(withJSONObject: value),
+              let text = String(data: raw, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.__bridgeReply(\(text))") { _, _ in }
+    }
+
+    private func apply(_ action: String, _ payload: [String: Any]) -> String? {
+        if action == "closeWindow" {
+            window?.orderOut(nil)
+            return nil
+        }
+        reloadIfChanged()
+        switch action {
+        case "sync":
+            return nil
+        case "updateSettings":
+            var next = settings
+            if let mode = payload["widgetBirthdayMode"] as? String {
+                let allowed = ["countdown", "elapsed", "date", "all"]
+                next["widgetBirthdayMode"] = allowed.contains(mode) ? mode : "countdown"
+            }
+            if let tooltip = payload["widgetTooltip"] as? Bool { next["widgetTooltip"] = tooltip }
+            if let showEvents = payload["widgetShowEvents"] as? Bool { next["widgetShowEvents"] = showEvents }
+            if let showTodos = payload["widgetShowTodos"] as? Bool { next["widgetShowTodos"] = showTodos }
+            if let overdueDaily = payload["overdueDaily"] as? Bool { next["overdueDaily"] = overdueDaily }
+            if let notify = payload["notify"] as? Bool { next["notify"] = notify }
+            if let lead = payload["leadMinutes"] as? Int { next["leadMinutes"] = min(1440, max(0, lead)) }
+            if let lead = payload["birthdayLeadDays"] as? Int { next["birthdayLeadDays"] = min(30, max(0, lead)) }
+            if let clock = payload["dailyAt"] as? String { next["dailyAt"] = clock }
+            if let sound = payload["sound"] as? String { next["sound"] = sound }
+            data["settings"] = next
+        case "addTodo":
+            guard let title = (payload["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return "请填写待办内容" }
+            let due = (payload["due"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !due.isEmpty, parseMonthDay(String(due.prefix(10))) == nil { return "日期无效" }
+            let repeatMode = normalizedRepeat(payload["repeat"] as? String)
+            var list = todos
+            list.append(["id": UUID().uuidString, "title": String(title.prefix(200)), "due": due, "done": false, "repeat": repeatMode, "createdAt": ISO8601DateFormatter().string(from: Date()), "doneAt": ""])
+            data["todos"] = list
+        case "toggleTodo":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            let done = payload["done"] as? Bool ?? true
+            guard let target = todos.first(where: { ($0["id"] as? String) == id }) else { return "这条待办已不存在" }
+            var list = todos
+            for index in list.indices where (list[index]["id"] as? String) == id {
+                list[index]["done"] = done
+                list[index]["doneAt"] = done ? ISO8601DateFormatter().string(from: Date()) : ""
+            }
+            if done {
+                let repeatMode = normalizedRepeat(target["repeat"] as? String)
+                let upcoming = nextDueText(target["due"] as? String ?? "", repeatMode: repeatMode)
+                if !upcoming.isEmpty {
+                    list.append(["id": UUID().uuidString, "title": target["title"] ?? "", "due": upcoming, "done": false,
+                                 "repeat": repeatMode, "auto": true,
+                                 "createdAt": ISO8601DateFormatter().string(from: Date()), "doneAt": ""])
+                }
+            }
+            data["todos"] = list
+        case "removeTodo", "removeBirthday", "removeEvent":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            let key = action == "removeTodo" ? "todos" : action == "removeBirthday" ? "birthdays" : "events"
+            data[key] = (data[key] as? [[String: Any]] ?? []).filter { ($0["id"] as? String) != id }
+        case "addBirthday":
+            guard let name = (payload["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return "请填写名字" }
+            let month = payload["month"] as? Int ?? 0
+            let day = payload["day"] as? Int ?? 0
+            let year = payload["year"] as? Int ?? 0
+            let calendar = payload["calendar"] as? String == "lunar" ? "lunar" : "solar"
+            guard month >= 1, month <= 12, day >= 1, day <= (calendar == "lunar" ? 30 : 31) else { return "日期无效" }
+            var list = birthdays
+            list.append(["id": UUID().uuidString, "name": String(name.prefix(80)), "calendar": calendar, "month": month, "day": day, "year": (year >= 1900 && year <= 2100) ? year : 0, "leap": calendar == "lunar" && (payload["leap"] as? Bool ?? false), "createdAt": ISO8601DateFormatter().string(from: Date())])
+            data["birthdays"] = list
+        case "addEvent":
+            guard let title = (payload["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return "请填写名称" }
+            guard let text = payload["date"] as? String, let date = parseMonthDay(String(text.prefix(10))) else { return "日期无效" }
+            var list = events
+            list.append(["id": UUID().uuidString, "title": String(title.prefix(120)), "date": dayFormatter.string(from: date), "repeat": payload["repeat"] as? String == "yearly" ? "yearly" : "none", "milestones": normalizedMilestones(payload["milestones"]), "createdAt": ISO8601DateFormatter().string(from: Date())])
+            data["events"] = list
+        case "updateTodo":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            guard let title = (payload["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return "请填写待办内容" }
+            let due = (payload["due"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !due.isEmpty, parseMonthDay(String(due.prefix(10))) == nil { return "日期无效" }
+            var hit = false
+            data["todos"] = todos.map { todo -> [String: Any] in
+                guard (todo["id"] as? String) == id else { return todo }
+                hit = true
+                var item = todo
+                item["title"] = String(title.prefix(200))
+                item["due"] = due
+                if payload["repeat"] is String { item["repeat"] = normalizedRepeat(payload["repeat"] as? String) }
+                return item
+            }
+            if !hit { return "这条待办已不存在" }
+            clearFired(prefix: "t:\(id):")
+        case "updateBirthday":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            guard let name = (payload["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return "请填写名字" }
+            let month = payload["month"] as? Int ?? 0
+            let day = payload["day"] as? Int ?? 0
+            let year = payload["year"] as? Int ?? 0
+            let calendar = payload["calendar"] as? String == "lunar" ? "lunar" : "solar"
+            guard month >= 1, month <= 12, day >= 1, day <= (calendar == "lunar" ? 30 : 31) else { return "日期无效" }
+            var hit = false
+            data["birthdays"] = birthdays.map { birthday -> [String: Any] in
+                guard (birthday["id"] as? String) == id else { return birthday }
+                hit = true
+                var item = birthday
+                item["name"] = String(name.prefix(80))
+                item["calendar"] = calendar
+                item["month"] = month
+                item["day"] = day
+                item["year"] = (year >= 1900 && year <= 2100) ? year : 0
+                item["leap"] = calendar == "lunar" && (payload["leap"] as? Bool ?? false)
+                return item
+            }
+            if !hit { return "这条生日已不存在" }
+            clearFired(prefix: "b:\(id):")
+        case "updateEvent":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            guard let title = (payload["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return "请填写名称" }
+            guard let text = payload["date"] as? String, let date = parseMonthDay(String(text.prefix(10))) else { return "日期无效" }
+            var hit = false
+            data["events"] = events.map { event -> [String: Any] in
+                guard (event["id"] as? String) == id else { return event }
+                hit = true
+                var item = event
+                item["title"] = String(title.prefix(120))
+                item["date"] = dayFormatter.string(from: date)
+                item["repeat"] = payload["repeat"] as? String == "yearly" ? "yearly" : "none"
+                if payload["milestones"] != nil { item["milestones"] = normalizedMilestones(payload["milestones"]) }
+                return item
+            }
+            if !hit { return "这条纪念日已不存在" }
+            clearFired(prefix: "e:\(id):")
+            clearFired(prefix: "m:\(id):")
+        case "snoozeTodo":
+            guard let id = payload["id"] as? String else { return "缺少 id" }
+            guard let target = todos.first(where: { ($0["id"] as? String) == id }) else { return "这条待办已不存在" }
+            let mode = payload["mode"] as? String ?? "hour"
+            let due = target["due"] as? String ?? ""
+            let timed = due.count > 10
+            let now = Date()
+            var next: Date
+            var allDay = false
+            if mode == "hour" {
+                next = now.addingTimeInterval(3600)
+            } else {
+                let clock = dailyClock()
+                let targetDay = Calendar.current.date(byAdding: .day, value: mode == "week" ? 7 : 1, to: startOfDay(now)) ?? now
+                allDay = !timed
+                var hour = clock.0
+                var minute = clock.1
+                if !allDay, let parsed = minuteFormatter.date(from: due) {
+                    hour = Calendar.current.component(.hour, from: parsed)
+                    minute = Calendar.current.component(.minute, from: parsed)
+                }
+                next = Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) ?? targetDay
+            }
+            let text = allDay ? dayFormatter.string(from: next) : minuteFormatter.string(from: next)
+            data["todos"] = todos.map { todo -> [String: Any] in
+                guard (todo["id"] as? String) == id else { return todo }
+                var item = todo
+                item["due"] = text
+                return item
+            }
+            clearFired(prefix: "t:\(id):")
+        case "clearDone":
+            data["todos"] = todos.filter { !($0["done"] as? Bool ?? false) }
+        case "exportData":
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = "todo-birthday-\(dayFormatter.string(from: Date())).json"
+            panel.canCreateDirectories = true
+            guard panel.runModal() == .OK, let url = panel.url else { return nil }
+            guard let raw = try? JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys]) else { return "导出失败" }
+            do { try raw.write(to: url, options: .atomic) } catch { return "导出失败：\(error.localizedDescription)" }
+            return nil
+        case "importData":
+            let panel = NSOpenPanel()
+            panel.allowsMultipleSelection = false
+            panel.canChooseDirectories = false
+            guard panel.runModal() == .OK, let url = panel.url else { return nil }
+            guard let raw = try? Data(contentsOf: url),
+                  let object = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] else { return "这个文件不是有效的 JSON" }
+            guard object["todos"] != nil || object["birthdays"] != nil || object["events"] != nil else { return "文件里没有待办、生日或纪念日" }
+            // Keep a copy of the current file before replacing it.
+            let dir = dataDirectory.appendingPathComponent("backups", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? FileManager.default.copyItem(at: dataURL, to: dir.appendingPathComponent("data-before-import-\(Int(Date().timeIntervalSince1970)).json"))
+            data = object
+            data["todos"] = data["todos"] as? [[String: Any]] ?? []
+            data["birthdays"] = data["birthdays"] as? [[String: Any]] ?? []
+            data["events"] = data["events"] as? [[String: Any]] ?? []
+            data["fired"] = data["fired"] as? [String: Double] ?? [:]
+            if data["settings"] as? [String: Any] == nil { data["settings"] = [:] }
+            return nil
+        case "openDataFolder":
+            NSWorkspace.shared.open(dataDirectory)
+            return nil
+        default:
+            return "未知操作"
+        }
+        save()
+        return nil
+    }
+
+    // MARK: reminders
+
+    private func checkReminders() {
+        reloadIfChanged()
+        guard settings["notify"] as? Bool != false else { return }
+        let now = Date()
+        let clock = dailyClock()
+        let lead = settings["leadMinutes"] as? Int ?? 30
+        let birthdayLead = settings["birthdayLeadDays"] as? Int ?? 1
+        let sound = settings["sound"] as? String ?? "Glass"
+        var fired = data["fired"] as? [String: Double] ?? [:]
+        let firedBefore = fired.count
+        var messages: [(title: String, body: String, target: String)] = []
+        for todo in todos where !(todo["done"] as? Bool ?? false) {
+            let due = todo["due"] as? String ?? ""
+            guard !due.isEmpty else { continue }
+            var at: Date?
+            if due.count > 10, let date = minuteFormatter.date(from: due) {
+                at = date.addingTimeInterval(TimeInterval(-lead * 60))
+            } else if let date = dayFormatter.date(from: due) {
+                at = Calendar.current.date(bySettingHour: clock.0, minute: clock.1, second: 0, of: date)
+            }
+            guard let remindAt = at else { continue }
+            let key = "t:\((todo["id"] as? String) ?? ""):\(due)"
+            if fired[key] != nil { continue }
+            let age = now.timeIntervalSince(remindAt)
+            if age < 0 || age > 86400 { continue }
+            fired[key] = now.timeIntervalSince1970
+            messages.append((title: "待办提醒", body: "\((todo["title"] as? String) ?? "") · \(due)", target: (todo["id"] as? String) ?? ""))
+        }
+        // Anything still unticked gets one digest a day instead of going quiet.
+        if settings["overdueDaily"] as? Bool != false {
+            let digestAt = Calendar.current.date(bySettingHour: clock.0, minute: clock.1, second: 0, of: now) ?? now
+            let digestAge = now.timeIntervalSince(digestAt)
+            let key = "o:\(dayFormatter.string(from: now))"
+            if digestAge >= 0, digestAge <= 86400, fired[key] == nil {
+                let overdue = todos.compactMap { todo -> (String, Int)? in
+                    guard !(todo["done"] as? Bool ?? false) else { return nil }
+                    let due = todo["due"] as? String ?? ""
+                    guard !due.isEmpty else { return nil }
+                    let date = due.count > 10 ? minuteFormatter.date(from: due) : dayFormatter.date(from: due)
+                    guard let date else { return nil }
+                    let diff = days(date, now)
+                    guard diff >= 1 else { return nil }
+                    return ((todo["title"] as? String) ?? "", diff)
+                }.sorted { $0.1 > $1.1 }
+                if !overdue.isEmpty {
+                    let names = overdue.prefix(3).map { "\($0.0)（\($0.1) 天）" }.joined(separator: "、")
+                    let more = overdue.count > 3 ? " 等 \(overdue.count) 项" : ""
+                    fired[key] = now.timeIntervalSince1970
+                    messages.append((title: "待办逾期", body: names + more, target: ""))
+                }
+            }
+        }
+        for birthday in birthdays {
+            guard let next = birthdayNext(birthday, from: now) else { continue }
+            let at = Calendar.current.date(bySettingHour: clock.0, minute: clock.1, second: 0, of: next) ?? next
+            let dateKey = dayFormatter.string(from: next)
+            let name = (birthday["name"] as? String) ?? ""
+            var items: [(kind: String, offset: Int)] = [(kind: "day", offset: 0)]
+            if birthdayLead > 0 { items.append((kind: "lead", offset: birthdayLead)) }
+            for item in items {
+                let key = "b:\((birthday["id"] as? String) ?? ""):\(dateKey):\(item.kind)"
+                if fired[key] != nil { continue }
+                let remind = at.addingTimeInterval(TimeInterval(-item.offset * 86400))
+                let age = now.timeIntervalSince(remind)
+                if age < 0 || age > 86400 { continue }
+                fired[key] = now.timeIntervalSince1970
+                let month = Calendar.current.component(.month, from: next)
+                let day = Calendar.current.component(.day, from: next)
+                messages.append((title: "生日提醒", body: item.kind == "day"
+                    ? "\(name) · 今天生日 🎂"
+                    : "\(name) 的生日还有 \(item.offset) 天（\(month) 月 \(day) 日）", target: (birthday["id"] as? String) ?? ""))
+            }
+        }
+        for event in events {
+            guard let next = eventNext(event, from: now) else { continue }
+            let at = Calendar.current.date(bySettingHour: clock.0, minute: clock.1, second: 0, of: next) ?? next
+            let dateKey = dayFormatter.string(from: next)
+            let title = (event["title"] as? String) ?? ""
+            let years: Int
+            if let base = parseMonthDay(event["date"] as? String ?? ""), (event["repeat"] as? String ?? "none") == "yearly" {
+                years = Calendar.current.component(.year, from: next) - Calendar.current.component(.year, from: base)
+            } else {
+                years = 0
+            }
+            let milestones = (event["milestones"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
+            if let base = parseMonthDay(event["date"] as? String ?? "") {
+                // A leftover 365-day node can land on the 1st anniversary. The
+                // calendar announcement owns that date, so the day node stays quiet.
+                var announcedDates: Set<String> = [dayFormatter.string(from: base)]
+                if (event["repeat"] as? String ?? "none") == "yearly" {
+                    let currentYear = Calendar.current.component(.year, from: now)
+                    for target in [currentYear - 1, currentYear, currentYear + 1] {
+                        let month = Calendar.current.component(.month, from: base)
+                        let day = min(Calendar.current.component(.day, from: base), daysInMonth(target, month))
+                        if let occurrence = Calendar.current.date(from: DateComponents(year: target, month: month, day: day)) {
+                            announcedDates.insert(dayFormatter.string(from: occurrence))
+                        }
+                    }
+                }
+                for milestone in milestones where milestone > 0 {
+                    guard let date = Calendar.current.date(byAdding: .day, value: milestone, to: base) else { continue }
+                    let at = Calendar.current.date(bySettingHour: clock.0, minute: clock.1, second: 0, of: date) ?? date
+                    if announcedDates.contains(dayFormatter.string(from: at)) { continue }
+                    let key = "m:\((event["id"] as? String) ?? ""):\(milestone)"
+                    if fired[key] != nil { continue }
+                    let age = now.timeIntervalSince(at)
+                    if age < 0 || age > 86400 { continue }
+                    fired[key] = now.timeIntervalSince1970
+                    messages.append((title: "纪念日提醒", body: "今天是「\(title)」的第 \(milestone) 天", target: (event["id"] as? String) ?? ""))
+                }
+            }
+            var items: [(kind: String, offset: Int)] = [(kind: "day", offset: 0)]
+            if birthdayLead > 0, (event["repeat"] as? String ?? "none") == "yearly" { items.append((kind: "lead", offset: birthdayLead)) }
+            for item in items {
+                let key = "e:\((event["id"] as? String) ?? ""):\(dateKey):\(item.kind)"
+                if fired[key] != nil { continue }
+                let remind = at.addingTimeInterval(TimeInterval(-item.offset * 86400))
+                let age = now.timeIntervalSince(remind)
+                if age < 0 || age > 86400 { continue }
+                fired[key] = now.timeIntervalSince1970
+                messages.append((title: "纪念日提醒", body: item.kind == "day"
+                    ? (years > 0 ? "今天是 \(title) 的 \(years) 周年 🎉" : "今天是 \(title) 🎉")
+                    : "\(title) 还有 \(item.offset) 天", target: (event["id"] as? String) ?? ""))
+            }
+        }
+        let pruned = fired.filter { now.timeIntervalSince1970 - $0.value < 60 * 86400 }
+        if pruned.count != fired.count || fired.count != firedBefore {
+            data["fired"] = pruned
+            save()
+        }
+        for message in messages { notify(title: message.title, body: message.body, sound: sound, target: message.target) }
+    }
+
+    private func notify(title: String, body: String, sound: String, target: String) {
+        if canNotify {
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            content.userInfo = ["target": target]
+            let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+            UNUserNotificationCenter.current().add(request) { [weak self] error in
+                guard error != nil else { return }
+                self?.scriptNotify(title: title, body: body, sound: sound)
+            }
+            return
+        }
+        scriptNotify(title: title, body: body, sound: sound)
+    }
+
+    private func scriptNotify(title: String, body: String, sound: String) {
+        let safe = { (text: String) in text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"").replacingOccurrences(of: "\n", with: " ") }
+        var script = "display notification \"\(safe(body))\" with title \"\(safe(title))\""
+        if !sound.isEmpty { script += " sound name \"\(safe(sound))\"" }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", script]
+        try? process.run()
+    }
+
+    // MARK: notification delegate
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let target = response.notification.request.content.userInfo["target"] as? String ?? ""
+        DispatchQueue.main.async {
+            self.highlightID = target
+            self.openWindow()
+        }
+        completionHandler()
+    }
+
+    // MARK: menu
+
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuild(menu) }
+
+    private func rebuild(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let now = Date()
+        let open = sortedTodos(todos.filter { !($0["done"] as? Bool ?? false) })
+        let today = dayFormatter.string(from: now)
+        let dueToday = open.filter { (($0["due"] as? String) ?? "").prefix(10) == today }
+        menu.addItem(disabled("\(Calendar.current.component(.month, from: now)) 月 \(Calendar.current.component(.day, from: now)) 日 · 农历\(lunarLabel(now))"))
+        let overdueCount = open.filter { todo in
+            let due = todo["due"] as? String ?? ""
+            guard !due.isEmpty else { return false }
+            let date = due.count > 10 ? minuteFormatter.date(from: due) : dayFormatter.date(from: due)
+            guard let date else { return false }
+            return date < now
+        }.count
+        menu.addItem(disabled("待办 \(open.count) 项" + (overdueCount > 0 ? " · 逾期 \(overdueCount)" : "") + " · 今天 \(dueToday.count) 项"))
+        menu.addItem(NSMenuItem.separator())
+        for todo in open.prefix(6) {
+            let label = (todo["label"] as? String) ?? ""
+            let title = (todo["title"] as? String) ?? ""
+            let date = todoDateLabel(todo, now: now)
+            let item = actionable("○ \(title) · \(date)\(label.isEmpty ? "" : " · \(label)")", #selector(toggleTodo(_:)))
+            item.representedObject = todo["id"] as? String
+            item.toolTip = todoTip(todo, now: now)
+            menu.addItem(item)
+        }
+        if open.isEmpty { menu.addItem(disabled("没有未完成待办")) }
+        let doneCount = todos.filter { $0["done"] as? Bool ?? false }.count
+        if doneCount > 0 {
+            let clear = actionable("清除已完成（\(doneCount)）", #selector(clearDoneItems))
+            clear.toolTip = "删除所有已勾选的待办"
+            menu.addItem(clear)
+        }
+        let upcomingBirthdays = birthdays.compactMap { birthday -> (entry: [String: Any], name: String, next: Date)? in
+            guard let next = birthdayNext(birthday, from: now) else { return nil }
+            return (birthday, (birthday["name"] as? String) ?? "", next)
+        }.sorted { $0.next < $1.next }.prefix(3)
+        if !upcomingBirthdays.isEmpty {
+            menu.addItem(NSMenuItem.separator())
+            for entry in upcomingBirthdays {
+                let diff = days(now, entry.next)
+                let item = actionable("🎂 \(entry.name) · \(diff == 0 ? "今天" : "\(diff) 天后")", #selector(openWindow))
+                item.toolTip = birthdayTip(entry.entry, now: now)
+                menu.addItem(item)
+            }
+        }
+        let upcomingEvents = events.compactMap { event -> (event: [String: Any], next: Date)? in
+            guard let next = eventNext(event, from: now) else { return nil }
+            return (event, next)
+        }.sorted { $0.next < $1.next }.prefix(3)
+        if !upcomingEvents.isEmpty {
+            menu.addItem(NSMenuItem.separator())
+            for entry in upcomingEvents {
+                let name = (entry.event["title"] as? String) ?? ""
+                let base = parseMonthDay(entry.event["date"] as? String ?? "")
+                let total = base.map { max(0, days($0, now)) } ?? 0
+                let diff = days(now, entry.next)
+                let title: String
+                if (entry.event["repeat"] as? String) != "yearly", let base, base < startOfDay(now) {
+                    title = "📅 \(name) · 已过 \(elapsedText(from: base, to: now))"
+                } else {
+                    let when = diff == 0 ? "今天" : "还有 \(diff) 天"
+                    title = "📅 \(name) · \(when) · 已过 \(total) 天"
+                }
+                let item = actionable(title, #selector(openWindow))
+                item.toolTip = eventTip(entry.event, now: now)
+                menu.addItem(item)
+            }
+        }
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(actionable("打开悬浮窗", #selector(openWindow)))
+        menu.addItem(actionable("打开数据文件夹", #selector(openDataFolder)))
+        menu.addItem(actionable("刷新", #selector(refreshMenu)))
+        let login = actionable("登录时启动", #selector(toggleLogin))
+        login.state = FileManager.default.fileExists(atPath: loginPlistURL.path) ? .on : .off
+        menu.addItem(login)
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(actionable("退出", #selector(quit)))
+    }
+
+    private func disabled(_ title: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        return item
+    }
+
+    private func actionable(_ title: String, _ action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func toggleTodo(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        _ = apply("toggleTodo", ["id": id, "done": true])
+        statusItem.menu?.update()
+        reply(state())
+    }
+
+    @objc private func refreshMenu() { statusItem.menu?.update() }
+
+    @objc private func openDataFolder() {
+        NSWorkspace.shared.open(dataDirectory)
+    }
+
+    @objc private func clearDoneItems() {
+        _ = apply("clearDone", [:])
+        statusItem.menu?.update()
+        reply(state())
+    }
+
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    // MARK: window
+
+    @objc private func openWindow() {
+        if window == nil { makeWindow() }
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        reply(state())
+        highlightID = ""
+    }
+
+    private func makeWindow() {
+        let controller = WKUserContentController()
+        controller.add(self, name: "api")
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = controller
+        let web = WKWebView(frame: .zero, configuration: configuration)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 720), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = "待办与生日"
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.isReleasedWhenClosed = false
+        window.contentView = web
+        window.center()
+        self.window = window
+        self.webView = web
+        if let html = Bundle.main.url(forResource: "ui", withExtension: "html") {
+            web.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        reply(state())
+    }
+
+    // MARK: dialogs (WKWebView ignores alert/confirm without a UI delegate)
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "待办与生日"
+        alert.informativeText = message
+        alert.addButton(withTitle: "好")
+        alert.runModal()
+        completionHandler()
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "待办与生日"
+        alert.informativeText = message
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "api", let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
+        let payload = body["payload"] as? [String: Any] ?? [:]
+        if let error = apply(action, payload) {
+            reply(["ok": false, "error": error])
+            return
+        }
+        reply(state())
+    }
+
+    // MARK: login item
+
+    @objc private func toggleLogin() {
+        let manager = FileManager.default
+        if manager.fileExists(atPath: loginPlistURL.path) {
+            launchctl(["bootout", "gui/\(getuid())", loginPlistURL.path])
+            try? manager.removeItem(at: loginPlistURL)
+        } else {
+            let executable = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+            let escaped = executable.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+            let plist = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0"><dict>
+            <key>Label</key><string>com.local.todobirthday.app</string>
+            <key>ProgramArguments</key><array><string>\(escaped)</string></array>
+            <key>RunAtLoad</key><true/>
+            </dict></plist>
+            """
+            try? manager.createDirectory(at: loginPlistURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? plist.write(to: loginPlistURL, atomically: true, encoding: .utf8)
+            launchctl(["bootstrap", "gui/\(getuid())", loginPlistURL.path])
+        }
+        statusItem.menu?.update()
+    }
+
+    private func launchctl(_ arguments: [String]) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = arguments
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        try? process.run()
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()
