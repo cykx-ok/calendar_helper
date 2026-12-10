@@ -3,7 +3,8 @@ import UserNotifications
 import WebKit
 
 let home = FileManager.default.homeDirectoryForCurrentUser
-let dataDirectory = home.appendingPathComponent(".dsh/todo-birthday-reminders", isDirectory: true)
+let dataDirectory = home.appendingPathComponent("Library/Application Support/日历小帮手", isDirectory: true)
+let legacyDataDirectory = home.appendingPathComponent(".dsh/todo-birthday-reminders", isDirectory: true)
 let dataURL = dataDirectory.appendingPathComponent("data.json")
 let loginPlistURL = home.appendingPathComponent("Library/LaunchAgents/com.local.todobirthday.app.plist")
 
@@ -206,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     // MARK: data
 
-    /// `size:mtime` for the data file, used to notice writes made by the DSH plugin.
+    /// `size:mtime` for the data file, used to notice writes made by 别的进程.
     private func fileStamp() -> String {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: dataURL.path) else { return "missing" }
         let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
@@ -215,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     }
 
     /// Read the file when someone else changed it. Keeping a stale snapshot in memory is
-    /// what made the app overwrite edits made in the DSH panel.
+    /// what made the app overwrite edits made elsewhere.
     private func reloadIfChanged() {
         let current = fileStamp()
         guard current != diskStamp else { return }
@@ -236,6 +237,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     private func save() {
         try? FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
+        // 从旧的 DSH 目录搬一次数据，之后就只用独立目录
+        if !FileManager.default.fileExists(atPath: dataURL.path) {
+            let legacyURL = legacyDataDirectory.appendingPathComponent("data.json")
+            if FileManager.default.fileExists(atPath: legacyURL.path) {
+                try? FileManager.default.copyItem(at: legacyURL, to: dataURL)
+            }
+        }
         guard let raw = try? JSONSerialization.data(withJSONObject: data, options: [.prettyPrinted, .sortedKeys]) else { return }
         try? raw.write(to: dataURL, options: .atomic)
         diskStamp = fileStamp()

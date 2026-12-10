@@ -6,11 +6,10 @@
 
 ```
 calendar_helper/
-├── macos-src/              原始 macOS 版（Swift 菜单栏 app + DSH 插件 + 共用 ui.html）
+├── macos-src/              macOS 版（Swift 菜单栏 app + 共用 ui.html）
 │   ├── standalone/main.swift  菜单栏程序、提醒轮询、悬浮窗
 │   ├── standalone/ui.html     唯一的 UI（也被 Android 复用）
 │   ├── standalone/build.sh    编译成 ~/Applications/日历小帮手.app
-│   ├── index.js / client.js   DSH 插件（面板 + 助手工具）
 │   └── README.md              macOS 版功能说明
 └── android/                Android 版（Kotlin + WebView，1MB 安装包）
     ├── app/src/main/assets/ui.html     从 macos-src 同步过来，勿单独改
@@ -19,9 +18,10 @@ calendar_helper/
     │   ├── Actions.kt        和 macOS main.swift 的 apply() 一一对应的动作
     │   ├── Logic.kt          日期/文案/state 组装
     │   ├── Lunar.kt          农历（系统 ICU 中国历）
-    │   ├── Reminders.kt      闹钟排程 + 通知
+    │   ├── Reminders.kt      提醒点展开（提前/到点/逾期一直提醒）+ 闹钟排程 + 通知
     │   ├── ReminderReceiver.kt  到点、完成、推迟、开机补发
-    │   └── Store.kt          JSON 存储 + 每日备份
+    │   ├── CalendarWidget.kt   桌面小组件 2×2 / 4×2 / 4×4
+    │   └── Store.kt          JSON 存储 + 每日备份 + 去重 + 提醒流水
     └── build.sh              一行出包（含 UI 同步）
 ```
 
@@ -35,9 +35,9 @@ UI 有一千行 CSS + JS，重写成 Compose 等于维护第三份界面（macOS
 
 ## 数据
 
-两端 schema 完全相同（`todos / birthdays / events / settings / fired`，version 2）：
+两端 schema 完全相同（`todos / birthdays / events / settings / fired / log`，version 3）：
 
-- macOS：`~/.dsh/todo-birthday-reminders/data.json`
+- macOS：`~/Library/Application Support/日历小帮手/data.json`（旧 `~/.dsh/...` 首次启动自动迁移）
 - Android：应用私有目录 `files/data/data.json`（卸载即清）
 
 Android 版设置里有「导出 / 导入」，导出的 JSON 可以直接导进另一台设备。
@@ -60,7 +60,8 @@ bash macos-src/standalone/build.sh
 | 开机自启 | LaunchAgent | BootReceiver 重排 + 补发 24 小时 |
 | 通知按钮 | 点一下打开窗口 | 「完成 / 推迟 1 小时」直接在通知上操作 |
 | 农历 | Swift `Calendar(.chinese)` | `android.icu.util.ChineseCalendar` |
-| 数据位置 | `~/.dsh/...` | 应用私有目录，可导入导出 |
+| 数据位置 | `~/Library/Application Support/日历小帮手` | 应用私有目录，可导入导出 |
+| 桌面组件 | 菜单栏图标 | 2×2 / 4×2 / 4×4 三种小组件 |
 
 ## 路线
 
@@ -70,11 +71,28 @@ bash macos-src/standalone/build.sh
 - [x] 深色模式（含状态栏、导航栏底色）
 - [x] 设置页安卓适配（隐藏悬停项、数据文案、版本号）
 - [x] 修复 `[hidden]` 被 `.field{display:flex}` 顶掉导致权限行藏不住
+- [x] 长期提醒（逾期每 N 天一直提醒，直到打勾）
+- [x] 纪念日自由新增 + 任意天数里程碑
+- [x] 桌面小组件 2×2 / 4×2 / 4×4（深色自适应、桌面勾完成）
+- [x] 提醒流水（应用内 + logcat）
+- [x] 去重 + 排程缓存（新增/删除不再卡）
+- [x] 删除 DSH 插件及失效软链
 - [ ] 接系统日历（EventKit / CalendarContract）双向同步
 - [ ] 重复规则补全（每天 / 工作日 / 每 N 周）
 - [ ] 两端共用一份提醒引擎（现在各写一遍）
 
 ## 迭代记录
+
+### 2.0 · 2026-12-10
+
+- 提醒模型重写：待办「提前量 + 到点 + 逾期后每 N 天一直提醒（上限 30 次，直到打勾）」；生日多档提前 + 当天；纪念日多档提前 + 当天 + 之后第 N 天
+- 设置页按「提醒 / 显示 / 数据」分组：通知总开关、待办到点、提前量单选、逾期间隔（1/2/3/7 天）、生日提前多选、纪念日提前与之后多选、每天几点（原生 TimePicker）
+- 纪念日：每年/仅一次 + 里程碑任意天数自定义；生日与纪念日去重
+- 桌面小组件 2×2 / 4×2 / 4×4：`CalendarWidget.kt` + 三套 layout，衬线数字 + 陶土线，深色自适应，桌面勾完成 / ＋ 快速记录，设置里一键 pin
+- 提醒流水：`Store.log`（保留 200 条）+ 应用内「提醒记录」页 + logcat 同步
+- 性能：数据版本号 `revision` + 排程快速跳过 + 提醒点/农历两级缓存 + 800ms debounce；实测改一条待办界面 160ms、重排 159 个闹钟 265ms
+- 修首屏空白（页面未加载完时状态被丢弃）、设置页点击失效、小组件 `<View>` 不被 RemoteViews 支持、行容器可见性
+- 删除 DSH 插件（index.js / client.js / cordis.patch.yml / native / locale），macOS 数据目录迁出 `~/.dsh`
 
 ### 1.0 · 2026-12-10
 

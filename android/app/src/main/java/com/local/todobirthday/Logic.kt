@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-/** 日期、展示文案与 state 组装，语义与 macOS 版逐条对齐。 */
+/** 日期、展示文案与 state 组装。 */
 object Logic {
 
     val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -78,43 +78,63 @@ object Logic {
 
     fun daysInMonth(year: Int, month: Int): Int = LocalDate.of(year, month, 1).lengthOfMonth()
 
-    fun birthdayNext(item: JSONObject, today: LocalDate): LocalDate? {
-        val month = item.optInt("month", 1)
-        val day = item.optInt("day", 1)
-        if (item.optString("calendar", "solar") == "lunar") {
-            return Lunar.walk(month, day, item.optBoolean("leap", false), today, 1)
+    fun hasnMonth(item: JSONObject): Boolean = item.has("month")
+
+    fun anchor(item: JSONObject): LocalDate? {
+        if (item.has("year") && item.optInt("year", 0) > 0) {
+            val month = item.optInt("month", 1)
+            val day = item.optInt("day", 1)
+            return runCatching { LocalDate.of(item.optInt("year"), month, minOf(day, daysInMonth(item.optInt("year"), month))) }.getOrNull()
         }
-        for (year in intArrayOf(today.year, today.year + 1)) {
-            val date = LocalDate.of(year, month, minOf(day, daysInMonth(year, month)))
-            if (!date.isBefore(today)) return date
-        }
-        return null
+        return runCatching { LocalDate.parse(item.optString("date"), DAY) }.getOrNull()
     }
 
-    fun birthdayPrev(item: JSONObject, today: LocalDate): LocalDate? {
-        val month = item.optInt("month", 1)
-        val day = item.optInt("day", 1)
-        if (item.optString("calendar", "solar") == "lunar") {
-            return Lunar.walk(month, day, item.optBoolean("leap", false), today, -1)
+    /**
+     * 一件事（生日 / 纪念日）在「去年、今年、明年」三次发生的具体日期。
+     * 提前提醒和「之后第 N 天」都要跨年才不漏，所以一次给全。
+     */
+    fun occurrences(item: JSONObject, today: LocalDate): List<LocalDate> {
+        val out = ArrayList<LocalDate>(3)
+        if (item.has("month")) {
+            val month = item.optInt("month", 1)
+            val day = item.optInt("day", 1)
+            if (item.optString("calendar", "solar") == "lunar") {
+                val leap = item.optBoolean("leap", false)
+                Lunar.walk(month, day, leap, today.minusDays(400), 1)?.let { out.add(it) }
+                Lunar.walk(month, day, leap, today, 1)?.let { if (out.none { d -> d == it }) out.add(it) }
+                Lunar.walk(month, day, leap, today.plusDays(400), 1)?.let { if (out.none { d -> d == it }) out.add(it) }
+            } else {
+                for (year in today.year - 1..today.year + 1) {
+                    out.add(LocalDate.of(year, month, minOf(day, daysInMonth(year, month))))
+                }
+            }
+            return out.distinct()
         }
-        for (year in intArrayOf(today.year, today.year - 1)) {
-            val date = LocalDate.of(year, month, minOf(day, daysInMonth(year, month)))
-            if (!date.isAfter(today)) return date
+
+        val base = runCatching { LocalDate.parse(item.optString("date"), DAY) }.getOrNull() ?: return emptyList()
+        if (item.optString("repeat", "none") != "yearly") {
+            if (base.year < today.year - 1) out.add(base) else out.add(base)
+            return out.distinct()
         }
-        return null
+        for (year in maxOf(base.year, today.year - 1)..today.year + 1) {
+            out.add(LocalDate.of(year, base.monthValue, minOf(base.dayOfMonth, daysInMonth(year, base.monthValue))))
+        }
+        return out.distinct()
     }
+
+    fun birthdayNext(item: JSONObject, today: LocalDate): LocalDate? =
+        occurrences(item, today).filter { !it.isBefore(today) }.minOrNull()
+
+    fun birthdayPrev(item: JSONObject, today: LocalDate): LocalDate? =
+        occurrences(item, today).filter { !it.isAfter(today) }.maxOrNull()
 
     fun eventNext(item: JSONObject, today: LocalDate): LocalDate? {
         val base = runCatching { LocalDate.parse(item.optString("date"), DAY) }.getOrNull() ?: return null
         if (item.optString("repeat", "none") != "yearly") return base
-        for (year in intArrayOf(today.year, today.year + 1)) {
-            val date = LocalDate.of(year, base.monthValue, minOf(base.dayOfMonth, daysInMonth(year, base.monthValue)))
-            if (!date.isBefore(today)) return date
-        }
-        return null
+        return occurrences(item, today).filter { !it.isBefore(today) }.minOrNull()
     }
 
-    private fun birthdayAge(item: JSONObject, next: LocalDate): Int {
+    fun birthdayAgeOn(item: JSONObject, next: LocalDate): Int {
         val year = item.optInt("year", 0)
         if (year <= 0) return 0
         val age = if (item.optString("calendar", "solar") == "lunar") Lunar.lunarYear(next) - year
@@ -122,9 +142,28 @@ object Logic {
         return maxOf(0, age)
     }
 
-    fun buildState(data: JSONObject, highlight: String): JSONObject {
+    fun birthdayAge(item: JSONObject, today: LocalDate): Int {
+        val next = birthdayNext(item, today) ?: return 0
+        return birthdayAgeOn(item, next)
+    }
+
+    // ------------------------------------------------------------------ state
+
+    private val cache = LinkedHashMap<Int, JSONObject>()
+    private const val CACHE_SIZE = 4
+
+    /** state 组装有农历换算，按「数据版本 + 高亮项」缓存，同一份数据反复刷新时不再重算。 */
+    fun buildState(data: JSONObject, highlight: String, revision: Int): JSONObject {
+        val key = revision * 31 + highlight.hashCode()
+        cache[key]?.let { return it }
+        val built = buildStateUncached(data, highlight, revision)
+        cache[key] = built
+        if (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
+        return built
+    }
+
+    private fun buildStateUncached(data: JSONObject, highlight: String, revision: Int): JSONObject {
         val today = today()
-        val nowIso = nowIso()
         val todos = objects(data.optJSONArray("todos"))
         val birthdays = objects(data.optJSONArray("birthdays"))
         val events = objects(data.optJSONArray("events"))
@@ -135,15 +174,18 @@ object Logic {
             var label = ""
             var tone = ""
             var dateLabel = ""
+            var lateDays = 0
             if (due != null) {
                 val (text, toneValue) = todoSideLabel(due, today)
                 label = text
                 tone = toneValue
                 dateLabel = dateLabel(due.date, due.time, today)
+                lateDays = maxOf(0, daysBetween(due.date, today))
             }
             item.put("label", label)
             item.put("tone", tone)
             item.put("dateLabel", dateLabel)
+            item.put("lateDays", lateDays)
             item
         }
 
@@ -153,7 +195,7 @@ object Logic {
             val prev = birthdayPrev(raw, today)
             item.put("next", next?.let { DAY.format(it) } ?: "")
             item.put("nextLunar", next?.let { Lunar.label(it) } ?: "")
-            item.put("nextAge", if (next != null) birthdayAge(raw, next) else 0)
+            item.put("nextAge", if (next != null) birthdayAgeOn(raw, next) else 0)
             item.put("nextDays", if (next != null) daysBetween(today, next) else 0)
             item.put("prev", prev?.let { DAY.format(it) } ?: "")
             item.put("prevLunar", prev?.let { Lunar.label(it) } ?: "")
@@ -167,12 +209,23 @@ object Logic {
             val next = eventNext(raw, today)
             val yearly = raw.optString("repeat", "none") == "yearly"
             val years = if (base != null && next != null && yearly) next.year - base.year else 0
+            val last = occurrences(raw, today).filter { !it.isAfter(today) }.maxOrNull()
             item.put("next", next?.let { DAY.format(it) } ?: "")
             item.put("nextDays", if (next != null) daysBetween(today, next) else 0)
             item.put("elapsedDays", if (base != null) maxOf(0, daysBetween(base, today)) else 0)
+            item.put("sinceDays", if (last != null) maxOf(0, daysBetween(last, today)) else 0)
             item.put("years", maxOf(0, years))
             item.put("yearly", yearly)
             item
+        }
+
+        val log = ArrayList<JSONObject>()
+        val rawLog = data.optJSONArray("log")
+        if (rawLog != null) {
+            for (i in rawLog.length() - 1 downTo 0) {
+                rawLog.optJSONObject(i)?.let { log.add(it) }
+                if (log.size >= 40) break
+            }
         }
 
         return JSONObject().apply {
@@ -182,15 +235,20 @@ object Logic {
                 JSONObject().apply {
                     put("today", DAY.format(today))
                     put("todayLunar", Lunar.label(today))
-                    put("now", nowIso)
+                    put("now", nowIso())
+                    put("rev", revision)
                     put("settings", data.optJSONObject("settings") ?: Store.defaultSettings())
                     put("highlight", highlight)
                     put("platform", "android")
                     put("todos", arrayOf(enrichedTodos))
                     put("birthdays", arrayOf(enrichedBirthdays))
                     put("events", arrayOf(enrichedEvents))
+                    put("log", arrayOf(log))
                 },
             )
         }
     }
 }
+
+fun JSONObject.optDate(key: String): LocalDate? =
+    runCatching { LocalDate.parse(optString(key), Logic.DAY) }.getOrNull()

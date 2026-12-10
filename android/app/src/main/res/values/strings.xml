@@ -3,4 +3,10 @@
     <string name="app_name">日历小帮手</string>
     <string name="channel_reminders">提醒</string>
     <string name="channel_digest">逾期汇总</string>
+    <string name="widget_small_label">日历小帮手 · 小</string>
+    <string name="widget_wide_label">日历小帮手 · 宽</string>
+    <string name="widget_large_label">日历小帮手 · 大</string>
+    <string name="widget_small_desc">日期 + 待办数量 + 最近一个生日或纪念日</string>
+    <string name="widget_wide_desc">左边日期，右边今天要办的事，点圆圈就能勾掉</string>
+    <string name="widget_large_desc">日期 + 待办清单 + 生日和纪念日倒计时</string>
 </resources>

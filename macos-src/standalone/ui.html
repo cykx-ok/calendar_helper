@@ -149,6 +149,11 @@ li.snooze .hint { font-size:10px; color:var(--ink3); letter-spacing:.05em; }
 .field { display:flex; align-items:center; justify-content:space-between; gap:12px;
   font-size:12px; padding:9px 0; border-bottom:1px solid var(--line); }
 .field:last-child { border-bottom:0; padding-bottom:0; }
+.field .label { white-space:nowrap; }
+.field > span:first-child { flex:1 1 auto; min-width:0; }
+.mode-settings #todo-section, .mode-settings #birthday-section, .mode-settings #event-section,
+.mode-log #todo-section, .mode-log #birthday-section, .mode-log #event-section { display:none; }
+.mode-settings .digest, .mode-log .digest { display:none; }
 .field .hint { display:block; color:var(--ink3); font-size:10.5px; margin-top:1px; }
 .field select { flex:none; max-width:56%; }
 .stat { color:var(--ink2); font-size:11px; letter-spacing:.04em; }
@@ -171,6 +176,35 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
 #tip[hidden] { display:none; }
 #tip span { display:block; color:var(--ink2); }
 #tip b { font-weight:600; color:var(--ink); margin-right:6px; }
+
+
+/* ---------- grouped settings / log ---------- */
+.group-title { margin:14px 2px 2px; font-size:10px; letter-spacing:.14em; color:var(--ink3);
+  text-transform:uppercase; font-weight:600; }
+.group-title:first-of-type { margin-top:6px; }
+section > .field:last-of-type { border-bottom:0; }
+.chips .chip { white-space:nowrap; }
+#lead-chips, #overdue-chips, #birthday-chips, #event-lead-chips, #event-after-chips { justify-content:flex-end; }
+#event-ms-custom { width:86px; height:24px; font-size:10.5px; padding:0 8px; border-radius:999px;
+  border:1px dashed var(--line2); background:transparent; color:var(--ink2); }
+#event-ms-custom::placeholder { color:var(--ink3); }
+body.android #event-date { display:none; }
+body.android #event-date-chip { display:inline-flex; }
+
+#log-section ul { list-style:none; margin:0; padding:0; }
+#log-section li.log { display:flex; gap:10px; padding:8px 2px; border-bottom:1px solid var(--line);
+  font-size:11.5px; align-items:baseline; }
+#log-section li.log:last-child { border-bottom:0; }
+#log-section .log-time { color:var(--ink3); font-variant-numeric:tabular-nums; width:38px; flex:none; font-size:10.5px; }
+#log-section .log-body { flex:1; color:var(--ink); line-height:1.5; }
+#log-section .log-body b { font-weight:600; margin-right:6px; color:var(--ink2); }
+#log-section li.fire .log-body b { color:var(--terra); }
+#log-section li.done .log-body b { color:var(--ok, #3F7D58); }
+#log-section li.snooze .log-body b { color:var(--soon); }
+#log-section .hint, #log-section .tiny { display:block; color:var(--ink3); font-size:10px; margin-top:1px; }
+
+/* keep each card's layout work local, big lists scroll smoother */
+section, li { contain:layout style; }
 
 @keyframes rise { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -201,6 +235,46 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
 
   <section id="settings" hidden>
     <h2>设置</h2>
+
+    <p class="group-title">提醒</p>
+    <label class="field">
+      <span><span class="label">通知提醒</span><span class="hint">关掉之后一条都不会响</span></span>
+      <input type="checkbox" class="switch" id="notify-toggle">
+    </label>
+    <label class="field">
+      <span><span class="label">待办到点提醒</span><span class="hint">写了时间的事，按下面的提前量提醒</span></span>
+      <input type="checkbox" class="switch" id="todo-remind">
+    </label>
+    <div class="field">
+      <span class="label">提前多久</span>
+      <div class="chips" id="lead-chips"></div>
+    </div>
+    <label class="field">
+      <span><span class="label">逾期后一直提醒</span><span class="hint">没做完的事，隔几天再提醒一次，直到打勾</span></span>
+      <input type="checkbox" class="switch" id="overdue-daily">
+    </label>
+    <div class="field">
+      <span class="label">逾期提醒间隔</span>
+      <div class="chips" id="overdue-chips"></div>
+    </div>
+    <div class="field">
+      <span class="label">生日提前</span>
+      <div class="chips" id="birthday-chips"></div>
+    </div>
+    <div class="field">
+      <span class="label">纪念日提前</span>
+      <div class="chips" id="event-lead-chips"></div>
+    </div>
+    <div class="field">
+      <span class="label">纪念日之后</span>
+      <div class="chips" id="event-after-chips"></div>
+    </div>
+    <div class="field">
+      <span><span class="label">每天几点提醒</span><span class="hint">没有具体时间的提醒都在这个点发</span></span>
+      <button class="chip" type="button" id="daily-at">09:00</button>
+    </div>
+
+    <p class="group-title">显示</p>
     <label class="field">
       <span><span class="label">生日右侧显示</span><span class="hint">还有多少天 / 已过多少天 / 哪一天</span></span>
       <select id="birthday-mode">
@@ -222,21 +296,31 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
       <span class="label">显示纪念日</span>
       <input type="checkbox" class="switch" id="show-events">
     </label>
-    <label class="field">
-      <span><span class="label">逾期每天提醒</span><span class="hint">没完成的待办每天汇总提醒一次</span></span>
-      <input type="checkbox" class="switch" id="overdue-daily">
-    </label>
+
+    <p class="group-title">数据</p>
     <div class="field">
       <span class="stat" id="weekly-stat"></span>
     </div>
     <div class="field">
-      <span class="hint" id="data-hint">数据在 ~/.dsh/todo-birthday-reminders，每天自动备份保留 14 天</span>
+      <span class="hint" id="data-hint">数据在 ~/Library/Application Support/日历小帮手，每天自动备份保留 14 天</span>
     </div>
     <div class="field">
-      <span class="label">数据</span>
+      <span class="label">备份</span>
       <span style="display:flex;gap:6px">
         <button class="chip" type="button" id="export-data">导出</button>
         <button class="chip" type="button" id="import-data">导入</button>
+      </span>
+    </div>
+    <div class="field">
+      <span><span class="label">提醒记录</span><span class="hint">什么时候排的、什么时候响的、点了什么</span></span>
+      <button class="chip" type="button" id="open-log">查看</button>
+    </div>
+    <div class="field" id="widget-row" hidden>
+      <span><span class="label">桌面小组件</span><span class="hint">长按桌面也能添加，这里是快捷方式</span></span>
+      <span style="display:flex;gap:6px">
+        <button class="chip" type="button" data-pin="small">2×2</button>
+        <button class="chip" type="button" data-pin="wide">4×2</button>
+        <button class="chip" type="button" data-pin="large">4×4</button>
       </span>
     </div>
     <div class="field" id="android-notify-row" hidden>
@@ -256,6 +340,12 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     </div>
   </section>
 
+  <section id="log-section" hidden>
+    <h2><span>提醒记录</span><button class="ghost" id="log-close" type="button">收起</button></h2>
+    <ul id="log-list"></ul>
+    <button type="button" class="link" id="log-clear">清空记录</button>
+  </section>
+
   <section id="todo-section">
     <h2><span>待办</span><span class="count" id="todo-count"></span></h2>
     <form id="todo-form">
@@ -273,7 +363,7 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     <button type="button" class="link" id="clear-done" hidden>清除已完成</button>
   </section>
 
-  <section>
+  <section id="birthday-section">
     <h2>生日</h2>
     <form id="birthday-form">
       <input type="text" id="birthday-name" placeholder="名字" maxlength="80">
@@ -292,6 +382,8 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     <form id="event-form">
       <input type="text" id="event-title" placeholder="哪一个日子值得记住" maxlength="120">
       <input type="date" id="event-date">
+      <button type="button" class="chip" id="event-date-chip" hidden>选日期</button>
+      <select id="event-repeat"><option value="yearly">每年</option><option value="none">仅一次</option></select>
       <button type="submit" id="event-submit">添加</button>
     </form>
     <div class="chips" id="event-milestones">
@@ -301,7 +393,8 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
       <button type="button" class="chip" data-ms="520">520 天</button>
       <button type="button" class="chip" data-ms="1000">1000 天</button>
       <button type="button" class="chip" data-ms="1314">1314 天</button>
-      <button type="button" class="chip" data-yearly="1">每年</button>
+      <span id="event-ms-extra"></span>
+      <input type="text" id="event-ms-custom" placeholder="+ 自定义天数" inputmode="numeric" maxlength="4">
     </div>
     <ul id="events"></ul>
   </section>
@@ -322,6 +415,12 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
   var milestoneDraft = []
   var yearlyDraft = false
   var tip = document.getElementById('tip')
+  var pendingRender = false
+  document.addEventListener('focusout', function () {
+    if (!pendingRender) return
+    pendingRender = false
+    setTimeout(function () { render() }, 80)
+  })
   var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六']
   var CN_NUM = { '一':1, '二':2, '三':3, '四':4, '五':5, '六':6, '日':7, '天':7 }
   function byId(id) { return document.getElementById(id) }
@@ -346,6 +445,71 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     var value = state && state.settings ? state.settings[key] : undefined
     return value === undefined || value === null ? fallback : value
   }
+  var CHIP_GROUPS = [
+    { id: 'lead-chips', key: 'leadMinutes', multi: false, options: [[0, '不提前'], [10, '10 分钟'], [30, '30 分钟'], [60, '1 小时'], [180, '3 小时'], [1440, '1 天']] },
+    { id: 'overdue-chips', key: 'overdueRepeatDays', multi: false, options: [[1, '每 1 天'], [2, '每 2 天'], [3, '每 3 天'], [7, '每 7 天']] },
+    { id: 'birthday-chips', key: 'birthdayLeadList', multi: true, options: [[7, '7 天前'], [3, '3 天前'], [1, '1 天前'], [0, '当天']] },
+    { id: 'event-lead-chips', key: 'eventLeadList', multi: true, options: [[100, '100 天前'], [30, '30 天前'], [7, '7 天前'], [3, '3 天前'], [1, '1 天前'], [0, '当天']] },
+    { id: 'event-after-chips', key: 'eventAfterList', multi: true, options: [[1, '+1 天'], [7, '+7 天'], [30, '+30 天'], [100, '+100 天'], [365, '+365 天']] }
+  ]
+
+  function selectedValues(group) {
+    var raw = setting(group.key, group.multi ? [] : 0)
+    if (group.multi) return Array.isArray(raw) ? raw.map(Number) : []
+    return Number(raw)
+  }
+
+  function syncSettingChips() {
+    CHIP_GROUPS.forEach(function (group) {
+      var box = byId(group.id)
+      if (!box) return
+      var selected = selectedValues(group)
+      box.innerHTML = group.options.map(function (option) {
+        var on = group.multi ? selected.indexOf(option[0]) >= 0 : selected === option[0]
+        return '<button type="button" class="chip" data-chip="' + group.id + '" data-v="' + option[0] + '" aria-pressed="' + on + '">' + option[1] + '</button>'
+      }).join('')
+    })
+  }
+
+  function pickChip(group, value) {
+    var payload = {}
+    if (group.multi) {
+      var current = selectedValues(group)
+      var at = current.indexOf(value)
+      if (at >= 0) current.splice(at, 1)
+      else current.push(value)
+      current.sort(function (a, b) { return a - b })
+      payload[group.key] = current
+    } else {
+      payload[group.key] = value
+    }
+    call('updateSettings', payload)
+  }
+
+  function logLine(entry) {
+    var when = new Date(entry.at)
+    var time = isNaN(when.getTime()) ? '' : ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2)
+    var action = entry.action === 'fire' ? '响铃' : entry.action === 'complete' ? '完成' : entry.action === 'snooze' ? '推迟' : entry.action
+    var tone = entry.action === 'complete' ? 'done' : entry.action === 'snooze' ? 'snooze' : 'fire'
+    var head = entry.title && entry.title !== action ? esc(entry.title) : ''
+    return '<li class="log ' + tone + '">'
+      + '<span class="log-time">' + esc(time) + '</span>'
+      + '<span class="log-body"><b>' + esc(action) + '</b>' + head + (entry.body ? '<span class="tiny">' + esc(entry.body) + '</span>' : '') + '</span>'
+      + '</li>'
+  }
+
+  function syncLog() {
+    var box = byId('log-list')
+    if (!box) return
+    var entries = Array.isArray(state.log) ? state.log : []
+    box.innerHTML = entries.length === 0
+      ? '<li class="empty">还没有记录。提醒响过、点过完成或推迟之后，这里都会留一条。</li>'
+      : entries.slice(0, 40).map(logLine).join('')
+  }
+
+  window.addEventListener('error', function (e) {
+    try { console.log('JSERR ' + e.message + ' @' + e.lineno + ':' + e.colno) } catch (err) {}
+  })
   function call(action, payload) {
     return new Promise(function (resolve) { pending = resolve; window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} }) })
   }
@@ -353,10 +517,14 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
   function notify(action, payload) {
     window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} })
   }
+  var passiveRefresh = false
   window.__bridgeReply = function (data) {
     var resolve = pending; pending = null
+    var wasPassive = passiveRefresh
+    passiveRefresh = false
     if (resolve) resolve(data)
-    if (data && data.ok === true && data.state) { state = data.state; render() }
+    if (data && data.ok === true && data.unchanged) return
+    if (data && data.ok === true && data.state) { state = data.state; render(wasPassive) }
     else if (data && data.error) alert(data.error)
   }
 
@@ -382,10 +550,12 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
       byId('birthday-leap').checked = false
       byId('event-title').value = ''
       byId('event-date').value = ''
+      byId('event-repeat').value = 'yearly'
       milestoneDraft = []
       yearlyDraft = false
     }
     syncMilestoneChips()
+    syncEventDateChip()
     if (state) render()
   }
 
@@ -417,7 +587,9 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
       byId('event-date').value = item.date
       milestoneDraft = Array.isArray(item.milestones) ? item.milestones.slice() : []
       yearlyDraft = item.repeat === 'yearly'
+      byId('event-repeat').value = yearlyDraft ? 'yearly' : 'none'
       syncMilestoneChips()
+      syncEventDateChip()
       byId('event-submit').textContent = '保存'
       byId('event-title').focus()
     }
@@ -430,8 +602,14 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
       var value = Number(chips[i].getAttribute('data-ms'))
       chips[i].setAttribute('aria-pressed', String(milestoneDraft.indexOf(value) >= 0))
     }
-    var yearlyChip = document.querySelector('#event-milestones [data-yearly]')
-    if (yearlyChip) yearlyChip.setAttribute('aria-pressed', String(yearlyDraft))
+    var extra = byId('event-ms-extra')
+    if (extra) {
+      var preset = [30, 60, 100, 520, 1000, 1314]
+      extra.innerHTML = milestoneDraft.filter(function (value) { return preset.indexOf(value) < 0 })
+        .map(function (value) {
+          return '<button type="button" class="chip" data-ms="' + value + '" aria-pressed="true">' + value + ' 天</button>'
+        }).join('')
+    }
   }
 
   function syncLeapRow() {
@@ -451,10 +629,25 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     timeChip.setAttribute('aria-pressed', String(!!timeValue))
   }
 
+  function syncEventDateChip() {
+    var chip = byId('event-date-chip')
+    if (!chip) return
+    var date = byId('event-date').value ? parseDate(byId('event-date').value) : null
+    chip.textContent = date ? (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日' : '选日期'
+    chip.setAttribute('aria-pressed', String(!!date))
+  }
+
   window.__pickerResult = function (kind, value) {
-    if (kind === 'date') byId('todo-date').value = value || ''
-    else byId('todo-time').value = value || ''
-    syncWhenChips()
+    if (kind === 'date') { byId('todo-date').value = value || ''; syncWhenChips() }
+    else if (kind === 'time') { byId('todo-time').value = value || ''; syncWhenChips() }
+    else if (kind === 'eventDate') { byId('event-date').value = value || ''; syncEventDateChip() }
+    else if (kind === 'dailyAt') { call('updateSettings', { dailyAt: value }) }
+  }
+  window.__focusInput = function () {
+    var box = byId('todo-title')
+    if (!box) return
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    box.focus()
   }
 
   /** Pull a date and a clock time out of free text; returns the remaining title. */
@@ -603,8 +796,11 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     return String(text).toLowerCase().indexOf(query) >= 0
   }
 
-  function render() {
+  function render(skipIfTyping) {
     if (!state) return
+    // 30 秒刷新赶上正在打字时别重绘，否则输入框会跳、光标会丢
+    var active = document.activeElement
+    if (skipIfTyping && active && /^(INPUT|TEXTAREA)$/.test(active.tagName) && active.type !== 'checkbox') { pendingRender = true; return }
     var today = todayDate()
     byId('day').textContent = today.getDate()
     byId('year').textContent = today.getFullYear() + ' 年'
@@ -632,10 +828,19 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     byId('tooltip-field').hidden = !!android
     byId('data-hint').textContent = android
       ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
-      : '数据在 ~/.dsh/todo-birthday-reminders，每天自动备份保留 14 天'
+      : '数据存在本机，导出后可以带到别的设备'
+    byId('widget-row').hidden = !android
     byId('android-version-row').hidden = !android
     byId('android-version').textContent = android && android.version ? android.version + ' · 提醒由系统闹钟触发' : ''
     syncWhenChips()
+    syncSettingChips()
+    syncLog()
+    var isAndroid = !!android
+    byId('event-date-chip').hidden = !isAndroid
+    byId('notify-toggle').checked = setting('notify', true) !== false
+    byId('todo-remind').checked = setting('todoRemind', true) !== false
+    byId('daily-at').textContent = setting('dailyAt', '09:00')
+    syncEventDateChip()
     byId('todo-section').hidden = setting('widgetShowTodos', true) === false
     byId('event-section').hidden = setting('widgetShowEvents', true) === false
     syncLeapRow()
@@ -843,10 +1048,21 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     tip.setAttribute('data-for', key)
   })
 
+  function setMode(name) {
+    document.body.classList.remove('mode-settings', 'mode-log')
+    if (name) document.body.classList.add('mode-' + name)
+  }
   byId('gear').addEventListener('click', function () {
     var box = byId('settings')
     box.hidden = !box.hidden
+    byId('log-section').hidden = true
     this.setAttribute('aria-pressed', String(!box.hidden))
+    setMode(box.hidden ? '' : 'settings')
+    if (!box.hidden) {
+      byId('searchrow').hidden = true
+      byId('search-toggle').setAttribute('aria-pressed', 'false')
+      box.scrollIntoView({ block: 'start' })
+    }
   })
   byId('search-toggle').addEventListener('click', function () {
     var row = byId('searchrow')
@@ -862,6 +1078,53 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
   byId('show-events').addEventListener('change', function () { call('updateSettings', { widgetShowEvents: this.checked }) })
   byId('overdue-daily').addEventListener('change', function () { call('updateSettings', { overdueDaily: this.checked }) })
   byId('birthday-calendar').addEventListener('change', syncLeapRow)
+  byId('event-repeat').addEventListener('change', function () { yearlyDraft = this.value === 'yearly' })
+  byId('event-date-chip').addEventListener('click', function () { notify('pickDate', { value: byId('event-date').value, field: 'eventDate' }) })
+  byId('daily-at').addEventListener('click', function () { notify('pickTime', { value: setting('dailyAt', '09:00'), field: 'dailyAt' }) })
+  byId('notify-toggle').addEventListener('change', function () { call('updateSettings', { notify: this.checked }) })
+  byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (chip) {
+    chip.addEventListener('click', function () {
+      call('pinWidget', { size: chip.getAttribute('data-pin') }).then(function (data) {
+        if (data && data.ok === false && data.error) alert(data.error)
+      })
+    })
+  })
+  byId('open-log').addEventListener('click', function () {
+    byId('log-section').hidden = false
+    byId('settings').hidden = true
+    byId('gear').setAttribute('aria-pressed', 'false')
+    byId('log-section').scrollIntoView({ block: 'start', behavior: 'smooth' })
+  })
+  byId('log-close').addEventListener('click', function () {
+    byId('log-section').hidden = true
+    byId('settings').hidden = false
+    byId('gear').setAttribute('aria-pressed', 'true')
+  })
+  byId('log-clear').addEventListener('click', function () {
+    if (!window.confirm('清空提醒记录？')) return
+    call('clearLog', {})
+  })
+  document.addEventListener('click', function (event) {
+    var chip = event.target.closest ? event.target.closest('[data-chip]') : null
+    if (!chip) return
+    var id = chip.getAttribute('data-chip')
+    var group = null
+    for (var i = 0; i < CHIP_GROUPS.length; i += 1) if (CHIP_GROUPS[i].id === id) group = CHIP_GROUPS[i]
+    if (group) pickChip(group, Number(chip.getAttribute('data-v')))
+  })
+  byId('event-ms-custom').addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    var value = Number(this.value)
+    if (!(value > 0)) return
+    if (milestoneDraft.indexOf(value) < 0) {
+      milestoneDraft.push(value)
+      milestoneDraft.sort(function (a, b) { return a - b })
+    }
+    this.value = ''
+    syncMilestoneChips()
+  })
   byId('event-milestones').addEventListener('click', function (event) {
     var yearlyChip = event.target.closest ? event.target.closest('[data-yearly]') : null
     if (yearlyChip) {
@@ -975,13 +1238,22 @@ input.switch:checked::after { transform:translateX(14px); background:var(--terra
     var date = byId('event-date').value
     if (!title || !date) return
     var isEdit = editing.kind === 'event'
-    var payload = { title: title, date: date, repeat: yearlyDraft ? 'yearly' : 'none', milestones: milestoneDraft.slice() }
+    var repeat = byId('event-repeat').value === 'yearly' ? 'yearly' : 'none'
+    var payload = { title: title, date: date, repeat: repeat, milestones: milestoneDraft.slice() }
     if (isEdit) payload.id = editing.id
     call(isEdit ? 'updateEvent' : 'addEvent', payload).then(function (data) { if (data && data.ok) resetForms(true) })
   })
 
-  setInterval(function () { if (state) call('sync') }, 30000)
+  setInterval(function () {
+    if (!state || document.hidden) return
+    passiveRefresh = true
+    call('sync', { rev: state.rev })
+  }, 30000)
   call('sync')
+  // 首屏兜底：万一这次 sync 在页面加载完成前就被主线程丢掉，稍后再要一次
+  ;[400, 1200, 2600].forEach(function (delay) {
+    setTimeout(function () { if (!state) call('sync') }, delay)
+  })
 })()
 </script>
 </body>

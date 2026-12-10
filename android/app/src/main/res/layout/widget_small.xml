@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_bg"
+    android:paddingStart="16dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/w_month"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="10sp"
+            android:letterSpacing="0.08"
+            android:textColor="@color/widget_ink2"
+            android:text="2026 年 · 12 月 · 星期四" />
+
+        <TextView
+            android:id="@+id/w_add"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="＋"
+            android:textSize="17sp"
+            android:textColor="@color/widget_accent"
+            android:paddingStart="8dp"
+            android:paddingEnd="2dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_day"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="10"
+        android:textSize="42sp"
+        android:fontFamily="serif"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.02"
+        android:textColor="@color/widget_ink" />
+
+    <TextView
+        android:id="@+id/w_lunar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="农历 十一月初二"
+        android:textSize="10sp"
+        android:textColor="@color/widget_ink3"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:layout_width="26dp"
+        android:layout_height="2dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="@color/widget_accent" />
+
+    <TextView
+        android:id="@+id/w_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="3 项待办"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/widget_ink"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/w_line"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text="梅梅 · 还有 5 天"
+        android:textSize="10.5sp"
+        android:textColor="@color/widget_ink2"
+        android:maxLines="2"
+        android:ellipsize="end" />
+</LinearLayout>

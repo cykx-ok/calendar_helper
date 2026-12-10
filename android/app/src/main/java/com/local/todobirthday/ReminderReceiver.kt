@@ -28,13 +28,16 @@ class ReminderReceiver : BroadcastReceiver() {
                 Reminders.cancelNotification(app, id)
                 complete(app, id)
                 Reminders.reschedule(app)
+                CalendarWidget.refreshAll(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
             ACTION_SNOOZE -> {
                 val id = intent.getStringExtra("id") ?: return
                 Reminders.cancelNotification(app, id)
-                snooze(app, id, intent.getIntExtra("minutes", 60))
+                val minutes = intent.getIntExtra("minutes", 60)
+                snooze(app, id, minutes)
                 Reminders.reschedule(app)
+                CalendarWidget.refreshAll(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
             else -> {
@@ -42,17 +45,22 @@ class ReminderReceiver : BroadcastReceiver() {
                 val title = intent.getStringExtra("title") ?: "提醒"
                 val body = intent.getStringExtra("body") ?: ""
                 val target = intent.getStringExtra("target") ?: ""
+                val kind = intent.getStringExtra("kind") ?: "todo"
                 Log.i("CalendarHelper", "fire $key at ${System.currentTimeMillis()} (intent at ${intent.getLongExtra("at", 0)})")
                 Reminders.markFired(key)
-                Reminders.post(app, title, body, target, key)
+                Reminders.post(app, title, body, target, key, kind)
+                Reminders.log(app, "fire", kind, title, body, key)
+                app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
         }
     }
 
     private fun complete(context: Context, id: String) {
+        var title = ""
         Store.mutate { data ->
             val todos = Logic.objects(data.optJSONArray("todos"))
             val target = todos.firstOrNull { it.optString("id") == id } ?: return@mutate "这条待办已不存在"
+            title = target.optString("title")
             val list = Logic.arrayOf(todos.map { todo ->
                 if (todo.optString("id") != id) todo else JSONObject(todo.toString()).apply {
                     put("done", true)
@@ -89,12 +97,16 @@ class ReminderReceiver : BroadcastReceiver() {
             }
             null
         }
+        clearFired(context, "t:$id:")
+        Reminders.log(context, "complete", "todo", "完成", title.ifEmpty { id }, "t:$id")
     }
 
     private fun snooze(context: Context, id: String, minutes: Int) {
+        var title = ""
         Store.mutate { data ->
             val todos = Logic.objects(data.optJSONArray("todos"))
-            if (todos.none { it.optString("id") == id }) return@mutate "这条待办已不存在"
+            val target = todos.firstOrNull { it.optString("id") == id } ?: return@mutate "这条待办已不存在"
+            title = target.optString("title")
             val next = LocalDateTime.now().plusMinutes(minutes.toLong().coerceIn(1, 60 * 24 * 7))
             val text = MINUTE.format(next)
             data.put("todos", Logic.arrayOf(todos.map { todo ->
@@ -102,9 +114,16 @@ class ReminderReceiver : BroadcastReceiver() {
                     put("due", text)
                 }
             }))
-            val fired = data.optJSONObject("fired") ?: JSONObject()
-            val keys = fired.keys().asSequence().filter { it.startsWith("t:$id:") }.toList()
-            keys.forEach { fired.remove(it) }
+            null
+        }
+        clearFired(context, "t:$id:")
+        Reminders.log(context, "snooze", "todo", "推迟 $minutes 分钟", title.ifEmpty { id }, "t:$id")
+    }
+
+    private fun clearFired(context: Context, prefix: String) {
+        Store.mutate { data ->
+            val fired = data.optJSONObject("fired") ?: return@mutate null
+            fired.keys().asSequence().filter { it.startsWith(prefix) }.toList().forEach { fired.remove(it) }
             data.put("fired", fired)
             null
         }
@@ -125,5 +144,6 @@ class BootReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Reminders.ensureChannels(app)
         Reminders.reschedule(app)
         Reminders.catchUp(app)
+        CalendarWidget.refreshAll(app)
     }
 }

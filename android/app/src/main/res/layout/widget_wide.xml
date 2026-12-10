@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="@drawable/widget_bg"
+    android:paddingStart="16dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="12dp"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:layout_width="86dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/w_month"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2026 · 12 月"
+            android:textSize="10sp"
+            android:letterSpacing="0.06"
+            android:textColor="@color/widget_ink2"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/w_day"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="10"
+            android:textSize="40sp"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:textColor="@color/widget_ink" />
+
+        <TextView
+            android:id="@+id/w_lunar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="农历 十一月初二"
+            android:textSize="9.5sp"
+            android:textColor="@color/widget_ink3"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:layout_width="22dp"
+            android:layout_height="2dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/widget_accent" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@color/widget_line" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+        android:id="@+id/w_line1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/w_ck1"
+                    android:layout_width="18dp"
+                    android:layout_height="wrap_content"
+                    android:text="○"
+                    android:textSize="13sp"
+                    android:textColor="@color/widget_ink3" />
+
+                <TextView
+                    android:id="@+id/w_row1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="拼多多入职 · 12 月 22 日"
+                    android:textSize="12.5sp"
+                    android:textColor="@color/widget_ink"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+        android:id="@+id/w_line2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/w_ck2"
+                    android:layout_width="18dp"
+                    android:layout_height="wrap_content"
+                    android:text="○"
+                    android:textSize="13sp"
+                    android:textColor="@color/widget_ink3" />
+
+                <TextView
+                    android:id="@+id/w_row2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="离职 · 12 月 18 日"
+                    android:textSize="12.5sp"
+                    android:textColor="@color/widget_ink"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+        android:id="@+id/w_line3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/w_ck3"
+                    android:layout_width="18dp"
+                    android:layout_height="wrap_content"
+                    android:text="○"
+                    android:textSize="13sp"
+                    android:textColor="@color/widget_ink3" />
+
+                <TextView
+                    android:id="@+id/w_row3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text=""
+                    android:textSize="12.5sp"
+                    android:textColor="@color/widget_ink"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/w_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="梅梅 · 还有 5 天"
+            android:textSize="10sp"
+            android:textColor="@color/widget_ink2"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

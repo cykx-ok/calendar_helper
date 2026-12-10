@@ -8,7 +8,7 @@ import java.time.LocalTime
 import java.time.Period
 import java.util.UUID
 
-/** 与 macOS 版 main.swift 里的 apply() 一一对应的动作集合。 */
+/** 页面能触发的全部动作。 */
 object Actions {
 
     fun apply(data: JSONObject, action: String, payload: JSONObject): String? {
@@ -20,13 +20,23 @@ object Actions {
             "updateTodo" -> return updateTodo(data, payload)
             "snoozeTodo" -> return snoozeTodo(data, payload)
             "clearDone" -> data.put("todos", Logic.arrayOf(Logic.objects(data.optJSONArray("todos")).filter { !it.optBoolean("done", false) }))
-            "removeTodo" -> data.put("todos", removeById(data, "todos", payload))
+            "removeTodo" -> {
+                data.put("todos", removeById(data, "todos", payload))
+                clearFired(data, "t:${payload.optString("id")}:")
+            }
             "addBirthday" -> return addBirthday(data, payload)
             "updateBirthday" -> return updateBirthday(data, payload)
-            "removeBirthday" -> data.put("birthdays", removeById(data, "birthdays", payload))
+            "removeBirthday" -> {
+                data.put("birthdays", removeById(data, "birthdays", payload))
+                clearFired(data, "b:${payload.optString("id")}:")
+            }
             "addEvent" -> return addEvent(data, payload)
             "updateEvent" -> return updateEvent(data, payload)
-            "removeEvent" -> data.put("events", removeById(data, "events", payload))
+            "removeEvent" -> {
+                data.put("events", removeById(data, "events", payload))
+                clearFired(data, "e:${payload.optString("id")}:")
+            }
+            "clearLog" -> data.put("log", JSONArray())
             "openDataFolder" -> return null
             else -> return "未知操作"
         }
@@ -38,20 +48,36 @@ object Actions {
         return Logic.arrayOf(Logic.objects(data.optJSONArray(key)).filter { it.optString("id") != id })
     }
 
+    private fun days(array: JSONArray?): JSONArray {
+        if (array == null) return JSONArray()
+        val values = LinkedHashSet<Int>()
+        for (i in 0 until array.length()) {
+            val value = array.optInt(i, -1)
+            if (value in 0..3650) values.add(value)
+        }
+        return JSONArray(values.sorted())
+    }
+
     private fun updateSettings(data: JSONObject, payload: JSONObject) {
         val settings = data.optJSONObject("settings") ?: Store.defaultSettings()
         if (payload.has("widgetBirthdayMode")) {
             val mode = payload.optString("widgetBirthdayMode")
             settings.put("widgetBirthdayMode", if (mode in listOf("countdown", "elapsed", "date", "all")) mode else "countdown")
         }
-        if (payload.has("widgetTooltip")) settings.put("widgetTooltip", payload.optBoolean("widgetTooltip"))
-        if (payload.has("widgetShowEvents")) settings.put("widgetShowEvents", payload.optBoolean("widgetShowEvents"))
-        if (payload.has("widgetShowTodos")) settings.put("widgetShowTodos", payload.optBoolean("widgetShowTodos"))
-        if (payload.has("overdueDaily")) settings.put("overdueDaily", payload.optBoolean("overdueDaily"))
-        if (payload.has("notify")) settings.put("notify", payload.optBoolean("notify"))
-        if (payload.has("leadMinutes")) settings.put("leadMinutes", payload.optInt("leadMinutes").coerceIn(0, 1440))
+        for (key in listOf("widgetTooltip", "widgetShowEvents", "widgetShowTodos", "overdueDaily", "notify", "todoRemind", "todoAllDay")) {
+            if (payload.has(key)) settings.put(key, payload.optBoolean(key))
+        }
+        if (payload.has("leadMinutes")) settings.put("leadMinutes", payload.optInt("leadMinutes").coerceIn(0, 7 * 24 * 60))
+        if (payload.has("overdueRepeatDays")) settings.put("overdueRepeatDays", payload.optInt("overdueRepeatDays").coerceIn(1, 30))
+        if (payload.has("overdueRepeatLimit")) settings.put("overdueRepeatLimit", payload.optInt("overdueRepeatLimit").coerceIn(1, 365))
         if (payload.has("birthdayLeadDays")) settings.put("birthdayLeadDays", payload.optInt("birthdayLeadDays").coerceIn(0, 30))
-        if (payload.has("dailyAt")) settings.put("dailyAt", payload.optString("dailyAt"))
+        if (payload.has("birthdayLeadList")) settings.put("birthdayLeadList", days(payload.optJSONArray("birthdayLeadList")))
+        if (payload.has("eventLeadList")) settings.put("eventLeadList", days(payload.optJSONArray("eventLeadList")))
+        if (payload.has("eventAfterList")) settings.put("eventAfterList", days(payload.optJSONArray("eventAfterList")))
+        if (payload.has("dailyAt")) {
+            val text = payload.optString("dailyAt")
+            if (Regex("^\\d{1,2}:\\d{2}$").matches(text)) settings.put("dailyAt", text)
+        }
         if (payload.has("sound")) settings.put("sound", payload.optString("sound"))
         data.put("settings", settings)
     }
@@ -80,6 +106,10 @@ object Actions {
         val due = payload.optString("due").trim()
         if (due.isNotEmpty() && Logic.parseDue(due) == null) return "日期无效"
         val repeat = normalizeRepeat(payload.optString("repeat"))
+        val existing = Logic.objects(data.optJSONArray("todos"))
+        if (existing.any { !it.optBoolean("done", false) && it.optString("title").trim() == title && it.optString("due") == due }) {
+            return "已经有一条一样的了"
+        }
         val item = JSONObject().apply {
             put("id", UUID.randomUUID().toString())
             put("title", title.take(200))
@@ -89,7 +119,7 @@ object Actions {
             put("createdAt", Logic.nowIso())
             put("doneAt", "")
         }
-        data.put("todos", Logic.arrayOf(Logic.objects(data.optJSONArray("todos")) + item))
+        data.put("todos", Logic.arrayOf(existing + item))
         return null
     }
 
@@ -123,6 +153,7 @@ object Actions {
                 data.put("todos", Logic.arrayOf(Logic.objects(data.optJSONArray("todos")) + next))
             }
         }
+        clearFired(data, "t:$id:")
         return null
     }
 
@@ -154,15 +185,15 @@ object Actions {
         val due = target.optString("due")
         val timed = due.length > 10
         val now = LocalDateTime.now()
-        val next: LocalDateTime = if (mode == "hour") {
-            now.plusHours(1).withSecond(0).withNano(0)
-        } else {
-            val clock = clock()
-            val targetDay = LocalDate.now().plusDays(if (mode == "week") 7 else 1)
-            val keepTime = if (!timed) null else runCatching { LocalDateTime.parse(due, java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")).toLocalTime() }.getOrNull()
-            LocalDateTime.of(targetDay, keepTime ?: clock)
+        val next: LocalDateTime = when (mode) {
+            "ten" -> now.plusMinutes(10).withSecond(0).withNano(0)
+            "tonight" -> now.toLocalDate().atTime(20, 0)
+            "tomorrow" -> now.toLocalDate().plusDays(1).atTime(clock())
+            "week" -> now.toLocalDate().plusDays(7).atTime(clock())
+            else -> now.plusHours(1).withSecond(0).withNano(0)
         }
-        val text = if (timed || mode == "hour") Logic.dueText(next.toLocalDate(), next.toLocalTime()) else Logic.DAY.format(next.toLocalDate())
+        val text = if (timed || mode != "tomorrow" && mode != "week") Logic.dueText(next.toLocalDate(), next.toLocalTime())
+        else Logic.DAY.format(next.toLocalDate())
         data.put("todos", Logic.arrayOf(todos.map { todo ->
             if (todo.optString("id") != id) todo else JSONObject(todo.toString()).apply { put("due", text) }
         }))
@@ -193,6 +224,10 @@ object Actions {
         val year = payload.optInt("year", 0)
         val maxDay = if (calendar == "lunar") 30 else 31
         if (month !in 1..12 || day !in 1..maxDay) return "日期无效"
+        val list = Logic.objects(data.optJSONArray("birthdays"))
+        if (list.any { it.optString("name").trim() == name && it.optInt("month") == month && it.optInt("day") == day }) {
+            return "这个生日已经在里面了"
+        }
         val item = JSONObject().apply {
             put("id", UUID.randomUUID().toString())
             put("name", name.take(80))
@@ -203,7 +238,7 @@ object Actions {
             put("leap", calendar == "lunar" && payload.optBoolean("leap", false))
             put("createdAt", Logic.nowIso())
         }
-        data.put("birthdays", Logic.arrayOf(Logic.objects(data.optJSONArray("birthdays")) + item))
+        data.put("birthdays", Logic.arrayOf(list + item))
         return null
     }
 
@@ -234,29 +269,25 @@ object Actions {
         return null
     }
 
-    private fun normalizedMilestones(raw: JSONArray?): JSONArray {
-        if (raw == null) return JSONArray()
-        val values = LinkedHashSet<Int>()
-        for (i in 0 until raw.length()) {
-            val value = raw.optInt(i, 0)
-            if (value in 1..3650) values.add(value)
-        }
-        return JSONArray(values.sorted())
-    }
-
     private fun addEvent(data: JSONObject, payload: JSONObject): String? {
         val title = payload.optString("title").trim()
         if (title.isEmpty()) return "请填写名称"
         val base = Logic.parseDue(payload.optString("date").take(10)) ?: return "日期无效"
+        val repeat = if (payload.optString("repeat") == "yearly") "yearly" else "none"
+        val list = Logic.objects(data.optJSONArray("events"))
+        val stamp = Logic.DAY.format(base.date)
+        if (list.any { it.optString("title").trim() == title && it.optString("date") == stamp && it.optString("repeat", "none") == repeat }) {
+            return "这个纪念日已经在里面了"
+        }
         val item = JSONObject().apply {
             put("id", UUID.randomUUID().toString())
             put("title", title.take(120))
-            put("date", Logic.DAY.format(base.date))
-            put("repeat", if (payload.optString("repeat") == "yearly") "yearly" else "none")
-            put("milestones", normalizedMilestones(payload.optJSONArray("milestones")))
+            put("date", stamp)
+            put("repeat", repeat)
+            put("milestones", days(payload.optJSONArray("milestones")))
             put("createdAt", Logic.nowIso())
         }
-        data.put("events", Logic.arrayOf(Logic.objects(data.optJSONArray("events")) + item))
+        data.put("events", Logic.arrayOf(list + item))
         return null
     }
 
@@ -273,11 +304,10 @@ object Actions {
                 put("title", title.take(120))
                 put("date", Logic.DAY.format(base.date))
                 put("repeat", if (payload.optString("repeat") == "yearly") "yearly" else "none")
-                if (payload.has("milestones")) put("milestones", normalizedMilestones(payload.optJSONArray("milestones")))
+                if (payload.has("milestones")) put("milestones", days(payload.optJSONArray("milestones")))
             }
         }))
         clearFired(data, "e:$id:")
-        clearFired(data, "m:$id:")
         return null
     }
 }

@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.BroadcastReceiver
@@ -27,6 +29,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
@@ -43,6 +46,15 @@ class MainActivity : Activity() {
     private var highlight = ""
     private var pendingExport = false
     private var pendingImport = false
+    private var focusInput = false
+    private var pageReady = false
+    /** 页面还没加载完时，把最后一次 state 缓存下来，加载完立刻补发，避免首屏空白。 */
+    private var pendingState: String? = null
+
+    /** 连续操作（勾选、删除、改设置）合并成一次排程，不再每点一下就重排几百个闹钟。 */
+    private val rescheduleTask = Runnable {
+        thread { runCatching { Reminders.reschedule(this) } }
+    }
 
     private val refreshReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = pushState()
@@ -64,15 +76,36 @@ class MainActivity : Activity() {
             textZoom = 100
         }
         web.webViewClient = WebViewClient()
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
+                if (message != null) Log.i("CalendarHelper-js", "${message.message()} @${message.lineNumber()}")
+                return true
+            }
+        }
         web.addJavascriptInterface(Bridge(), "AndroidApi")
         setContentView(web)
 
         highlight = intent?.getStringExtra("highlight") ?: ""
+        focusInput = intent?.getBooleanExtra("focusInput", false) == true
+        WebView.setWebContentsDebuggingEnabled(true)
         web.loadUrl("file:///android_asset/ui.html")
 
         applyInsets()
         applyBarColors()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pageReady = true
+                pendingState?.let { cached ->
+                    pendingState = null
+                    main.post { web.evaluateJavascript("window.__bridgeReply($cached)", null) }
+                }
+                if (focusInput) {
+                    focusInput = false
+                    main.postDelayed({ web.evaluateJavascript("window.__focusInput && window.__focusInput()", null) }, 260)
+                }
+            }
+        }
         askNotificationPermission()
         thread { Reminders.reschedule(this); Reminders.catchUp(this) }
     }
@@ -80,7 +113,11 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         highlight = intent.getStringExtra("highlight") ?: ""
+        if (intent.getBooleanExtra("focusInput", false)) {
+            web.evaluateJavascript("window.__focusInput && window.__focusInput()", null)
+        }
         pushState()
+        CalendarWidget.refreshAll(this)
     }
 
     override fun onResume() {
@@ -149,12 +186,16 @@ class MainActivity : Activity() {
     private fun pushState() {
         if (!::web.isInitialized) return
         val json = stateJson()
+        if (!pageReady) {
+            pendingState = json.toString()
+            return
+        }
         main.post { web.evaluateJavascript("window.__bridgeReply($json)", null) }
         if (highlight.isNotEmpty()) highlight = ""
     }
 
     private fun stateJson(): JSONObject {
-        val json = Logic.buildState(Store.load(), highlight)
+        val json = Logic.buildState(Store.load(), highlight, Store.revision)
         val state = json.optJSONObject("state") ?: JSONObject()
         state.put("android", JSONObject().apply {
             put("notifications", notificationGranted())
@@ -166,7 +207,11 @@ class MainActivity : Activity() {
     }
 
     private fun reply(result: JSONObject) {
-        main.post { web.evaluateJavascript("window.__bridgeReply($result)", null) }
+        if (!pageReady) {
+            if (result.has("state")) pendingState = result.toString()
+            return
+        }
+        main.post { if (pageReady) web.evaluateJavascript("window.__bridgeReply($result)", null) }
     }
 
     private fun replyError(message: String) {
@@ -194,23 +239,60 @@ class MainActivity : Activity() {
         if (action == "exportData") { startExport(); return }
         if (action == "importData") { startImport(); return }
         if (action == "closeWindow") { moveTaskToBack(true); return }
-        if (action == "pickDate") { showDatePicker(payload.optString("value")); return }
-        if (action == "pickTime") { showTimePicker(payload.optString("value")); return }
+        if (action == "pickDate") { showDatePicker(payload.optString("value"), payload.optString("field", "date")); return }
+        if (action == "pickTime") { showTimePicker(payload.optString("value"), payload.optString("field", "time")); return }
         if (action == "requestNotificationPermission") { openNotificationSettings(); replyState(); return }
         if (action == "requestExactAlarm") { openExactAlarmSettings(); replyState(); return }
+        if (action == "pinWidget") {
+            pinWidget(payload.optString("size"))
+            return
+        }
         if (action == "testNotification") {
             Reminders.post(this, "测试通知", "到点就会这样提醒你", "", "test:${System.currentTimeMillis()}")
             replyState()
             return
         }
 
+        if (action == "sync") {
+            if (Store.revision > 0 && payload.optInt("rev", -1) == Store.revision) {
+                reply(JSONObject().put("ok", true).put("unchanged", true))
+                return
+            }
+            replyState()
+            return
+        }
+
+        val started = System.currentTimeMillis()
         val (_, error) = Store.mutate { data -> Actions.apply(data, action, payload) }
         if (error != null) {
             replyError(error)
             return
         }
-        thread { Reminders.reschedule(this) }
         replyState()
+        main.removeCallbacks(rescheduleTask)
+        main.postDelayed(rescheduleTask, 800)
+        CalendarWidget.refreshAll(this)
+        Log.i("CalendarHelper", "action $action 完成于 ${System.currentTimeMillis() - started}ms")
+    }
+
+    private fun pinWidget(size: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            reply(JSONObject().put("ok", false).put("error", "这个系统不支持一键添加，长按桌面手动添加"))
+            return
+        }
+        val cls = when (size) {
+            "wide" -> WideWidget::class.java
+            "large" -> LargeWidget::class.java
+            else -> SmallWidget::class.java
+        }
+        val manager = getSystemService(AppWidgetManager::class.java)
+        Log.i("CalendarHelper", "pinWidget $size supported=${manager?.isRequestPinAppWidgetSupported}")
+        if (manager == null || !manager.isRequestPinAppWidgetSupported) {
+            reply(JSONObject().put("ok", false).put("error", "桌面不支持一键添加，长按桌面手动添加"))
+            return
+        }
+        manager.requestPinAppWidget(ComponentName(this, cls), null, null)
+        reply(JSONObject().put("ok", true).put("state", Logic.buildState(Store.load(), "", Store.revision).optJSONObject("state")))
     }
 
     // ------------------------------------------------------- export / import
@@ -283,21 +365,21 @@ class MainActivity : Activity() {
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     /** 安卓的网页 date 输入框是空白框，直接用系统选择器，结果回填到页面里那两个隐藏 input。 */
-    private fun showDatePicker(value: String) {
+    private fun showDatePicker(value: String, field: String) {
         val base = runCatching { LocalDate.parse(value) }.getOrNull() ?: LocalDate.now()
         DatePickerDialog(this, { _, year, month, day ->
             val text = String.format("%04d-%02d-%02d", year, month + 1, day)
-            web.evaluateJavascript("window.__pickerResult('date','$text')", null)
+            web.evaluateJavascript("window.__pickerResult('$field','$text')", null)
         }, base.year, base.monthValue - 1, base.dayOfMonth).show()
     }
 
-    private fun showTimePicker(value: String) {
+    private fun showTimePicker(value: String, field: String) {
         val parts = value.split(":")
         val hour = parts.getOrNull(0)?.toIntOrNull() ?: 9
         val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
         TimePickerDialog(this, { _, h, m ->
             val text = String.format("%02d:%02d", h, m)
-            web.evaluateJavascript("window.__pickerResult('time','$text')", null)
+            web.evaluateJavascript("window.__pickerResult('$field','$text')", null)
         }, hour, minute, true).show()
     }
 
