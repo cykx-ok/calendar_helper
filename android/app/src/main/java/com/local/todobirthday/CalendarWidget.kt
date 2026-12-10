@@ -67,6 +67,7 @@ object CalendarWidget {
     private data class Snapshot(
         val day: String,
         val monthLine: String,
+        val monthShort: String,
         val weekday: String,
         val lunar: String,
         val todos: List<Pair<String, String>>, // 文案 to id
@@ -136,6 +137,7 @@ object CalendarWidget {
         return Snapshot(
             day = today.dayOfMonth.toString(),
             monthLine = "${today.year} 年 · ${today.monthValue} 月",
+            monthShort = "${today.monthValue} 月",
             weekday = arrayOf("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")[today.dayOfWeek.value - 1],
             lunar = runCatching { "农历 " + Lunar.label(today) }.getOrDefault(""),
             todos = open,
@@ -149,11 +151,18 @@ object CalendarWidget {
         )
     }
 
+    /** 给引导页用的真实卡片（同一份 layout，看到的就是桌面上会看到的）。 */
+    fun preview(context: Context, size: String): RemoteViews = when (size) {
+        "wide" -> wide(context)
+        "large" -> large(context)
+        else -> small(context)
+    }
+
     private fun small(context: Context): RemoteViews {
         val s = snapshot(context)
         val views = RemoteViews(context.packageName, R.layout.widget_small)
         views.setTextViewText(R.id.w_day, s.day)
-        views.setTextViewText(R.id.w_month, "${s.monthLine} · ${s.weekday}")
+        views.setTextViewText(R.id.w_month, "${s.monthShort} · ${s.weekday}")
         views.setTextViewText(R.id.w_lunar, s.lunar)
         views.setTextViewText(R.id.w_summary, summaryLine(s))
         views.setTextViewText(R.id.w_line, nextLine(s))
@@ -166,7 +175,7 @@ object CalendarWidget {
         val s = snapshot(context)
         val views = RemoteViews(context.packageName, R.layout.widget_wide)
         views.setTextViewText(R.id.w_day, s.day)
-        views.setTextViewText(R.id.w_month, "${s.monthLine} · ${s.weekday}")
+        views.setTextViewText(R.id.w_month, "${s.monthShort} · ${s.weekday}")
         views.setTextViewText(R.id.w_lunar, s.lunar)
         bindRows(context, views, intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3), intArrayOf(R.id.w_ck1, R.id.w_ck2, R.id.w_ck3), intArrayOf(R.id.w_line1, R.id.w_line2, R.id.w_line3), s)
         views.setTextViewText(R.id.w_footer, footerLine(s))

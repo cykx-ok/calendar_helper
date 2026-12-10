@@ -114,7 +114,10 @@ input:focus, select:focus { border-color:var(--terra); box-shadow:0 0 0 3px var(
 input::placeholder { color:var(--ink3); }
 input[type=number] { -moz-appearance:textfield; }
 form input[type=text] { flex:1 1 100%; height:32px; }
-#birthday-form input[type=number] { width:46px; padding:0 6px; }
+#birthday-form input[type=number] { width:50px; flex:0 0 50px; padding:0 6px 0 7px; }
+.num { position:relative; display:inline-flex; flex:0 0 auto; }
+.num i { position:absolute; right:6px; top:50%; transform:translateY(-50%); font-style:normal;
+  font-size:9.5px; color:var(--ink3); letter-spacing:.02em; pointer-events:none; }
 #birthday-form select { max-width:74px; }
 #todo-form select { max-width:72px; }
 #todo-form input[type=date] { flex:1 1 auto; }
@@ -217,6 +220,19 @@ body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
 section, li { contain:layout style; }
 
 @keyframes rise { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+/* 窄屏（真实手机 360dp 左右）：收紧留白，别让表单挤成一条 */
+@media (max-width:380px) {
+  body { padding:14px 10px 16px; }
+  main { gap:12px; }
+  .cal-num { font-size:44px; }
+  .date-line { font-size:13px; gap:5px; flex-wrap:wrap; }
+  header { gap:10px; }
+  section { padding:13px 12px 11px; border-radius:14px; }
+  #birthday-form input[type=number] { flex:0 0 46px; width:46px; padding:0 4px 0 6px; }
+  #birthday-form select { max-width:66px; }
+  #todo-form select { max-width:64px; }
+  .pin-chips { flex-wrap:wrap; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important; }
 }
@@ -251,7 +267,7 @@ section, li { contain:layout style; }
     <div class="field" id="widget-row" hidden>
       <span>
         <span class="label">加到桌面</span>
-        <span class="hint">点尺寸 → 系统弹「添加到主屏幕」→ 点添加。没弹窗就长按桌面空白处 → 小组件 → 日历小帮手</span>
+        <span class="hint">点尺寸先看真实样子，再拖到桌面；系统不支持一键添加也能手动放</span>
       </span>
       <span class="pin-chips">
         <button class="chip" type="button" data-pin="small">2×2 小卡</button>
@@ -388,9 +404,9 @@ section, li { contain:layout style; }
     <form id="birthday-form">
       <input type="text" id="birthday-name" placeholder="名字" maxlength="80">
       <select id="birthday-calendar"><option value="solar">公历</option><option value="lunar">农历</option></select>
-      <input type="number" id="birthday-month" min="1" max="12" value="1" aria-label="月">
-      <input type="number" id="birthday-day" min="1" max="31" value="1" aria-label="日">
-      <input type="number" id="birthday-year" min="1900" max="2100" placeholder="年" aria-label="年">
+      <span class="num"><input type="number" id="birthday-month" min="1" max="12" value="1" aria-label="月"><i>月</i></span>
+      <span class="num"><input type="number" id="birthday-day" min="1" max="31" value="1" aria-label="日"><i>日</i></span>
+      <span class="num"><input type="number" id="birthday-year" min="1900" max="2100" aria-label="年"><i>年</i></span>
       <label class="field" id="leap-row" style="gap:4px" hidden><span class="hint">闰月</span><input type="checkbox" id="birthday-leap"></label>
       <button type="submit" id="birthday-submit">添加</button>
     </form>
@@ -1120,10 +1136,8 @@ section, li { contain:layout style; }
   byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })
   Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (chip) {
     chip.addEventListener('click', function () {
-      call('pinWidget', { size: chip.getAttribute('data-pin') }).then(function (data) {
-        if (data && data.ok === true) toast('系统已经弹出添加窗口，点「Add to home screen / 添加到主屏幕」')
-        else toast((data && data.error) || '没能弹出来，试试长按桌面空白处 → 小组件')
-      })
+      // 进引导页：先看真实卡片，再给三步手动添加（真机上系统弹窗经常不出现）
+      call('openWidgetGuide', { size: chip.getAttribute('data-pin') })
     })
   })
   byId('open-log').addEventListener('click', function () {

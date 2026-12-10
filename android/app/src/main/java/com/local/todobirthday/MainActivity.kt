@@ -44,6 +44,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private lateinit var shell: android.widget.FrameLayout
     private val main = Handler(Looper.getMainLooper())
     private var highlight = ""
     private var pendingExport = false
@@ -104,7 +105,13 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Bridge(), "AndroidApi")
-        setContentView(web)
+        // WebView 自己 setPadding 在真机上不挪内容，套一层容器，用容器内边距让出状态栏。
+        shell = android.widget.FrameLayout(this)
+        shell.addView(web, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(shell)
 
         highlight = intent?.getStringExtra("highlight") ?: ""
         focusInput = intent?.getBooleanExtra("focusInput", false) == true
@@ -156,6 +163,7 @@ class MainActivity : Activity() {
             registerReceiver(refreshReceiver, filter)
         }
         pushState()
+        applyInsetPadding(web.rootWindowInsets)
         thread { Reminders.refreshOngoing(this) }
     }
 
@@ -182,24 +190,53 @@ class MainActivity : Activity() {
         applyBarColors()
     }
 
+    /**
+     * Android 15 起强制 edge-to-edge，状态栏会直接压在网页上（真机首屏就是这样被盖住的）。
+     * 这里把系统栏 / 刘海 / 输入法的 inset 换算成 WebView 的内边距。
+     * 部分机型首次不会把 insets 分发给 WebView，所以除了回调，布局完成、回前台时都再量一次。
+     */
     private fun applyInsets() {
-        web.setOnApplyWindowInsetsListener { view, insets ->
-            val top: Int
-            val bottom: Int
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                top = bars.top
-                bottom = bars.bottom
-            } else {
-                @Suppress("DEPRECATION")
-                top = insets.systemWindowInsetTop
-                @Suppress("DEPRECATION")
-                bottom = insets.systemWindowInsetBottom
-            }
-            view.setPadding(0, top, 0, bottom)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { window.setDecorFitsSystemWindows(false) }
+        }
+        web.setOnApplyWindowInsetsListener { _, insets ->
+            applyInsetPadding(insets)
             insets
         }
+        // 装饰视图一定能收到系统栏变化，WebView 在真机上不一定，两处都挂。
+        window.decorView.setOnApplyWindowInsetsListener { _, insets ->
+            applyInsetPadding(insets)
+            insets
+        }
+        web.viewTreeObserver.addOnGlobalLayoutListener { applyInsetPadding(web.rootWindowInsets) }
         web.requestApplyInsets()
+        web.post { applyInsetPadding(web.rootWindowInsets) }
+        web.postDelayed({ applyInsetPadding(web.rootWindowInsets) }, 400)
+    }
+
+    private fun applyInsetPadding(insets: android.view.WindowInsets?) {
+        if (insets == null) return
+        val top: Int
+        val bottom: Int
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bars = insets.getInsets(
+                android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()
+            )
+            val ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+            top = bars.top
+            bottom = maxOf(bars.bottom, ime)
+        } else {
+            @Suppress("DEPRECATION")
+            top = insets.systemWindowInsetTop
+            @Suppress("DEPRECATION")
+            bottom = insets.systemWindowInsetBottom
+        }
+        if (!::shell.isInitialized) return
+        if (shell.paddingTop != top || shell.paddingBottom != bottom) {
+            shell.setPadding(0, top, 0, bottom)
+            runCatching { runOnUiThread { applyBarColors() } }
+            Log.i("CalendarHelper", "insets top=$top bottom=$bottom")
+        }
     }
 
     private fun askNotificationPermission() {
@@ -272,6 +309,14 @@ class MainActivity : Activity() {
         if (action == "requestExactAlarm") { openExactAlarmSettings(); replyState(); return }
         if (action == "pinWidget") {
             pinWidget(payload.optString("size"))
+            return
+        }
+        if (action == "openWidgetGuide") {
+            startActivity(
+                Intent(this, WidgetGuideActivity::class.java)
+                    .putExtra("size", payload.optString("size"))
+            )
+            reply(JSONObject().put("ok", true))
             return
         }
         if (action == "testNotification") {

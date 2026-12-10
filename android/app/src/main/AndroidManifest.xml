@@ -26,6 +26,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".WidgetGuideActivity"
+            android:exported="false"
+            android:configChanges="uiMode"
+            android:screenOrientation="portrait" />
+
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
