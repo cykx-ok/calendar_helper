@@ -231,8 +231,8 @@ class OverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt(KEY_X, metrics.widthPixels - dp(178f))
-            y = prefs.getInt(KEY_Y, dp(118f))
+            x = prefs.getInt(KEY_X, metrics.widthPixels - dp(170f))
+            y = prefs.getInt(KEY_Y, dp(96f))
         }
         params = p
 
@@ -281,8 +281,9 @@ class OverlayService : Service() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (dragging) {
                         val metrics = resources.displayMetrics
-                        p.x = p.x.coerceIn(0, metrics.widthPixels - dp(60f))
-                        p.y = p.y.coerceIn(0, metrics.heightPixels - dp(60f))
+                        // 别让卡片拖到状态栏上面、也别压在底部 dock/导航条下面
+                        p.x = p.x.coerceIn(dp(4f), metrics.widthPixels - dp(150f))
+                        p.y = p.y.coerceIn(dp(8f), metrics.heightPixels - dp(230f))
                         runCatching { wm.updateViewLayout(box, p) }
                         getSharedPreferences(PREFS, 0).edit().putInt(KEY_X, p.x).putInt(KEY_Y, p.y).apply()
                     }
