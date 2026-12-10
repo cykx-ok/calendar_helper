@@ -83,6 +83,14 @@ bash macos-src/standalone/build.sh
 
 ## 迭代记录
 
+### 2.2 · 2026-12-10（真机实测）
+
+- 真机（realme RMX3800 / Android 16）首屏被状态栏压住：Android 15+ 强制 edge-to-edge，WebView 自身 setPadding 不挪内容。改为 WebView 套 `FrameLayout` 容器，按 systemBars + displayCutout + ime 的 inset 给容器留白（`MainActivity.applyInsetPadding`），布局完成与回前台都重量一次
+- 新增 `WidgetGuideActivity`：点尺寸先进引导页，用同一份 RemoteViews 真实渲染 2×2 / 4×2 / 4×4，配三步手动添加说明与「一键放进桌面」；realme 会吞掉 `requestPinAppWidget`（返回 true 但无弹窗），2.6s 后核对 `getAppWidgetIds` 自动识别并提示手动三步
+- 窄屏（360dp）排版：生日数字框带「月 / 日 / 年」后缀、新增 `@media (max-width:380px)` 收紧留白
+- 2×2 小卡内容溢出修复：字号与行距重排，月份只显示「12 月 · 星期四」；4×2 同样去掉年份
+- 版本 2.2
+
 ### 2.1 · 2026-12-10
 
 - 常驻提醒条：通知栏长期挂着「还有几件事 / 几件逾期」，静音；待办清空后换成 30 天内最近的生日/纪念日倒计时，都没有就撤掉。设置里可开关（默认开）
