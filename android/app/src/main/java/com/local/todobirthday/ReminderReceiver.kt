@@ -33,7 +33,7 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_SNOOZE -> {
                 val id = intent.getStringExtra("id") ?: return
                 Reminders.cancelNotification(app, id)
-                snooze(app, id)
+                snooze(app, id, intent.getIntExtra("minutes", 60))
                 Reminders.reschedule(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
@@ -91,11 +91,11 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun snooze(context: Context, id: String) {
+    private fun snooze(context: Context, id: String, minutes: Int) {
         Store.mutate { data ->
             val todos = Logic.objects(data.optJSONArray("todos"))
             if (todos.none { it.optString("id") == id }) return@mutate "这条待办已不存在"
-            val next = LocalDateTime.now().plusHours(1)
+            val next = LocalDateTime.now().plusMinutes(minutes.toLong().coerceIn(1, 60 * 24 * 7))
             val text = MINUTE.format(next)
             data.put("todos", Logic.arrayOf(todos.map { todo ->
                 if (todo.optString("id") != id) todo else JSONObject(todo.toString()).apply {

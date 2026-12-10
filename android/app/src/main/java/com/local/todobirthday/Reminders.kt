@@ -288,7 +288,8 @@ object Reminders {
 
         if (target.isNotEmpty()) {
             builder.addAction(completeAction(context, target))
-            builder.addAction(snoozeAction(context, target))
+            builder.addAction(snoozeAction(context, target, 10, "10 分钟"))
+            builder.addAction(snoozeAction(context, target, 60, "1 小时"))
         }
         manager.notify(id.hashCode(), builder.build())
     }
@@ -303,14 +304,15 @@ object Reminders {
         return Notification.Action.Builder(null, "完成", pending).build()
     }
 
-    private fun snoozeAction(context: Context, id: String): Notification.Action {
+    private fun snoozeAction(context: Context, id: String, minutes: Int, label: String): Notification.Action {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_SNOOZE
             putExtra("id", id)
+            putExtra("minutes", minutes)
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val pending = PendingIntent.getBroadcast(context, ("s:$id").hashCode(), intent, flags)
-        return Notification.Action.Builder(null, "推迟 1 小时", pending).build()
+        val pending = PendingIntent.getBroadcast(context, ("s$minutes:$id").hashCode(), intent, flags)
+        return Notification.Action.Builder(null, label, pending).build()
     }
 
     fun cancelNotification(context: Context, id: String) {
