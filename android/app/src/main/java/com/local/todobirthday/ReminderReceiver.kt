@@ -17,12 +17,27 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_COMPLETE = "com.local.todobirthday.COMPLETE"
         const val ACTION_SNOOZE = "com.local.todobirthday.SNOOZE"
         const val ACTION_REFRESH = "com.local.todobirthday.REFRESH"
+        const val ACTION_OVERLAY_TOGGLE = "com.local.todobirthday.OVERLAY_TOGGLE"
         private val MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         when (intent.action) {
+            ACTION_OVERLAY_TOGGLE -> {
+                if (OverlayService.isOn(app)) {
+                    OverlayService.turnOff(app)
+                } else if (OverlayService.canDraw(app)) {
+                    OverlayService.turnOn(app)
+                } else {
+                    // 没给悬浮窗权限就直接把应用打开，让用户在设置里开
+                    app.startActivity(
+                        Intent(app, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                Reminders.refreshOngoing(app)
+            }
             ACTION_COMPLETE -> {
                 val id = intent.getStringExtra("id") ?: return
                 Reminders.cancelNotification(app, id)

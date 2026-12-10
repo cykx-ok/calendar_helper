@@ -202,6 +202,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         statusItem.menu = menu
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.checkReminders() }
         checkReminders()
+        DesktopCard.shared.syncOnLaunch()
+        if CommandLine.arguments.contains("--card-on-top") { DesktopCard.shared.staysOnTop = true }
+        if CommandLine.arguments.contains("--desktop-card"), !DesktopCard.shared.isVisible {
+            DesktopCard.shared.isOn = true
+            DesktopCard.shared.toggle()
+        }
         if CommandLine.arguments.contains("--open-window") { openWindow() }
     }
 
@@ -928,6 +934,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             }
         }
         menu.addItem(NSMenuItem.separator())
+        let card = actionable("桌面卡片", #selector(toggleDesktopCard))
+        card.state = DesktopCard.shared.isVisible ? .on : .off
+        card.toolTip = "贴在桌面上的那张日历卡；再点一下收起"
+        menu.addItem(card)
+        let top = actionable("卡片总在最前", #selector(toggleCardOnTop))
+        top.state = DesktopCard.shared.staysOnTop ? .on : .off
+        menu.addItem(top)
+
+        let sizeMenu = NSMenu()
+        for option in CardSize.allCases {
+            let item = actionable(option.title, #selector(pickCardSize(_:)))
+            item.representedObject = option.rawValue
+            item.state = DesktopCard.shared.size == option ? .on : .off
+            sizeMenu.addItem(item)
+        }
+        let sizeItem = NSMenuItem(title: "卡片尺寸", action: nil, keyEquivalent: "")
+        sizeItem.submenu = sizeMenu
+        menu.addItem(sizeItem)
         menu.addItem(actionable("打开悬浮窗", #selector(openWindow)))
         menu.addItem(actionable("打开数据文件夹", #selector(openDataFolder)))
         menu.addItem(actionable("刷新", #selector(refreshMenu)))
@@ -958,6 +982,89 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     }
 
     @objc private func refreshMenu() { statusItem.menu?.update() }
+
+    @objc private func toggleCardOnTop() {
+        DesktopCard.shared.staysOnTop.toggle()
+        statusItem.menu?.update()
+    }
+
+    @objc private func toggleDesktopCard() {
+        DesktopCard.shared.toggle()
+        statusItem.menu?.update()
+    }
+
+    @objc private func pickCardSize(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let picked = CardSize(rawValue: raw) else { return }
+        DesktopCard.shared.size = picked
+        statusItem.menu?.update()
+    }
+
+    /// 桌面卡片点一下：把面板窗口叫出来。
+    func revealFromDesktopCard() {
+        openWindow()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 桌面卡片要的六行字，口径和面板、通知一致。
+    func desktopCardSnapshot() -> CardContent {
+        reloadIfChanged()
+        var content = CardContent()
+        let now = Date()
+        let names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+        content.weekday = names[(Calendar.current.component(.weekday, from: now) + 5) % 7]
+        content.day = "\(Calendar.current.component(.day, from: now))"
+        content.month = "\(Calendar.current.component(.month, from: now)) 月"
+        content.lunar = lunarLabel(now)
+
+        let raw = state()["state"] as? [String: Any] ?? [:]
+        let todos = (raw["todos"] as? [[String: Any]]) ?? []
+        let open = todos.filter { !($0["done"] as? Bool ?? false) }
+        let late = open.filter { ($0["tone"] as? String ?? "") == "late" }
+        if open.isEmpty {
+            content.summary = "今天没有要办的事"
+        } else if !late.isEmpty {
+            content.summary = "\(open.count) 项待办 · \(late.count) 项逾期"
+        } else {
+            content.summary = "\(open.count) 项待办"
+        }
+
+        var next = ""
+        if let first = (late.first ?? open.first) {
+            let title = first["title"] as? String ?? ""
+            let label = first["label"] as? String ?? ""
+            next = label.isEmpty ? title : "\(title) · \(label)"
+        }
+        if open.isEmpty {
+            var bestDays = Int.max
+            for item in (raw["birthdays"] as? [[String: Any]]) ?? [] {
+                let days = item["nextDays"] as? Int ?? -1
+                guard days >= 0, days < bestDays else { continue }
+                bestDays = days
+                let name = item["name"] as? String ?? ""
+                next = days == 0 ? "\(name) 今天生日" : "\(name) 还有 \(days) 天生日"
+            }
+            for item in (raw["events"] as? [[String: Any]]) ?? [] {
+                let days = item["nextDays"] as? Int ?? -1
+                guard days >= 0, days < bestDays else { continue }
+                bestDays = days
+                let title = item["title"] as? String ?? ""
+                next = days == 0 ? "\(title) 就是今天" : "\(title) 还有 \(days) 天"
+            }
+        }
+        content.next = next.isEmpty ? "点一下，记一件事" : next
+
+        // 宽卡右边那一列：逾期的排前面，最多三条
+        let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
+        content.items = ordered.prefix(3).map { todo in
+            var item = CardItem()
+            item.title = todo["title"] as? String ?? ""
+            item.label = todo["label"] as? String ?? ""
+            item.late = (todo["tone"] as? String ?? "") == "late"
+            item.done = todo["done"] as? Bool ?? false
+            return item
+        }
+        return content
+    }
 
     @objc private func openDataFolder() {
         NSWorkspace.shared.open(dataDirectory)

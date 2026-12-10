@@ -289,6 +289,7 @@ object Reminders {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setPriority(Notification.PRIORITY_LOW)
+                .addAction(overlayAction(context))
             manager.notify(ONGOING_ID, quiet.build())
             return
         }
@@ -331,7 +332,21 @@ object Reminders {
 
         val target = first.optString("id")
         if (target.isNotEmpty()) builder.addAction(completeAction(context, target))
+        builder.addAction(overlayAction(context))
         manager.notify(ONGOING_ID, builder.build())
+    }
+
+    /** 常驻通知上的「浮窗卡片 / 收起卡片」一键开关。 */
+    private fun overlayAction(context: Context): Notification.Action {
+        val on = OverlayService.isOn(context)
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_OVERLAY_TOGGLE
+        }
+        val pi = PendingIntent.getBroadcast(
+            context, 9101, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return Notification.Action.Builder(null, if (on) "收起卡片" else "浮窗卡片", pi).build()
     }
 
     fun markOngoingDirty(context: Context) {
