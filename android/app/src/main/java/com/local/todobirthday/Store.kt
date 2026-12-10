@@ -139,6 +139,8 @@ object Store {
             tmp.delete()
         }
         revision += 1
+        // 壁纸卡片自己画，数据一变就让它重画一帧
+        CardWallpaperService.refresh()
     }
 
     /** 读-改-写一次完成；block 返回错误文案表示这次修改不落地。 */
