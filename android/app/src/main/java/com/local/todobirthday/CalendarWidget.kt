@@ -201,7 +201,6 @@ object CalendarWidget {
         lineIds: IntArray,
         s: Snapshot,
     ) {
-        android.util.Log.i("CalendarHelper", "widget rows=${s.todos.size} ${s.todos.map { it.first }}")
         for (i in rowIds.indices) {
             val item = s.todos.getOrNull(i)
             if (item == null) {
