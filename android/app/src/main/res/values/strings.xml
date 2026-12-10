@@ -9,5 +9,4 @@
     <string name="widget_small_desc">日期 + 待办数量 + 最近一个生日或纪念日</string>
     <string name="widget_wide_desc">左边日期，右边今天要办的事，点圆圈就能勾掉</string>
     <string name="widget_large_desc">日期 + 待办清单 + 生日和纪念日倒计时</string>
-    <string name="wallpaper_desc">把日历卡片画在桌面壁纸上：在图标下面、在应用后面，是真正的桌面卡片。</string>
 </resources>

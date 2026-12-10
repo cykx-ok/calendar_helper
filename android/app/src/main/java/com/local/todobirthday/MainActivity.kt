@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.AlertDialog
-import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.app.DatePickerDialog
@@ -153,7 +152,6 @@ class MainActivity : Activity() {
         CalendarWidget.refreshAll(this)
         Reminders.refreshOngoing(this)
         OverlayService.refresh(this)
-        CardWallpaperService.refresh()
     }
 
     override fun onResume() {
@@ -274,9 +272,6 @@ class MainActivity : Activity() {
             put("version", runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "")
             put("overlay", OverlayService.isOn(this@MainActivity))
             put("overlayGranted", OverlayService.canDraw(this@MainActivity))
-            put("wallpaper", CardWallpaperService.isActive(this@MainActivity))
-            put("wallpaperWide", getSharedPreferences(CardWallpaperService.PREFS, 0)
-                .getBoolean(CardWallpaperService.KEY_WIDE, false))
         })
         json.put("state", state)
         return json
@@ -356,52 +351,6 @@ class MainActivity : Activity() {
         if (action == "overlayRefresh") {
             OverlayService.refresh(this)
             reply(JSONObject().put("ok", true))
-            return
-        }
-        if (action == "wallpaperSet") {
-            val want = payload.optBoolean("on")
-            if (want) {
-                val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    CardWallpaperService.component(this)
-                )
-                val ok = runCatching { startActivity(intent) }.isSuccess
-                if (!ok) {
-                    // 有些 ROM 只认「壁纸 → 动态壁纸」这条路
-                    runCatching {
-                        startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-                    }
-                }
-                reply(JSONObject().put("ok", true).put("pick", true))
-                return
-            }
-            // 关掉 = 换回一张普通壁纸，交给系统壁纸选择器
-            runCatching {
-                startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-            }
-            reply(JSONObject().put("ok", true).put("pick", true).put("off", true))
-            return
-        }
-        if (action == "wallpaperPreview") {
-            val metrics = resources.displayMetrics
-            val wide = payload.optBoolean("wide", false)
-            val w = payload.optInt("w", metrics.widthPixels).takeIf { it > 200 } ?: metrics.widthPixels
-            val h = payload.optInt("h", metrics.heightPixels).takeIf { it > 200 } ?: metrics.heightPixels
-            thread {
-                val file = CardPainter(this).renderPreview(w, h, wide)
-                reply(
-                    JSONObject().put("ok", file != null)
-                        .put("path", file?.absolutePath ?: "")
-                )
-            }
-            return
-        }
-        if (action == "wallpaperSize") {
-            val wide = payload.optString("size") == "wide"
-            getSharedPreferences(CardWallpaperService.PREFS, 0).edit()
-                .putBoolean(CardWallpaperService.KEY_WIDE, wide).apply()
-            CardWallpaperService.refresh()
-            replyState()
             return
         }
         if (action == "testNotification") {

@@ -78,7 +78,6 @@ object CalendarWidget {
         val lateCount: Int,
         val weekDone: Int,
         val weekAdded: Int,
-        val lateIds: Set<String> = emptySet(),
     )
 
     internal fun snapshot(context: Context): Snapshot {
@@ -134,8 +133,7 @@ object CalendarWidget {
                 else -> title
             }
         }
-        val lateItems = todos.filter { it.optString("tone") == "late" }
-        val late = lateItems.size
+        val late = todos.count { it.optString("tone") == "late" }
         return Snapshot(
             day = today.dayOfMonth.toString(),
             monthLine = "${today.year} 年 · ${today.monthValue} 月",
@@ -150,7 +148,6 @@ object CalendarWidget {
             lateCount = late,
             weekDone = weekDone,
             weekAdded = weekAdded,
-            lateIds = lateItems.map { it.optString("id") }.toSet(),
         )
     }
 
