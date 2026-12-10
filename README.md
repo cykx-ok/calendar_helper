@@ -66,7 +66,23 @@ bash macos-src/standalone/build.sh
 
 - [x] 安卓版：全量 UI、通知、精确闹钟、开机补发
 - [x] 通知上的完成 / 推迟
-- [ ] 原生日期时间选择器（现在是网页的 input）
+- [x] 原生日期时间选择器（chip 触发系统 DatePicker / TimePicker）
+- [x] 深色模式（含状态栏、导航栏底色）
+- [x] 设置页安卓适配（隐藏悬停项、数据文案、版本号）
+- [x] 修复 `[hidden]` 被 `.field{display:flex}` 顶掉导致权限行藏不住
 - [ ] 接系统日历（EventKit / CalendarContract）双向同步
 - [ ] 重复规则补全（每天 / 工作日 / 每 N 周）
 - [ ] 两端共用一份提醒引擎（现在各写一遍）
+
+## 迭代记录
+
+### 1.0 · 2026-12-10
+
+- 安卓版从零搭起：Kotlin 壳 + WebView 复用 `macos-src/standalone/ui.html`（唯一 UI 源）
+- 通知：精确闹钟排未来 60 天、双动作（完成 / 推迟 1 小时）、点通知定位高亮、开机补发
+- 提醒逻辑修两处：`catchUp` 不再把「提前量已过但事情没到」的提醒当漏发；`points()` 把这种情况夹到 now+10s，避免永不响
+- 原生日期 / 时间选择器（安卓 WebView 的 `<input type=date>` 点开是空白，不可用）
+- 深色模式跟随系统，状态栏 / 导航栏同步
+- 设置页安卓化：无悬停项隐藏、数据位置文案、版本号
+- 全局 `[hidden] { display:none !important }`，修掉条件行藏不住的样式冲突
+- 模拟器（Pixel 6 / Android 14）验证：闹钟偏差 10~13ms、通知 actions=2、点完成写回 data.json 并重排
