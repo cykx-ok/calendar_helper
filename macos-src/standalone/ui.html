@@ -196,6 +196,16 @@ body.android #event-date-chip { display:inline-flex; }
   font-size:11.5px; align-items:baseline; }
 #log-section li.log:last-child { border-bottom:0; }
 #log-section .log-time { color:var(--ink3); font-variant-numeric:tabular-nums; width:38px; flex:none; font-size:10.5px; }
+#toast {
+  position: fixed; left: 50%; bottom: 40px; transform: translate(-50%, 12px);
+  max-width: min(84vw, 420px); padding: 11px 16px; border-radius: 14px;
+  background: rgba(38, 30, 24, 0.94); color: #fffaf4; font-size: 13px; line-height: 1.45;
+  opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+  z-index: 90; text-align: center;
+}
+body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+.pin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 #log-section .log-body { flex:1; color:var(--ink); line-height:1.5; }
 #log-section .log-body b { font-weight:600; margin-right:6px; color:var(--ink2); }
 #log-section li.fire .log-body b { color:var(--terra); }
@@ -214,6 +224,7 @@ section, li { contain:layout style; }
 </style>
 </head>
 <body>
+<div id="toast" role="status" aria-live="polite"></div>
 <main>
   <header>
     <div class="cal"><div class="cal-num" id="day">--</div><div class="cal-rule"></div></div>
@@ -236,10 +247,27 @@ section, li { contain:layout style; }
   <section id="settings" hidden>
     <h2>设置</h2>
 
+    <p class="group-title">桌面</p>
+    <div class="field" id="widget-row" hidden>
+      <span>
+        <span class="label">加到桌面</span>
+        <span class="hint">点尺寸 → 系统弹「添加到主屏幕」→ 点添加。没弹窗就长按桌面空白处 → 小组件 → 日历小帮手</span>
+      </span>
+      <span class="pin-chips">
+        <button class="chip" type="button" data-pin="small">2×2 小卡</button>
+        <button class="chip" type="button" data-pin="wide">4×2 横条</button>
+        <button class="chip" type="button" data-pin="large">4×4 大板</button>
+      </span>
+    </div>
+
     <p class="group-title">提醒</p>
     <label class="field">
       <span><span class="label">通知提醒</span><span class="hint">关掉之后一条都不会响</span></span>
       <input type="checkbox" class="switch" id="notify-toggle">
+    </label>
+    <label class="field">
+      <span><span class="label">常驻提醒条</span><span class="hint">通知栏一直显示还剩几件事，全部做完自动消失，点开就能办</span></span>
+      <input type="checkbox" class="switch" id="ongoing-toggle">
     </label>
     <label class="field">
       <span><span class="label">待办到点提醒</span><span class="hint">写了时间的事，按下面的提前量提醒</span></span>
@@ -314,14 +342,6 @@ section, li { contain:layout style; }
     <div class="field">
       <span><span class="label">提醒记录</span><span class="hint">什么时候排的、什么时候响的、点了什么</span></span>
       <button class="chip" type="button" id="open-log">查看</button>
-    </div>
-    <div class="field" id="widget-row" hidden>
-      <span><span class="label">桌面小组件</span><span class="hint">长按桌面也能添加，这里是快捷方式</span></span>
-      <span style="display:flex;gap:6px">
-        <button class="chip" type="button" data-pin="small">2×2</button>
-        <button class="chip" type="button" data-pin="wide">4×2</button>
-        <button class="chip" type="button" data-pin="large">4×4</button>
-      </span>
     </div>
     <div class="field" id="android-notify-row" hidden>
       <span><span class="label">系统通知</span><span class="hint" id="android-notify-hint">到点会弹通知</span></span>
@@ -441,6 +461,16 @@ section, li { contain:layout style; }
   }
   function monthDay(text) { var d = parseDate(text); return d ? (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日' : '' }
   function dayDelta(a, b) { return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) }
+  var toastTimer = 0
+  function toast(message) {
+    var box = byId('toast')
+    if (!box) return
+    box.textContent = message
+    box.classList.add('show')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () { box.classList.remove('show') }, 2800)
+  }
+
   function setting(key, fallback) {
     var value = state && state.settings ? state.settings[key] : undefined
     return value === undefined || value === null ? fallback : value
@@ -838,6 +868,7 @@ section, li { contain:layout style; }
     var isAndroid = !!android
     byId('event-date-chip').hidden = !isAndroid
     byId('notify-toggle').checked = setting('notify', true) !== false
+    byId('ongoing-toggle').checked = setting('ongoing', true) !== false
     byId('todo-remind').checked = setting('todoRemind', true) !== false
     byId('daily-at').textContent = setting('dailyAt', '09:00')
     syncEventDateChip()
@@ -1081,12 +1112,17 @@ section, li { contain:layout style; }
   byId('event-repeat').addEventListener('change', function () { yearlyDraft = this.value === 'yearly' })
   byId('event-date-chip').addEventListener('click', function () { notify('pickDate', { value: byId('event-date').value, field: 'eventDate' }) })
   byId('daily-at').addEventListener('click', function () { notify('pickTime', { value: setting('dailyAt', '09:00'), field: 'dailyAt' }) })
+  byId('ongoing-toggle').addEventListener('change', function () {
+    call('updateSettings', { ongoing: this.checked })
+    toast(this.checked ? '常驻提醒条已打开，通知栏会一直挂着' : '常驻提醒条已关掉')
+  })
   byId('notify-toggle').addEventListener('change', function () { call('updateSettings', { notify: this.checked }) })
   byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })
   Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (chip) {
     chip.addEventListener('click', function () {
       call('pinWidget', { size: chip.getAttribute('data-pin') }).then(function (data) {
-        if (data && data.ok === false && data.error) alert(data.error)
+        if (data && data.ok === true) toast('系统已经弹出添加窗口，点「Add to home screen / 添加到主屏幕」')
+        else toast((data && data.error) || '没能弹出来，试试长按桌面空白处 → 小组件')
       })
     })
   })

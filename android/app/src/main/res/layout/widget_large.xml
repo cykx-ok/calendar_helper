@@ -179,6 +179,7 @@
 
     <LinearLayout
         android:id="@+id/w_line4"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -208,6 +209,7 @@
 
     <LinearLayout
         android:id="@+id/w_line5"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -236,6 +238,7 @@
 
     <LinearLayout
         android:id="@+id/w_line6"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

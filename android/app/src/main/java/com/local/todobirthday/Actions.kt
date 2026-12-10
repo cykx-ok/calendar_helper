@@ -64,7 +64,7 @@ object Actions {
             val mode = payload.optString("widgetBirthdayMode")
             settings.put("widgetBirthdayMode", if (mode in listOf("countdown", "elapsed", "date", "all")) mode else "countdown")
         }
-        for (key in listOf("widgetTooltip", "widgetShowEvents", "widgetShowTodos", "overdueDaily", "notify", "todoRemind", "todoAllDay")) {
+        for (key in listOf("widgetTooltip", "widgetShowEvents", "widgetShowTodos", "overdueDaily", "notify", "todoRemind", "todoAllDay", "ongoing")) {
             if (payload.has(key)) settings.put(key, payload.optBoolean(key))
         }
         if (payload.has("leadMinutes")) settings.put("leadMinutes", payload.optInt("leadMinutes").coerceIn(0, 7 * 24 * 60))

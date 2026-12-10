@@ -29,6 +29,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 complete(app, id)
                 Reminders.reschedule(app)
                 CalendarWidget.refreshAll(app)
+                Reminders.refreshOngoing(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
             ACTION_SNOOZE -> {
@@ -38,6 +39,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 snooze(app, id, minutes)
                 Reminders.reschedule(app)
                 CalendarWidget.refreshAll(app)
+                Reminders.refreshOngoing(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
             else -> {
@@ -145,5 +147,6 @@ class BootReceiver : BroadcastReceiver() {
         Reminders.reschedule(app)
         Reminders.catchUp(app)
         CalendarWidget.refreshAll(app)
+        Reminders.refreshOngoing(app)
     }
 }

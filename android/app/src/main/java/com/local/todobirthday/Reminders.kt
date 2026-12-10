@@ -192,6 +192,8 @@ object ReminderEngine {
 object Reminders {
 
     private const val CHANNEL = "reminders"
+    private const val CHANNEL_ONGOING = "ongoing"
+    private const val ONGOING_ID = 7301
     private const val PREFS = "calendar_helper"
     private const val KEY_CODES = "scheduled_codes"
     private const val KEY_REV = "scheduled_rev"
@@ -220,6 +222,120 @@ object Reminders {
             }
             manager.createNotificationChannel(channel)
         }
+        if (manager.getNotificationChannel(CHANNEL_ONGOING) == null) {
+            val channel = NotificationChannel(CHANNEL_ONGOING, "常驻提醒条", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "通知栏一直挂着今天还剩几件事，静音、不震动"
+                enableVibration(false)
+                setSound(null, null)
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    /**
+     * 常驻提醒条：设置里打开后一直挂在通知栏，显示还剩几件事 / 最近一件，点开直接办。
+     * 全部做完就自己撤掉，不占地方。
+     */
+    fun refreshOngoing(context: Context) {
+        ensureChannels(context)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val data = runCatching { Store.load() }.getOrNull()
+        if (data == null) return
+        val enabled = data.optJSONObject("settings")?.optBoolean("ongoing", true) ?: true
+        if (!enabled || !canPostNotifications(context)) {
+            manager.cancel(ONGOING_ID)
+            return
+        }
+        val state = runCatching {
+            Logic.buildState(data, "", Store.revision).optJSONObject("state")
+        }.getOrNull() ?: return
+        val open = Logic.objects(state.optJSONArray("todos"))
+            .filter { !it.optBoolean("done", false) }
+        if (open.isEmpty()) {
+            // 待办清空了就换成最近的生日/纪念日倒计时，别留个空条；都没有就撤掉
+            val soon = runCatching {
+                val birthdays = Logic.objects(state.optJSONArray("birthdays")).map {
+                    Triple(it.optString("name"), it.optInt("nextDays", -1), "生日")
+                }
+                val events = Logic.objects(state.optJSONArray("events")).map {
+                    Triple(it.optString("title"), it.optInt("nextDays", -1), "纪念日")
+                }
+                (birthdays + events).filter { it.second in 0..30 }.minByOrNull { it.second }
+            }.getOrNull()
+            if (soon == null) {
+                manager.cancel(ONGOING_ID)
+                return
+            }
+            val whenText = if (soon.second == 0) "就是今天" else "还有 ${soon.second} 天"
+            val openFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val content = PendingIntent.getActivity(context, ONGOING_ID,
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }, openFlags)
+            val quiet = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(context, CHANNEL_ONGOING)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(context)
+            }
+            quiet.setSmallIcon(R.drawable.ic_notify)
+                .setColor(Color.parseColor("#B4562F"))
+                .setContentTitle("${soon.first} ${soon.third}$whenText")
+                .setContentText("今天没有待办，记着点日子就好")
+                .setContentIntent(content)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setPriority(Notification.PRIORITY_LOW)
+            manager.notify(ONGOING_ID, quiet.build())
+            return
+        }
+        val late = open.filter { it.optString("tone") == "late" }
+        val first = late.firstOrNull() ?: open.first()
+        val title = when {
+            late.isNotEmpty() -> "${late.size} 件逾期没做完"
+            open.size == 1 -> "还有 1 件事没办"
+            else -> "今天还有 ${open.size} 件事"
+        }
+        val firstLine = first.optString("title") + first.optString("label").let { if (it.isEmpty()) "" else " · $it" }
+        val more = open.take(4).joinToString("\n") { item ->
+            "· " + item.optString("title") + item.optString("label").let { if (it.isEmpty()) "" else "  " + it }
+        }
+
+        val openFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val content = PendingIntent.getActivity(context, ONGOING_ID,
+            Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }, openFlags)
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, CHANNEL_ONGOING)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        builder.setSmallIcon(R.drawable.ic_notify)
+            .setColor(Color.parseColor("#B4562F"))
+            .setContentTitle(title)
+            .setContentText(firstLine)
+            .setStyle(Notification.BigTextStyle().bigText(if (open.size > 1) more else firstLine))
+            .setContentIntent(content)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setPriority(Notification.PRIORITY_LOW)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+
+        val target = first.optString("id")
+        if (target.isNotEmpty()) builder.addAction(completeAction(context, target))
+        manager.notify(ONGOING_ID, builder.build())
+    }
+
+    fun markOngoingDirty(context: Context) {
+        refreshOngoing(context)
     }
 
     private fun alarmManager(context: Context): AlarmManager =

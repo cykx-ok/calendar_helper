@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
+import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.app.DatePickerDialog
@@ -26,6 +27,7 @@ import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
+import android.webkit.JsResult
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -77,6 +79,25 @@ class MainActivity : Activity() {
         }
         web.webViewClient = WebViewClient()
         web.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setPositiveButton("好") { _, _ -> result?.confirm() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setPositiveButton("确定") { _, _ -> result?.confirm() }
+                    .setNegativeButton("取消") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
             override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
                 if (message != null) Log.i("CalendarHelper-js", "${message.message()} @${message.lineNumber()}")
                 return true
@@ -107,7 +128,11 @@ class MainActivity : Activity() {
             }
         }
         askNotificationPermission()
-        thread { Reminders.reschedule(this); Reminders.catchUp(this) }
+        thread {
+            Reminders.reschedule(this)
+            Reminders.catchUp(this)
+            Reminders.refreshOngoing(this)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -118,6 +143,7 @@ class MainActivity : Activity() {
         }
         pushState()
         CalendarWidget.refreshAll(this)
+        Reminders.refreshOngoing(this)
     }
 
     override fun onResume() {
@@ -130,6 +156,7 @@ class MainActivity : Activity() {
             registerReceiver(refreshReceiver, filter)
         }
         pushState()
+        thread { Reminders.refreshOngoing(this) }
     }
 
     override fun onPause() {
@@ -272,6 +299,7 @@ class MainActivity : Activity() {
         main.removeCallbacks(rescheduleTask)
         main.postDelayed(rescheduleTask, 800)
         CalendarWidget.refreshAll(this)
+        Reminders.refreshOngoing(this)
         Log.i("CalendarHelper", "action $action 完成于 ${System.currentTimeMillis() - started}ms")
     }
 
