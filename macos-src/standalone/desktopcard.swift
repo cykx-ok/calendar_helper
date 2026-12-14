@@ -302,13 +302,12 @@ final class DesktopCard: NSObject {
         for theme in CardTheme.allCases {
             add(theme.title, theme.rawValue, checked: theme == view?.content.theme, to: themes)
         }
-        if id != nil {
-            let modes = NSMenu()
-            menu.addItem(withTitle: "显示内容", action: nil, keyEquivalent: "").submenu = modes
-            let selected = defaults.string(forKey: focusKey) ?? "all"
-            for (value, name) in [("all", "汇总"), ("todo", "待办"), ("birthday", "生日"), ("event", "纪念日")] {
-                add(name, "focus:" + value, checked: value == selected, to: modes)
-            }
+        // 主卡和新增卡都能选内容：一张卡只讲一件事，桌面上摆几张各看各的。
+        let modes = NSMenu()
+        menu.addItem(withTitle: "显示内容", action: nil, keyEquivalent: "").submenu = modes
+        let selected = defaults.string(forKey: focusKey) ?? "all"
+        for (value, name) in [("all", "汇总"), ("todo", "待办"), ("birthday", "生日"), ("event", "纪念日")] {
+            add(name, "focus:" + value, checked: value == selected, to: modes)
         }
         let sizes = NSMenu()
         menu.addItem(withTitle: "新增组件", action: nil, keyEquivalent: "").submenu = sizes
@@ -378,7 +377,7 @@ final class DesktopCard: NSObject {
             if card.id != nil, let theme = defaults.string(forKey: card.themeKey).flatMap(CardTheme.init(rawValue:)) {
                 content.theme = theme
             }
-            if card.id != nil, let focus = defaults.string(forKey: card.focusKey), focus != "all" {
+            if let focus = defaults.string(forKey: card.focusKey), focus != "all" {
                 let all: [CardItem]
                 let title: String
                 switch focus {
@@ -394,13 +393,13 @@ final class DesktopCard: NSObject {
                 }
                 content.canAdd = focus == "todo"
                 content.summary = content.privateMode ? "内容已隐藏" : title
-                content.items = content.privateMode ? [] : all
-                let shown = min(all.count, 3)
+                let shown = min(all.count, 2)
                 if all.count > shown {
                     content.overflow = "共 \(all.count) 个 · 还有 \(all.count - shown) 个"
                 } else {
                     content.overflow = ""
                 }
+                content.items = content.privateMode ? [] : Array(all.prefix(content.overflow.isEmpty ? 3 : 2))
                 if content.privateMode {
                     content.next = "隐私模式"
                 } else if focus == "todo" {
@@ -619,7 +618,7 @@ final class CardView: NSView {
         let pixel = 1 / (window?.backingScaleFactor ?? 2)
         let rect = bounds.insetBy(dx: pixel / 2, dy: pixel / 2)
         let surface = NSBezierPath(roundedRect: rect, xRadius: 22, yRadius: 22)
-        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 0.78 : 0.58)
+        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 0.96 : 0.92)
         paper.withAlphaComponent(opacity).setFill()
         surface.fill()
         hair.setStroke()
@@ -684,7 +683,8 @@ final class CardView: NSView {
 
         let overflowing = !content.overflow.isEmpty
         let step: CGFloat = overflowing ? 37 : 41
-        for (index, item) in content.items.prefix(3).enumerated() {
+        // 有「还有 N 个」这一行时只画两行，第三行留给它，不然会压在一起
+        for (index, item) in content.items.prefix(overflowing ? 2 : 3).enumerated() {
             let row = 40 + CGFloat(index) * step + (item.label.isEmpty ? 8 : 0)
             if item.kind == "todo" {
                 let circle = NSBezierPath(ovalIn: checkRect(index).insetBy(dx: 7, dy: 7))

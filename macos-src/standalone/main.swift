@@ -1264,6 +1264,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 return item
             }
         }
+        // 汇总卡先说清这张卡在讲什么，再列内容（和 Android 的标签行对齐）。
+        let birthdayCount = specials.filter { $0.kind == "birthday" }.count
+        let eventCount = specials.filter { $0.kind == "event" }.count
+        if !specials.isEmpty {
+            content.summary = "生日 \(birthdayCount) · 纪念日 \(eventCount) · 待办 \(open.count)"
+        }
         content.specialTotal = specials.count
         content.overflow = rest > 0 ? "共 \(specials.count) 个 · 还有 \(rest) 个" : ""
         content.items = rows
