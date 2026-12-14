@@ -1,0 +1,36 @@
+name: 使用反馈
+description: 装了、用了，哪里不对劲或者不顺手。
+title: "[反馈] "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - Android
+        - macOS
+        - 两个都是
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 机型和系统版本
+      placeholder: 例如 realme RMX3800 / Android 16；MacBook Air M2 / macOS 15.3
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 日历小帮手版本
+      placeholder: 例如 2.5（设置页最下面能看到）
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你做了什么、期望看到什么、实际看到什么。截图直接贴进来最省事。
+    validations:
+      required: true

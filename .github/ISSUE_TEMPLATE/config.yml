@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载与更新说明 / Downloads
+    url: https://github.com/cykx-ok/calendar_helper/releases
+    about: 最新安装包和每个版本的改动都在这里。

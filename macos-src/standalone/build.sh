@@ -29,8 +29,8 @@ cat > "$staging/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>$name</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.9</string>
-  <key>CFBundleVersion</key><string>11</string>
+  <key>CFBundleShortVersionString</key><string>2.5</string>
+  <key>CFBundleVersion</key><string>25</string>
   <key>LSUIElement</key><true/>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
@@ -41,7 +41,7 @@ PLIST
 # 说明：这里曾经在 Contents/PlugIns 里放一个 WidgetKit .appex 想做系统「桌面小组件」，
 # 但本机没有任何开发者签名证书（security find-identity 返回 0 valid identities），
 # pkd 拒绝注册（-10814 / -10811），pluginkit 里始终看不到该项。所以改走 NSPanel 桌面卡片。
-# 详细证据见 说明.md。
+# 详细证据见 README 的「已知限制」与 BUILD.md。
 
 # ad-hoc 签名（本机无证书，只能用 -）
 /usr/bin/codesign --force --sign - --timestamp=none "$staging" >/dev/null 2>&1 || true
