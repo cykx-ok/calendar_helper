@@ -86,6 +86,7 @@ class CardPainter(private val context: Context) {
         y: Float,
     ): RectF {
         val snapshot = runCatching { CalendarWidget.snapshot(context) }.getOrNull()
+        val palette = snapshot?.theme ?: CardTheme(context, null)
         val rows = snapshot?.todos?.take(3)?.size?.coerceAtLeast(1) ?: 1
         val cardW = cardWidth(wide)
         val cardH = cardHeight(wide, rows)
@@ -102,27 +103,27 @@ class CardPainter(private val context: Context) {
         )
         canvas.drawRoundRect(
             rect, radius, radius,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F51A1B20") }
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.background }
         )
         canvas.drawRoundRect(
             rect, radius, radius,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = dp(0.8f)
-                color = Color.parseColor("#2EFFFFFF")
+                color = palette.line
             }
         )
 
-        val head = textPaint(11f, "#99FFFFFF")
-        val day = textPaint(44f, "#FFFFFF").apply { typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) }
-        val month = textPaint(10f, "#8CFFFFFF")
-        val summary = textPaint(11.5f, "#E8A87C").apply { typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL) }
-        val next = textPaint(10f, "#73FFFFFF")
+        val head = textPaint(11f, palette.secondary)
+        val day = textPaint(44f, palette.ink).apply { typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) }
+        val month = textPaint(10f, palette.secondary)
+        val summary = textPaint(11.5f, palette.accent).apply { typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL) }
+        val next = textPaint(10f, palette.secondary)
 
         val today = LocalDate.now()
         val week = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[today.dayOfWeek.value - 1]
-        val lunar = runCatching { Lunar.label(today) }.getOrDefault("")
-        val headText = if (lunar.isBlank()) week else "$week · $lunar"
+        val lunar = snapshot?.lunar.orEmpty().removePrefix("农历 ")
+        val headText = (if (palette.ocean) "🐟 " else "") + if (lunar.isBlank()) week else "$week · $lunar"
 
         val pad = dp(15f)
         val contentLeft = rect.left + pad
@@ -145,7 +146,7 @@ class CardPainter(private val context: Context) {
         val lineRight = if (wide) rect.left + pad + dp(80f) else rect.right - pad
         canvas.drawLine(
             contentLeft, lineY, lineRight, lineY,
-            Paint().apply { color = Color.parseColor("#24FFFFFF"); strokeWidth = dp(0.8f) }
+            Paint().apply { color = palette.line; strokeWidth = dp(0.8f) }
         )
 
         val summaryText: String
@@ -154,17 +155,8 @@ class CardPainter(private val context: Context) {
             summaryText = "点一下，记一件事"
             nextText = ""
         } else {
-            summaryText = when {
-                snapshot.openCount == 0 -> "今天没有要办的事"
-                snapshot.lateCount > 0 -> "${snapshot.openCount} 项待办 · ${snapshot.lateCount} 项逾期"
-                else -> "${snapshot.openCount} 项待办"
-            }
-            nextText = when {
-                snapshot.todos.isNotEmpty() -> snapshot.todos.first().first
-                snapshot.eventsShort.isNotEmpty() -> snapshot.eventsShort.first()
-                snapshot.birthdays.isNotEmpty() -> snapshot.birthdays.first()
-                else -> "点一下，记一件事"
-            }
+            summaryText = CalendarWidget.summaryLine(snapshot)
+            nextText = snapshot.todos.firstOrNull()?.first ?: CalendarWidget.nextLine(snapshot).substringBefore('\n')
         }
 
         if (!wide) {
@@ -173,7 +165,7 @@ class CardPainter(private val context: Context) {
                 canvas.drawText(clip(nextText, next, rect.width() - pad * 2), contentLeft, contentTop + dp(93f), next)
             }
         } else {
-            drawWide(canvas, rect, pad, summary, next, summaryText, snapshot)
+            drawWide(canvas, rect, pad, summary, next, summaryText, snapshot, palette)
         }
         return rect
     }
@@ -186,11 +178,12 @@ class CardPainter(private val context: Context) {
         next: Paint,
         summaryText: String,
         snapshot: CalendarWidget.Snapshot?,
+        palette: CardTheme,
     ) {
         val dividerX = rect.left + pad + dp(98f)
         canvas.drawLine(
             dividerX, rect.top + dp(18f), dividerX, rect.bottom - dp(18f),
-            Paint().apply { color = Color.parseColor("#24FFFFFF"); strokeWidth = dp(0.8f) }
+            Paint().apply { color = palette.line; strokeWidth = dp(0.8f) }
         )
 
         val left = dividerX + dp(14f)
@@ -199,13 +192,14 @@ class CardPainter(private val context: Context) {
 
         val items = snapshot?.todos?.take(3).orEmpty()
         if (items.isEmpty()) {
-            canvas.drawText("今天空着，点一下加一件", left, rect.top + dp(52f), next)
+            val hint = snapshot?.let { CalendarWidget.nextLine(it).substringBefore('\n') }.orEmpty()
+            canvas.drawText(clip(hint, next, maxWidth), left, rect.top + dp(52f), next)
             return
         }
 
-        val title = textPaint(11.5f, "#F2FFFFFF")
-        val label = textPaint(9.5f, "#70FFFFFF")
-        val lateLabel = textPaint(9.5f, "#E8A87C")
+        val title = textPaint(11.5f, palette.ink)
+        val label = textPaint(9.5f, palette.secondary)
+        val lateLabel = textPaint(9.5f, palette.accent)
         val dot = Paint(Paint.ANTI_ALIAS_FLAG)
 
         var baseline = rect.top + dp(48f)
@@ -215,7 +209,7 @@ class CardPainter(private val context: Context) {
             val whenText = parts.drop(1).joinToString(" · ")
             val isLate = snapshot?.lateIds?.contains(pair.second) == true
 
-            dot.color = if (isLate) Color.parseColor("#E8A87C") else Color.parseColor("#8CFFFFFF")
+            dot.color = if (isLate) palette.accent else palette.secondary
             canvas.drawCircle(left + dp(2.5f), baseline - dp(3.5f), dp(2.4f), dot)
 
             canvas.drawText(clip(name, title, maxWidth - dp(12f)), left + dp(11f), baseline, title)
@@ -230,9 +224,9 @@ class CardPainter(private val context: Context) {
         }
     }
 
-    private fun textPaint(sp: Float, color: String): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun textPaint(sp: Float, color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = sp * scaled
-        this.color = Color.parseColor(color)
+        this.color = color
     }
 
     private fun clip(text: String, paint: Paint, maxWidth: Float): String {

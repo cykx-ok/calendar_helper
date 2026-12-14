@@ -7,7 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -242,6 +242,13 @@ class OverlayService : Service() {
             .build()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        update()
+    }
+
+    private lateinit var applyTheme: (CardTheme) -> Unit
+
     private fun show() {
         if (root != null) return
         val box = FrameLayout(this)
@@ -249,8 +256,6 @@ class OverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = dp(20f).toFloat()
-                setColor(Color.parseColor("#ED15161A"))
-                setStroke(dp(0.7f), Color.parseColor("#38FFFFFF"))
             }
             setPadding(dp(15f), dp(13f), dp(15f), dp(13f))
             elevation = dp(10f).toFloat()
@@ -260,16 +265,14 @@ class OverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        tvTop = text(11f, "#8CFFFFFF").apply { text = "·" }
+        tvTop = text(11f).apply { text = "·" }
         head.addView(tvTop, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val spacer = TextView(this).apply {
             text = "×"
-            setTextColor(Color.parseColor("#8AFFFFFF"))
             textSize = 13f
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#1FFFFFFF"))
             }
         }
         head.addView(spacer, LinearLayout.LayoutParams(dp(22f), dp(22f)))
@@ -278,24 +281,24 @@ class OverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
         }
-        tvDay = text(42f, "#FFFFFFFF").apply {
+        tvDay = text(42f).apply {
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             includeFontPadding = false
             text = "1"
         }
         dayRow.addView(tvDay)
-        tvMonth = text(10f, "#99FFFFFF").apply { text = "" }
+        tvMonth = text(10f)
         val monthParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { leftMargin = dp(5f); bottomMargin = dp(7f) }
         dayRow.addView(tvMonth, monthParams)
 
-        val line = View(this).apply { setBackgroundColor(Color.parseColor("#26FFFFFF")) }
+        val line = View(this)
         val lineParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(0.7f))
             .apply { topMargin = dp(7f); bottomMargin = dp(7f) }
 
-        tvSummary = text(11f, "#E8A87C").apply { text = "" }
-        tvNext = text(10f, "#70FFFFFF").apply {
+        tvSummary = text(11f)
+        tvNext = text(10f).apply {
             text = ""
             maxLines = 1
             val p = LinearLayout.LayoutParams(
@@ -311,6 +314,20 @@ class OverlayService : Service() {
         card.addView(line, lineParams)
         card.addView(tvSummary)
         card.addView(tvNext)
+        applyTheme = { palette ->
+            (card.background as GradientDrawable).apply {
+                setColor(palette.background)
+                setStroke(dp(0.7f), palette.line)
+            }
+            (spacer.background as GradientDrawable).setColor(palette.line)
+            spacer.setTextColor(palette.secondary)
+            line.setBackgroundColor(palette.line)
+            tvDay?.setTextColor(palette.ink)
+            tvTop?.setTextColor(palette.secondary)
+            tvMonth?.setTextColor(palette.secondary)
+            tvNext?.setTextColor(palette.secondary)
+            tvSummary?.setTextColor(palette.accent)
+        }
 
         box.addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         spacer.setOnClickListener { stopEverything() }
@@ -412,9 +429,8 @@ class OverlayService : Service() {
         stopSelf()
     }
 
-    private fun text(size: Float, color: String): TextView = TextView(this).apply {
+    private fun text(size: Float): TextView = TextView(this).apply {
         textSize = size
-        setTextColor(Color.parseColor(color))
         includeFontPadding = false
     }
 
@@ -422,27 +438,20 @@ class OverlayService : Service() {
         if (root == null) return
         val today = LocalDate.now()
         val week = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[today.dayOfWeek.value - 1]
-        val lunar = runCatching { Lunar.label(today) }.getOrDefault("")
-        tvTop?.text = if (lunar.isBlank()) week else "$week · $lunar"
+        val s = runCatching { CalendarWidget.snapshot(this) }.getOrNull()
+        val lunar = s?.lunar.orEmpty().removePrefix("农历 ")
+        tvTop?.text = (if (s?.theme?.ocean == true) "🐟 " else "") + if (lunar.isBlank()) week else "$week · $lunar"
         tvDay?.text = today.dayOfMonth.toString()
         tvMonth?.text = "${today.monthValue} 月"
 
-        val s = runCatching { CalendarWidget.snapshot(this) }.getOrNull()
+        applyTheme(s?.theme ?: CardTheme(this, null))
         if (s == null) {
             tvSummary?.text = "点一下，记一件事"
             tvNext?.text = ""
             return
         }
-        tvSummary?.text = when {
-            s.openCount == 0 -> "今天没有要办的事"
-            s.lateCount > 0 -> "${s.openCount} 项待办 · ${s.lateCount} 项逾期"
-            else -> "${s.openCount} 项待办"
-        }
-        tvNext?.text = when {
-            s.todos.isNotEmpty() -> s.todos.first().first
-            s.eventsShort.isNotEmpty() -> s.eventsShort.first()
-            s.birthdays.isNotEmpty() -> s.birthdays.first()
-            else -> "点一下，记一件事"
-        }
+        tvSummary?.text = CalendarWidget.summaryLine(s)
+        tvSummary?.visibility = if (s.showTodos) View.VISIBLE else View.GONE
+        tvNext?.text = s.todos.firstOrNull()?.first ?: CalendarWidget.nextLine(s).substringBefore('\n')
     }
 }

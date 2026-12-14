@@ -55,26 +55,27 @@ class WidgetGuideActivity : Activity() {
         }
     }
 
-    private val night: Boolean
-        get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private val night by lazy { Store.load().optJSONObject("settings")?.optString("appTheme") != "day" }
 
     private fun color(light: String, dark: String): Int = Color.parseColor(if (night) dark else light)
 
-    private val paper get() = color("#F5F0E8", "#161210")
-    private val ink get() = color("#221E19", "#F2ECE3")
-    private val ink2 get() = color("#6E6455", "#B3A693")
-    private val ink3 get() = color("#A1937F", "#7E7263")
-    private val terra get() = color("#B4562F", "#D4845A")
-    private val terraInk get() = color("#FFF8F1", "#241B13")
-    private val card get() = color("#FFFCF7", "#221D18")
-    private val line get() = color("#E6DED2", "#3A322A")
+    private val palette by lazy { CardTheme(this, if (night) "ocean" else "day") }
+    private val paper get() = palette.background
+    private val ink get() = palette.ink
+    private val ink2 get() = palette.secondary
+    private val ink3 get() = palette.secondary
+    private val terra get() = palette.accent
+    private val terraInk get() = color("#FFFFFF", "#182140")
+    private val card get() = color("#FFFFFF", "#222E53")
+    private val line get() = color("#CADFE8", "#435076")
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        size = intent?.getStringExtra("size") ?: "small"
+        size = intent?.getStringExtra("size")?.takeIf { it in listOf("wide", "large", "month") } ?: "small"
         Store.init(this)
+        window.applyCardBars(paper, night)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -112,7 +113,7 @@ class WidgetGuideActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         body.addView(TextView(this).apply {
-            text = "这就是它在桌面上的样子"
+            text = "点桌面卡片的鱼或 ◐ 切换配色，循环回到全局主题"
             setTextColor(ink3)
             textSize = 11f
             letterSpacing = 0.06f
@@ -124,7 +125,7 @@ class WidgetGuideActivity : Activity() {
             minimumHeight = dp(200)
             background = GradientDrawable().apply {
                 cornerRadius = dp(22).toFloat()
-                setColor(color("#EFE7DA", "#1D1915"))
+                setColor(color("#D2EAF2", "#0E1630"))
             }
         }
         body.addView(previewHost, LinearLayout.LayoutParams(
@@ -169,7 +170,7 @@ class WidgetGuideActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
                 background = GradientDrawable().apply {
                     cornerRadius = dp(11).toFloat()
-                    setColor(color("#F1E4D8", "#2A211B"))
+                    setColor(color("#D9EFF4", "#273659"))
                 }
             }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { topMargin = dp(1) })
             row.addView(TextView(this).apply {
@@ -282,7 +283,7 @@ class WidgetGuideActivity : Activity() {
 
     private fun buildChips() {
         chipRow.removeAllViews()
-        listOf("small" to "2×2 小卡", "wide" to "4×2 横条", "large" to "4×4 大板").forEach { (key, label) ->
+        listOf("small" to "小卡", "wide" to "横条", "large" to "概览", "month" to "月历").forEach { (key, label) ->
             val active = key == size
             chipRow.addView(TextView(this).apply {
                 text = label
@@ -308,17 +309,16 @@ class WidgetGuideActivity : Activity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        renderPreview()
+    }
+
     private fun renderPreview() {
         previewHost.removeAllViews()
         val views = CalendarWidget.preview(this, size)
         val applied = views.apply(this, FrameLayout(this))
-        val width: Int
-        val height: Int
-        when (size) {
-            "wide" -> { width = dp(320); height = dp(150) }
-            "large" -> { width = dp(320); height = dp(320) }
-            else -> { width = dp(168); height = dp(168) }
-        }
+        val (width, height) = CalendarWidget.previewSize(this, size)
         previewHost.addView(applied, FrameLayout.LayoutParams(width, height).apply { gravity = Gravity.CENTER })
     }
 
@@ -327,6 +327,7 @@ class WidgetGuideActivity : Activity() {
         val cls = when (size) {
             "wide" -> WideWidget::class.java
             "large" -> LargeWidget::class.java
+            "month" -> MonthWidget::class.java
             else -> SmallWidget::class.java
         }
         val name = ComponentName(this, cls)
@@ -369,7 +370,7 @@ class WidgetGuideActivity : Activity() {
     /** 系统桌面不收第三方卡片的机器上，用悬浮窗在桌面浮一张自己画的卡。 */
     private fun useOverlay() {
         if (!OverlayService.canDraw(this)) {
-            Toast.makeText(this, "先在列表里打开「日历小帮手」的开关，回来再点一次", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "先在列表里打开「菜鱼日历小助手」的开关，回来再点一次", Toast.LENGTH_LONG).show()
             runCatching {
                 startActivity(
                     Intent(

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper_dark">#161210</color>
-    <color name="widget_bg">#241F1A</color>
-    <color name="widget_ink">#F2ECE3</color>
-    <color name="widget_ink2">#B3A693</color>
-    <color name="widget_ink3">#7E7263</color>
-    <color name="widget_accent">#D4845A</color>
-    <color name="widget_line">#22F2ECE3</color>
+    <color name="widget_bg">@color/dark_bg</color>
+    <color name="widget_ink">@color/dark_ink</color>
+    <color name="widget_ink2">@color/dark_ink2</color>
+    <color name="widget_ink3">@color/dark_ink2</color>
+    <color name="widget_accent">@color/dark_accent</color>
+    <color name="widget_line">@color/dark_line</color>
 </resources>

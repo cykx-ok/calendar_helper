@@ -1,11 +1,11 @@
 #!/bin/bash
-# Standalone build: 日历小帮手.app (菜单栏 + 面板 + 通知 + 桌面小组件).
+# Standalone build: 菜鱼日历小助手.app (菜单栏 + 面板 + 通知 + 桌面小组件).
 # 用法：bash build.sh [目标 .app 路径]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-target="${1:-$HOME/Applications/日历小帮手.app}"
+target="${1:-$HOME/Applications/菜鱼日历小助手.app}"
 staging="${target}.new"
-name="日历小帮手"
+name="菜鱼日历小助手"
 bundle_id="com.local.todobirthday.app"
 
 mkdir -p "$(dirname "$target")"
@@ -15,8 +15,8 @@ mkdir -p "$staging/Contents/MacOS" "$staging/Contents/Resources"
 # --- 主程序 ---------------------------------------------------------------
 /usr/bin/swiftc -O -framework AppKit -framework WebKit "$here/main.swift" "$here/desktopcard.swift" \
   -o "$staging/Contents/MacOS/$name"
-cp "$here/desktop.css" "$here/desktop.js" "$staging/Contents/Resources/"
-sed -e '/^<\/head>/i\
+cp "$here/desktop.css" "$here/desktop.js" "$here/Fish.svg" "$here/ocean.css" "$staging/Contents/Resources/"
+sed -e '/^<link rel="stylesheet" href="ocean.css">/i\
 <link rel="stylesheet" href="desktop.css">\
 <script src="desktop.js"></script>
 ' "$here/ui.html" > "$staging/Contents/Resources/ui.html"

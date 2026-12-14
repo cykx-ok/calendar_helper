@@ -20,7 +20,7 @@ bash android/build.sh
 # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`build.sh` 干三件事：把 `macos-src/standalone/ui.html` 同步进 `app/src/main/assets/ui.html`（**UI 只有一份源**，assets 里那份别单独改）→ `./gradlew assembleDebug --no-daemon -q` → 打印产物路径。
+`build.sh` 把 `macos-src/standalone/` 中的 `ui.html`、`ocean.css`、`Fish.svg` 同步进 `app/src/main/assets/`，再运行 `./gradlew assembleDebug --no-daemon -q` 并打印产物路径。不要单独编辑 Android 副本。
 
 装到手机：
 
@@ -39,7 +39,7 @@ adb install -r -d android/app/build/outputs/apk/debug/app-debug.apk
 ## macOS
 
 ```bash
-bash macos-src/standalone/build.sh                 # → ~/Applications/日历小帮手.app
+bash macos-src/standalone/build.sh                 # → ~/Applications/菜鱼日历小助手.app
 bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径
 ```
 
@@ -55,7 +55,7 @@ bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径
 
 ## UI 改动流程
 
-1. 改 `macos-src/standalone/ui.html`（唯一源）。
+1. 在 `macos-src/standalone/` 修改共享模板、样式和鱼图标。
 2. `bash android/build.sh` 会把新版本同步进 assets 并出包。
 3. Mac 专属外观和操作放在 `desktop.css`、`desktop.js`，用 `build.sh` 重新打包验证。Android 只加载共享模板。
 

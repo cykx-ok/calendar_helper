@@ -1,17 +1,3 @@
-:root {
-  --paper:#f5f4f1; --card:#fffefa; --ink:#242321; --ink2:#5f5e59; --ink3:#77756f;
-  --terra:#c54030; --terra-ink:#fff; --terra-soft:#fae7e1; --late:#b53023;
-  --line:rgba(46,39,28,.09); --line2:rgba(46,39,28,.17); --wash:rgba(62,50,35,.055);
-  --shadow:0 1px 2px #30281706,0 5px 16px #30281704;
-  --round:ui-rounded,'SF Pro Rounded',-apple-system,sans-serif;
-}
-@media (prefers-color-scheme:dark) {
-  :root {
-    --paper:#1b1b1c; --card:#272728; --ink:#faf9f6; --ink2:#cecac4; --ink3:#aaa7a3;
-    --terra:#ff8979; --terra-ink:#321411; --terra-soft:#492e2b; --late:#ff9588;
-    --line:#ffffff14; --line2:#ffffff30; --wash:#ffffff0f; --shadow:0 2px 6px #0001;
-  }
-}
 body { padding:22px 26px 34px; font-size:14px; letter-spacing:0; }
 main { max-width:720px; gap:13px; }
 header { gap:17px; align-items:center; padding:2px 5px 5px; }
@@ -30,16 +16,6 @@ svg { width:18px; height:18px; display:block; flex:none; }
 .icon,.new-item,.ghost { display:inline-grid; place-items:center; background:transparent; border:none; padding:0; }
 .icon { width:34px; height:34px; color:var(--ink2); border-radius:11px; }
 .icon svg { width:19px; height:19px; }
-#week { display:grid; grid-template-columns:repeat(7,1fr); padding:6px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
-#week button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:70px; padding:0; background:none; border-radius:14px; color:var(--ink); }
-#week span { color:var(--ink3); font-size:11px; }
-#week b { display:grid; place-items:center; width:31px; height:31px; font:550 17px/1 var(--round); border-radius:100%; }
-#week button:nth-last-child(-n+2) b { color:var(--ink3); }
-#week button:hover { background:var(--wash); }
-#week button[aria-pressed=true] { background:var(--terra-soft); }
-#week button[aria-current=date] b { background:var(--terra); color:var(--terra-ink); }
-#week i { height:4px; width:4px; border-radius:50%; }
-.dot { background:var(--terra); }
 #digest { display:flex; align-items:center; margin:2px 5px 0; gap:10px; font-size:12px; color:var(--ink2); letter-spacing:0; }
 #digest button,#digest strong { margin-left:auto; color:var(--terra); font-size:12px; }
 .mode-settings #digest,.mode-settings #week,.mode-settings #card-shortcut { display:none; }

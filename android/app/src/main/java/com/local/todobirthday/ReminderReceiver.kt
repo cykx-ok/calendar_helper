@@ -23,6 +23,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
+        Store.init(app)
         when (intent.action) {
             ACTION_OVERLAY_TOGGLE -> {
                 if (OverlayService.isOn(app)) {
@@ -44,6 +45,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 complete(app, id)
                 Reminders.reschedule(app)
                 CalendarWidget.refreshAll(app)
+                OverlayService.refresh(app)
                 Reminders.refreshOngoing(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }
@@ -54,6 +56,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 snooze(app, id, minutes)
                 Reminders.reschedule(app)
                 CalendarWidget.refreshAll(app)
+                OverlayService.refresh(app)
                 Reminders.refreshOngoing(app)
                 app.sendBroadcast(Intent(ACTION_REFRESH).setPackage(app.packageName))
             }

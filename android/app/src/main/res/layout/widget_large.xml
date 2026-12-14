@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/w_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg"
+        android:importantForAccessibility="no" />
+    <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_bg"
     android:paddingStart="18dp"
     android:paddingEnd="16dp"
     android:paddingTop="16dp"
@@ -65,6 +74,9 @@
             </LinearLayout>
         </LinearLayout>
 
+        <TextView android:id="@+id/w_theme" android:layout_width="28dp" android:layout_height="28dp"
+            android:gravity="center" android:text="◐" android:textColor="@color/widget_accent"
+            android:contentDescription="切换此组件主题" />
         <TextView
             android:id="@+id/w_add"
             android:layout_width="wrap_content"
@@ -80,6 +92,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="8dp"
+        android:id="@+id/w_divider"
         android:background="@color/widget_line" />
 
     <TextView
@@ -270,6 +283,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="8dp"
+        android:id="@+id/w_separator"
         android:background="@color/widget_line" />
 
     <LinearLayout
@@ -277,7 +291,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <LinearLayout android:id="@+id/w_birthday_group"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -305,7 +319,7 @@
                 android:ellipsize="end" />
         </LinearLayout>
 
-        <LinearLayout
+        <LinearLayout android:id="@+id/w_event_group"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -351,3 +365,4 @@
         android:textColor="@color/widget_ink3"
         android:maxLines="1" />
 </LinearLayout>
+</FrameLayout>

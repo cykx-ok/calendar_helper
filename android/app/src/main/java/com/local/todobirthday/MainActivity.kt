@@ -16,13 +16,15 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Base64
 import android.view.View
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -31,9 +33,11 @@ import android.webkit.WebSettings
 import android.webkit.JsResult
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import android.util.Log
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDate
 import kotlin.concurrent.thread
@@ -71,7 +75,6 @@ class MainActivity : Activity() {
         Reminders.ensureChannels(this)
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#F5F0E8"))
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -181,15 +184,11 @@ class MainActivity : Activity() {
 
     /** 状态栏/导航栏跟网页底色走；系统切深色时不重建 Activity（manifest 拦了 uiMode），这里手动跟上。 */
     private fun applyBarColors() {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val paper = Color.parseColor(if (night) "#161210" else "#F5F0E8")
-        window.statusBarColor = paper
-        window.navigationBarColor = paper
+        val night = Store.load().optJSONObject("settings")?.optString("appTheme") != "day"
+        val paper = getColor(if (night) R.color.ocean_bg else R.color.day_bg)
+        shell.setBackgroundColor(paper)
         web.setBackgroundColor(paper)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
-        }
+        window.applyCardBars(paper, night)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -314,6 +313,10 @@ class MainActivity : Activity() {
         val message = runCatching { JSONObject(raw) }.getOrNull() ?: return
         val action = message.optString("action")
         val payload = message.optJSONObject("payload") ?: JSONObject()
+        if (action == "previewCard") {
+            previewCard(payload.optString("size"), payload.optInt("requestId"))
+            return
+        }
         if (action == "exportData") { startExport(); return }
         if (action == "importData") { startImport(); return }
         if (action == "closeWindow") { moveTaskToBack(true); return }
@@ -440,12 +443,41 @@ class MainActivity : Activity() {
             replyError(error)
             return
         }
+        if (action == "updateSettings" && payload.has("appTheme")) applyBarColors()
         replyState()
         main.removeCallbacks(rescheduleTask)
         main.postDelayed(rescheduleTask, 800)
         CalendarWidget.refreshAll(this)
+        OverlayService.refresh(this)
         Reminders.refreshOngoing(this)
         Log.i("CalendarHelper", "action $action 完成于 ${System.currentTimeMillis() - started}ms")
+    }
+
+    private fun previewCard(size: String, requestId: Int) {
+        fun deliver(image: String) {
+            if (!isDestroyed && !isFinishing) {
+                web.evaluateJavascript("window.__cardPreview && window.__cardPreview($requestId, '$image')", null)
+            }
+        }
+        val bitmap = runCatching {
+            val (width, height) = CalendarWidget.previewSize(this, size)
+            val view = CalendarWidget.preview(this, size).apply(this, FrameLayout(this))
+            view.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            )
+            view.layout(0, 0, width, height)
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }.getOrElse { return deliver("") }
+        thread {
+            val image = runCatching {
+                val bytes = ByteArrayOutputStream()
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes))
+                "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+            }.getOrDefault("")
+            bitmap.recycle()
+            main.post { deliver(image) }
+        }
     }
 
     private fun pinWidget(size: String) {
@@ -456,6 +488,7 @@ class MainActivity : Activity() {
         val cls = when (size) {
             "wide" -> WideWidget::class.java
             "large" -> LargeWidget::class.java
+            "month" -> MonthWidget::class.java
             else -> SmallWidget::class.java
         }
         val manager = getSystemService(AppWidgetManager::class.java)
@@ -475,7 +508,7 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, "日历小帮手-${LocalDate.now()}.json")
+            putExtra(Intent.EXTRA_TITLE, "菜鱼日历小助手-${LocalDate.now()}.json")
         }
         startActivityForResult(intent, 31)
     }
@@ -517,7 +550,7 @@ class MainActivity : Activity() {
                 if (parsed == null || (parsed.optJSONArray("todos") == null &&
                         parsed.optJSONArray("birthdays") == null && parsed.optJSONArray("events") == null)
                 ) {
-                    toast("这个文件不是日历小帮手的备份")
+                    toast("这个文件不是菜鱼日历小助手的备份")
                     replyError("这个文件里没有待办、生日或纪念日")
                     return
                 }
@@ -583,5 +616,19 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val manager = getSystemService(AlarmManager::class.java)
         return manager?.canScheduleExactAlarms() ?: false
+    }
+}
+
+@Suppress("DEPRECATION")
+internal fun android.view.Window.applyCardBars(paper: Int, night: Boolean) {
+    statusBarColor = paper
+    navigationBarColor = paper
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+    } else {
+        val light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val flags = decorView.systemUiVisibility
+        decorView.systemUiVisibility = if (night) flags and light.inv() else flags or light
     }
 }

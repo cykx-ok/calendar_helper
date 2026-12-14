@@ -1,6 +1,6 @@
 window.createMacUI = function (api) {
   'use strict'
-  const { byId, call, render, todayDate, dateValue, parseDate } = api
+  const { byId, call } = api
   const icons = {
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     settings: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
@@ -39,9 +39,6 @@ window.createMacUI = function (api) {
     labelButton(gear, opened ? 'close' : 'settings', opened ? '完成' : '设置')
     window.scrollTo(0, 0)
   })
-  byId('digest').insertAdjacentHTML('beforebegin', '<nav id="week" aria-label="按日期筛选待办"></nav>')
-  const week = byId('week')
-  let selected = ''
   let hasQuery = false
   let tipTimer
   const kinds = { todo: '待办', birthday: '生日', event: '纪念日' }
@@ -75,7 +72,7 @@ window.createMacUI = function (api) {
   function open(kind, editing = false) {
     const form = byId(kind + '-form')
     if (kind === 'todo' && !editing && form.hidden && !byId('todo-title').value && !byId('todo-time').value) {
-      byId('todo-date').value = selected
+      byId('todo-date').value = api.selectedDay()
       api.previewTodo()
     }
     form.hidden = false
@@ -86,75 +83,40 @@ window.createMacUI = function (api) {
     byId(fields[kind]).focus()
     form.scrollIntoView({ block: 'nearest' })
   }
-  window.__focusInput = () => open('todo', api.editing().kind === 'todo')
+  window.__focusInput = () => {
+    if (!byId('settings').hidden) gear.click()
+    if (!byId('searchrow').hidden) search.click()
+    open('todo', api.editing().kind === 'todo')
+  }
   document.addEventListener('keydown', event => {
     if (event.isComposing || !event.metaKey || event.key.toLowerCase() !== 'n') return
     event.preventDefault()
     if (!byId('settings').hidden) gear.click()
     if (!byId('todo-section').hidden) window.__focusInput()
   })
-  function selectDay(value) {
-    selected = selected === value ? '' : value
-    if (!byId('todo-form').hidden && !byId('todo-title').value && api.editing().kind !== 'todo') {
-      byId('todo-date').value = selected
-    }
-    render()
-  }
-  week.onclick = event => {
-    const button = event.target.closest('button')
-    if (button) selectDay(button.dataset.date)
-  }
   search.addEventListener('click', () => {
-    if (!byId('searchrow').hidden && selected) selectDay('')
     labelButton(search, byId('searchrow').hidden ? 'search' : 'close', byId('searchrow').hidden ? '搜索  ⌘F' : '关闭搜索')
   })
-  function drawWeek(state) {
-    const today = todayDate()
-    const monday = new Date(today)
-    monday.setDate(today.getDate() - (today.getDay() + 6) % 7)
-    const dates = Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(monday)
-      day.setDate(monday.getDate() + index)
-      return dateValue(day)
-    })
-    week.hidden = state.settings?.widgetShowTodos === false || !byId('searchrow').hidden
-    if (week.hidden || state.highlight || !dates.includes(selected)) selected = ''
-    const counts = new Map()
-    for (const todo of state.todos) {
-      if (!todo.done && todo.due) {
-        const key = todo.due.slice(0, 10)
-        counts.set(key, (counts.get(key) || 0) + 1)
-      }
-    }
-    const markup = dates.map((key, index) => {
-      const count = counts.get(key) || 0
-      const label = `${key} · ${count} 项待办`
-      return `<button data-date="${key}" title="${label}" aria-label="${label}" aria-pressed="${selected === key}" aria-current="${key === dateValue(today) ? 'date' : 'false'}"><span>${'一二三四五六日'[index]}</span><b>${Number(key.slice(-2))}</b><i class="${count ? 'dot' : ''}"></i></button>`
-    }).join('')
-    if (week.innerHTML !== markup) {
-      const focused = document.activeElement.dataset.date
-      week.innerHTML = markup
-      if (focused) week.querySelector(`[data-date="${focused}"]`)?.focus({ preventScroll: true })
-    }
-  }
-  const desktopTitle = byId('settings').querySelector('.group-title')
-  desktopTitle.textContent = '桌面组件'
-  desktopTitle.insertAdjacentHTML('afterend', `
-    <label class="field"><span>显示组件</span><input id="card-visible" type="checkbox" class="switch"></label>
+  byId('card-studio').insertAdjacentHTML('afterend', `
+    <label class="field"><span>显示主组件</span><input id="card-visible" type="checkbox" class="switch"></label>
+    <div class="field"><span>独立组件<span class="hint" id="extra-count"></span></span><div class="segments"><button id="add-card">添加当前款式</button><button id="clear-cards" hidden>移除全部</button></div></div>
     <div id="card-options">
-      <div class="field"><span>尺寸</span><div class="segments"><button data-size="small">小号</button><button data-size="wide">中号</button></div></div>
       <div class="field"><span>层级</span><div class="segments"><button data-layer="desktop">桌面</button><button data-layer="top">置顶</button></div></div>
       <div class="field"><span>快速摆放</span><div class="segments" id="corners"><button data-corner="topLeft">左上</button><button data-corner="topRight">右上</button><button data-corner="bottomLeft">左下</button><button data-corner="bottomRight">右下</button></div></div>
       <label class="field"><span>锁定位置<span class="hint">拖动组件调整位置，按住 ⌥ 松开可跳过吸附</span></span><input id="card-locked" type="checkbox" class="switch"></label>
     </div>`)
   const options = byId('card-options')
+  byId('add-card').onclick = () => call('desktopCard', { add: byId('card-sizes').querySelector('[aria-pressed=true]').dataset.size })
+  byId('clear-cards').onclick = () => {
+    if (window.confirm('移除所有独立组件？主组件和日程不受影响。')) call('desktopCard', { removeExtras: true })
+  }
   byId('card-visible').onchange = event => call('desktopCard', { visible: event.target.checked })
   byId('card-locked').onchange = event => call('desktopCard', { locked: event.target.checked })
   options.onclick = event => {
     const button = event.target.closest('button')
     if (!button) return
-    const { size, layer, corner } = button.dataset
-    call('desktopCard', size ? { size } : layer ? { top: layer === 'top' } : { corner })
+    const { layer, corner } = button.dataset
+    call('desktopCard', layer ? { top: layer === 'top' } : { corner })
   }
   for (const id of ['ongoing-toggle', 'todo-remind', 'overdue-chips', 'event-lead-chips', 'event-after-chips', 'open-log']) {
     byId(id).closest('.field').hidden = true
@@ -177,20 +139,22 @@ window.createMacUI = function (api) {
   let currentState
   window.updateCardControls = function (card) {
     if (currentState) currentState.desktopCard = card
+    api.syncCardPreview(false)
     shortcut.setAttribute('aria-pressed', String(!!card.visible))
     byId('card-visible').checked = !!card.visible
     byId('card-locked').checked = !!card.locked
     options.hidden = !card.visible
+    byId('extra-count').textContent = card.extraCount ? `已添加 ${card.extraCount} 个 · 右键可换色` : '可单独摆放和换色'
+    byId('clear-cards').hidden = !card.extraCount
     for (const button of options.querySelectorAll('button')) {
-      const { size, layer } = button.dataset
-      if (size || layer) button.setAttribute('aria-pressed', String(size ? card.size === size : card.top === (layer === 'top')))
+      const { layer } = button.dataset
+      if (layer) button.setAttribute('aria-pressed', String(card.top === (layer === 'top')))
       else button.disabled = !!card.locked
     }
   }
   function update(state, query) {
     currentState = state
     hasQuery = !!query
-    drawWeek(state)
     window.updateCardControls(state.desktopCard || {})
     const clock = byId('mac-clock')
     clock.defaultValue = state.settings?.dailyAt || '09:00'
@@ -206,13 +170,7 @@ window.createMacUI = function (api) {
     digest.hidden = byId('todo-section').hidden
     digest.textContent = total ? `今天 ${today} 项 · 共 ${total} 项待办` : '今天没有待办'
     if (late) digest.insertAdjacentHTML('beforeend', `　<strong>${late} 项逾期</strong>`)
-    if (selected) {
-      const day = parseDate(selected)
-      digest.textContent = `${day.getMonth() + 1} 月 ${day.getDate()} 日的待办`
-      digest.insertAdjacentHTML('beforeend', '<button class="link">查看全部</button>')
-      digest.querySelector('button').onclick = () => selectDay('')
-    }
-    const empty = { todo: selected ? '当天没有待办' : '暂无待办', birthday: '暂无生日', event: '暂无纪念日' }
+    const empty = { todo: api.selectedDay() ? '当天没有待办' : '暂无待办', birthday: '暂无生日', event: '暂无纪念日' }
     for (const kind of Object.keys(kinds)) {
       const section = byId(kind + '-section')
       const placeholder = section.querySelector('.empty')
@@ -229,8 +187,6 @@ window.createMacUI = function (api) {
   }
   return {
     open, close, update, finish,
-    get selected() { return selected },
-    filter(todos) { return selected ? todos.filter(todo => todo.due?.slice(0, 10) === selected) : todos },
     delayTip(row, show) {
       clearTimeout(tipTimer)
       if (row) tipTimer = setTimeout(() => { if (row.isConnected && row.matches(':hover')) show() }, 550)
@@ -238,7 +194,6 @@ window.createMacUI = function (api) {
     escape() {
       const active = document.activeElement.closest('form') || document.querySelector('form:not([hidden])')
       if (active) close(active.id.split('-')[0])
-      else if (selected) selectDay('')
       else return false
       return true
     }

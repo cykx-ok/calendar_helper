@@ -1,14 +1,15 @@
 import AppKit
 
-/// 桌面卡片尺寸：小（只报日期和一句话）/ 宽（右边多一列待办）。
 enum CardSize: String, CaseIterable {
     case small
     case wide
+    case month
 
     var title: String {
         switch self {
         case .small: return "小卡 172 × 176"
         case .wide: return "宽卡 356 × 176"
+        case .month: return "月历 356 × 356"
         }
     }
 
@@ -16,6 +17,7 @@ enum CardSize: String, CaseIterable {
         switch self {
         case .small: return NSSize(width: 172, height: 176)
         case .wide: return NSSize(width: 356, height: 176)
+        case .month: return NSSize(width: 356, height: 356)
         }
     }
 }
@@ -28,22 +30,31 @@ enum CardSize: String, CaseIterable {
 /// 所以用窗口贴桌面来达到一样的效果：位置自己记住、能拖、能点。
 final class DesktopCard: NSObject {
 
-    static let shared = DesktopCard()
+    static let shared = DesktopCard(id: nil)
+    private let id: String?
+    private var extras: [DesktopCard] = []
+    var extraCount: Int { extras.count }
+    private var cards: [DesktopCard] { [self] + extras }
     var onMenuChange: (() -> Void)?
 
     private var panel: NSPanel?
     private var view: CardView?
     private let defaults = UserDefaults.standard
-    private let originKeyX = "desktopCard.x"
-    private let originKeyY = "desktopCard.y"
-    private let onKey = "desktopCard.on"
-    private let topKey = "desktopCard.top"
-    private let sizeKey = "desktopCard.size"
-    private let lockKey = "desktopCard.locked"
-    private let positionKey = "desktopCard.position"
+    private var prefix: String { id.map { "desktopCard.\($0)." } ?? "desktopCard." }
+    private var originKeyX: String { prefix + "x" }
+    private var originKeyY: String { prefix + "y" }
+    private var onKey: String { prefix + "on" }
+    private var topKey: String { prefix + "top" }
+    private var sizeKey: String { prefix + "size" }
+    private var lockKey: String { prefix + "locked" }
+    private var positionKey: String { prefix + "position" }
+    private var themeKey: String { prefix + "theme" }
+    private var focusKey: String { prefix + "focus" }
+    private let extrasKey = "desktopCard.extras"
     private var timer: Timer?
 
-    private override init() {
+    private init(id: String?) {
+        self.id = id
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(reflow(_:)),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -69,7 +80,7 @@ final class DesktopCard: NSObject {
         set {
             guard newValue != size else { return }
             defaults.set(newValue.rawValue, forKey: sizeKey)
-            view?.wide = newValue == .wide
+            view?.cardSize = newValue
             reflow()
         }
     }
@@ -87,8 +98,50 @@ final class DesktopCard: NSObject {
     }
 
     func syncOnLaunch() {
-        guard isOn else { return }
-        show()
+        extras = (defaults.stringArray(forKey: extrasKey) ?? []).map { DesktopCard(id: $0) }
+        if isOn { show() }
+        for extra in extras { extra.show() }
+    }
+
+    func addCard(_ size: CardSize, from source: DesktopCard? = nil) {
+        let extra = DesktopCard(id: UUID().uuidString)
+        extra.size = size
+        let theme = (source ?? self).view?.content.theme ?? (NSApp.delegate as? AppDelegate)?.cardTheme ?? .ocean
+        defaults.set(theme.rawValue, forKey: extra.themeKey)
+        if let screen = source?.panel?.screen ?? NSScreen.main {
+            let area = extra.limits(on: screen)
+            var frames = cards.compactMap { $0.panel?.frame.insetBy(dx: -5, dy: -5) }
+            if panel == nil, let reserved = restoredFrame() {
+                frames.append(reserved.insetBy(dx: -5, dy: -5))
+            }
+            let step = size.size
+            var origin = NSPoint(x: area.maxX - CGFloat(cards.count * 24), y: area.maxY - CGFloat(cards.count * 24))
+            search: for column in stride(from: area.maxX, through: area.minX, by: -(step.width + 12)) {
+                for row in stride(from: area.maxY, through: area.minY, by: -(step.height + 12)) {
+                    let candidate = NSRect(x: column, y: row, width: step.width, height: step.height)
+                    if !frames.contains(where: { $0.intersects(candidate) }) {
+                        origin = candidate.origin
+                        break search
+                    }
+                }
+            }
+            _ = extra.placement(origin, on: screen, snap: false)
+        }
+        extras.append(extra)
+        defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
+        extra.show()
+    }
+
+    func removeExtras(_ target: DesktopCard? = nil) {
+        extras.removeAll { extra in
+            guard target == nil || target === extra else { return false }
+            extra.hide()
+            for key in [extra.originKeyX, extra.originKeyY, extra.positionKey, extra.themeKey,
+                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey] { defaults.removeObject(forKey: key) }
+            return true
+        }
+        defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
+        refresh()
     }
 
     func toggle() {
@@ -102,11 +155,10 @@ final class DesktopCard: NSObject {
     }
 
     func hide() {
-        timer?.invalidate()
-        timer = nil
         panel?.orderOut(nil)
         panel = nil
         view = nil
+        if id == nil { refresh() }
     }
 
     func show() {
@@ -129,20 +181,32 @@ final class DesktopCard: NSObject {
         panel.isReleasedWhenClosed = false
 
         let view = CardView(frame: NSRect(origin: .zero, size: frame.size))
-        view.wide = size == .wide
+        view.cardSize = size
         view.locked = isLocked
         view.onTap = { [weak self] in self?.openApp() }
         view.onMoveEnd = { [weak self] point, snap in self?.finishDrag(at: point, snap: snap) }
         view.makeMenu = { [weak self] in self?.cardMenu() }
-        panel.contentView = view
+        let backdrop = NSVisualEffectView(frame: view.frame)
+        backdrop.blendingMode = .behindWindow
+        backdrop.material = .hudWindow
+        backdrop.state = .inactive
+        backdrop.wantsLayer = true
+        backdrop.layer?.cornerRadius = 22
+        backdrop.layer?.masksToBounds = true
+        let container = NSView(frame: view.frame)
+        container.wantsLayer = true
+        view.wantsLayer = true
+        for child in [backdrop as NSView, view] {
+            child.autoresizingMask = [.width, .height]
+            container.addSubview(child)
+        }
+        view.backdrop = backdrop
+        panel.contentView = container
 
-        panel.orderFrontRegardless()
         self.panel = panel
         self.view = view
-        refresh()
-
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.refresh() }
+        DesktopCard.shared.refresh()
+        panel.orderFrontRegardless()
     }
 
     private func limits(on screen: NSScreen) -> NSRect {
@@ -225,14 +289,30 @@ final class DesktopCard: NSObject {
     private func cardMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        func add(_ title: String, _ value: String, checked: Bool = false, enabled: Bool = true) {
-            let item = menu.addItem(withTitle: title, action: #selector(selectItem(_:)), keyEquivalent: "")
+        func add(_ title: String, _ value: String, checked: Bool = false, enabled: Bool = true, to parent: NSMenu? = nil) {
+            let item = (parent ?? menu).addItem(withTitle: title, action: #selector(selectItem(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = value
             item.state = checked ? .on : .off
             item.isEnabled = enabled
         }
         for option in CardSize.allCases { add(option.title, option.rawValue, checked: size == option) }
+        let themes = NSMenu()
+        menu.addItem(withTitle: "主题", action: nil, keyEquivalent: "").submenu = themes
+        for theme in CardTheme.allCases {
+            add(theme.title, theme.rawValue, checked: theme == view?.content.theme, to: themes)
+        }
+        if id != nil {
+            let modes = NSMenu()
+            menu.addItem(withTitle: "显示内容", action: nil, keyEquivalent: "").submenu = modes
+            let selected = defaults.string(forKey: focusKey) ?? "all"
+            for (value, name) in [("all", "综合"), ("birthday", "生日倒计时"), ("event", "纪念日倒计时")] {
+                add(name, "focus:" + value, checked: value == selected, to: modes)
+            }
+        }
+        let sizes = NSMenu()
+        menu.addItem(withTitle: "新增组件", action: nil, keyEquivalent: "").submenu = sizes
+        for option in CardSize.allCases { add(option.title, "add:" + option.rawValue, to: sizes) }
         menu.addItem(.separator())
         add("贴在桌面", "desktop", checked: !staysOnTop)
         add("始终置顶", "floating", checked: staysOnTop)
@@ -243,19 +323,38 @@ final class DesktopCard: NSObject {
         add("左下角", "bottomLeft", enabled: !isLocked)
         add("右下角", "bottomRight", enabled: !isLocked)
         menu.addItem(.separator())
-        add("隐藏卡片", "hide")
+        add(id == nil ? "隐藏主卡" : "删除此组件", "hide")
         return menu
     }
 
     @objc private func selectItem(_ item: NSMenuItem) {
         guard let value = item.representedObject as? String else { return }
-        defer { onMenuChange?() }
+        defer { DesktopCard.shared.onMenuChange?() }
+        if value.hasPrefix("focus:") {
+            defaults.set(String(value.dropFirst(6)), forKey: focusKey)
+            DesktopCard.shared.refresh()
+            return
+        }
+        if value.hasPrefix("add:"), let option = CardSize(rawValue: String(value.dropFirst(4))) {
+            DesktopCard.shared.addCard(option, from: self)
+            return
+        }
+        if let theme = CardTheme(rawValue: value) {
+            if id == nil { (NSApp.delegate as? AppDelegate)?.setCardTheme(theme) }
+            else {
+                defaults.set(value, forKey: themeKey)
+                DesktopCard.shared.refresh()
+            }
+            return
+        }
         if let option = CardSize(rawValue: value) { size = option; return }
         switch value {
         case "desktop": staysOnTop = false
         case "floating": staysOnTop = true
         case "lock": isLocked.toggle()
-        case "hide": isOn = false; hide()
+        case "hide":
+            if id == nil { isOn = false; hide() }
+            else { DesktopCard.shared.removeExtras(self) }
         default: place(value)
         }
     }
@@ -265,13 +364,71 @@ final class DesktopCard: NSObject {
     }
 
     func refresh() {
-        guard let view, let snapshot = (NSApp.delegate as? AppDelegate)?.desktopCardSnapshot() else { return }
-        view.content = snapshot
-        view.needsDisplay = true
+        guard cards.contains(where: { $0.view != nil }) else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        if timer == nil {
+            timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.refresh() }
+        }
+        guard let snapshot = (NSApp.delegate as? AppDelegate)?.desktopCardSnapshot() else { return }
+        for card in cards {
+            var content = snapshot
+            if card.id != nil, let theme = defaults.string(forKey: card.themeKey).flatMap(CardTheme.init(rawValue:)) {
+                content.theme = theme
+            }
+            if card.id != nil, let focus = defaults.string(forKey: card.focusKey), focus != "all" {
+                let birthday = focus == "birthday"
+                content.items = []
+                content.canAdd = false
+                content.summary = birthday ? "生日倒计时" : "纪念日倒计时"
+                content.next = content.privateMode ? "隐私模式" : (birthday ? content.birthdayLine : content.eventLine)
+                content.marks = content.marks.mapValues { $0.intersection([birthday ? .birthday : .event]) }
+            }
+            card.view?.content = content
+        }
     }
 }
 
+enum CardTheme: String, CaseIterable {
+    case ocean, day, system, light, dark, sage, dusk
+
+    var title: String {
+        switch self {
+        case .ocean: return "深海"
+        case .day: return "晴海"
+        case .system: return "跟随系统"
+        case .light: return "晴昼"
+        case .dark: return "夜幕"
+        case .sage: return "松绿"
+        case .dusk: return "暮紫"
+        }
+    }
+
+    func palette(darkMode: Bool) -> (paper: NSColor, ink: NSColor, secondary: NSColor, accent: NSColor) {
+        func color(_ rgb: Int) -> NSColor {
+            NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                    blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        }
+        switch self {
+        case .system: return (darkMode ? CardTheme.dark : .light).palette(darkMode: darkMode)
+        case .ocean: return (color(0x182140), color(0xf6f7ff), color(0xc5cbea), color(0x83e8d0))
+        case .day: return (color(0xeef9fc), color(0x183354), color(0x537186), color(0x087e80))
+        case .light: return (color(0xFFFCF7), color(0x252320), color(0x706B65), color(0xC54030))
+        case .dark: return (color(0x242427), color(0xFAF9F6), color(0xBCB8B4), color(0xFF8979))
+        case .sage: return (color(0xE5F0E8), color(0x183C34), color(0x49675D), color(0x217460))
+        case .dusk: return (color(0x27243F), color(0xFBF6FF), color(0xC8BFDF), color(0xFFBE93))
+        }
+    }
+}
+
+enum CardMaterial: String { case solid, glass, frost }
+
+enum CardMark: CaseIterable { case todo, birthday, event }
+
 struct CardItem {
+    var id = ""
     var title = ""
     var label = ""
     var late = false
@@ -279,6 +436,16 @@ struct CardItem {
 }
 
 struct CardContent {
+    var privateMode = false
+    var birthdayLine = "暂无生日"
+    var eventLine = "暂无纪念日"
+    var theme: CardTheme = .ocean
+    var material: CardMaterial = .solid
+    var canAdd = true
+    var year = 0
+    var firstColumn = 0
+    var dayCount = 0
+    var marks: [Int: Set<CardMark>] = [:]
     var weekday = ""
     var day = ""
     var month = ""
@@ -290,8 +457,50 @@ struct CardContent {
 
 final class CardView: NSView {
 
-    var content = CardContent() { didSet { needsDisplay = true } }
-    var wide = false { didSet { needsDisplay = true } }
+    static func preview(_ content: CardContent, size: CardSize, appearance: NSAppearance) -> Data? {
+        let view = CardView(frame: NSRect(origin: .zero, size: size.size))
+        view.appearance = appearance
+        view.content = content
+        view.cardSize = size
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(size.size.width) * 2, height: Int(size.size.height) * 2,
+                bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.translateBy(x: 0, y: size.size.height * 2)
+        context.scaleBy(x: 2, y: -2)
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+        view.draw(view.bounds)
+        guard let image = context.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+    }
+
+    weak var backdrop: NSVisualEffectView?
+    var content = CardContent() {
+        didSet {
+            backdrop?.isHidden = content.material != .frost || reduceTransparency
+            backdrop?.state = .active
+            backdrop?.appearance = NSAppearance(named: darkPaper ? .darkAqua : .aqua)
+            needsDisplay = true
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+    var cardSize: CardSize = .small { didSet { needsDisplay = true } }
+    private var wide: Bool { cardSize == .wide }
+    private var reduceTransparency: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
+    private var darkPaper: Bool {
+        content.theme == .system ? dark : [.ocean, .dark, .dusk].contains(content.theme)
+    }
+    private static let fish = Bundle.main.url(forResource: "Fish", withExtension: "svg").flatMap { NSImage(contentsOf: $0) }
+    private var addRect: NSRect { NSRect(x: bounds.maxX - 40, y: 7, width: 32, height: 32) }
+    private func checkRect(_ index: Int) -> NSRect {
+        NSRect(x: 132, y: 37 + CGFloat(index) * 41, width: 30, height: 30)
+    }
+    private func hitTodo(_ point: NSPoint) -> String? {
+        guard wide else { return nil }
+        return content.items.enumerated().first { checkRect($0.offset).contains(point) }?.element.id
+    }
+    private var pressedTodo: String?
     var onTap: (() -> Void)?
     var onMoveEnd: ((NSPoint, Bool) -> Void)?
     var makeMenu: (() -> NSMenu?)?
@@ -312,12 +521,17 @@ final class CardView: NSView {
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: locked ? .pointingHand : .openHand)
+        if content.canAdd { addCursorRect(addRect, cursor: .pointingHand) }
+        if wide {
+            for index in content.items.indices { addCursorRect(checkRect(index), cursor: .pointingHand) }
+        }
     }
 
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
         dragOrigin = window.convertPoint(toScreen: event.locationInWindow)
         windowOrigin = window.frame.origin
+        pressedTodo = hitTodo(convert(event.locationInWindow, from: nil))
         moved = false
     }
 
@@ -333,7 +547,15 @@ final class CardView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard moved else { onTap?(); return }
+        guard moved else {
+            let point = convert(event.locationInWindow, from: nil)
+            let app = NSApp.delegate as? AppDelegate
+            if content.canAdd && addRect.contains(point) { app?.quickAddFromCard() }
+            else if let id = pressedTodo, hitTodo(point) == id {
+                if event.clickCount == 1 { app?.completeFromCard(id) }
+            } else { onTap?() }
+            return
+        }
         guard !locked else { return }
         NSCursor.openHand.set()
         onMoveEnd?(NSEvent.mouseLocation, !event.modifierFlags.contains(.option))
@@ -355,22 +577,42 @@ final class CardView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let night = dark
-        let paper = night ? NSColor(srgbRed: 0.145, green: 0.14, blue: 0.135, alpha: 1)
-                          : NSColor(srgbRed: 1, green: 0.989, blue: 0.968, alpha: 1)
-        let ink = night ? NSColor(white: 0.97, alpha: 1) : NSColor(white: 0.13, alpha: 1)
-        let secondary = ink.withAlphaComponent(night ? 0.72 : 0.68)
-        let accent = night ? NSColor(srgbRed: 1, green: 0.53, blue: 0.46, alpha: 1)
-                           : NSColor(srgbRed: 206 / 255, green: 73 / 255, blue: 56 / 255, alpha: 1)
-        let hair = ink.withAlphaComponent(night ? 0.16 : 0.11)
-        let pixel = 1 / (window?.backingScaleFactor ?? 1)
+        let (paper, ink, secondary, accent) = content.theme.palette(darkMode: dark)
+        let hair = ink.withAlphaComponent(0.13)
+        let pixel = 1 / (window?.backingScaleFactor ?? 2)
         let rect = bounds.insetBy(dx: pixel / 2, dy: pixel / 2)
         let surface = NSBezierPath(roundedRect: rect, xRadius: 22, yRadius: 22)
-        paper.setFill()
+        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 0.78 : 0.58)
+        paper.withAlphaComponent(opacity).setFill()
         surface.fill()
         hair.setStroke()
         surface.lineWidth = pixel
         surface.stroke()
+
+        if content.canAdd {
+            accent.withAlphaComponent(0.13).setFill()
+            NSBezierPath(ovalIn: addRect.insetBy(dx: 4, dy: 4)).fill()
+            accent.setFill()
+            NSRect(x: addRect.midX - 6, y: addRect.midY - 1, width: 12, height: 2).fill()
+            NSRect(x: addRect.midX - 1, y: addRect.midY - 6, width: 2, height: 12).fill()
+        }
+        if content.theme == .ocean || content.theme == .day {
+            let fishRect: NSRect
+            switch cardSize {
+            case .month: fishRect = NSRect(x: 231, y: 10, width: 70, height: 35)
+            case .wide: fishRect = NSRect(x: 65, y: 5, width: 44, height: 22)
+            case .small: fishRect = NSRect(x: 90, y: 48, width: 62, height: 31)
+            }
+            if let fish = Self.fish {
+                fish.draw(in: fishRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            } else {
+                draw("🐟", font: rounded(18), color: accent, at: fishRect.origin, width: fishRect.width)
+            }
+        }
+        if cardSize == .month {
+            drawMonth(ink: ink, secondary: secondary, accent: accent, paper: paper)
+            return
+        }
 
         let pad: CGFloat = 17
         let divider: CGFloat = 124
@@ -396,7 +638,7 @@ final class CardView: NSView {
         let empty = content.items.isEmpty
         let titleY: CGFloat = wide ? (empty ? 62 : 15) : 120
         draw(content.summary, font: rounded(13, .semibold), color: ink,
-             at: NSPoint(x: left, y: titleY), width: width)
+             at: NSPoint(x: left, y: titleY), width: wide && !empty ? width - 26 : width)
         if !wide || empty {
             draw(content.next, font: rounded(wide ? 13 : 12), color: secondary,
                  at: NSPoint(x: left, y: titleY + 22), width: width)
@@ -405,19 +647,60 @@ final class CardView: NSView {
 
         for (index, item) in content.items.prefix(3).enumerated() {
             let row = 42 + CGFloat(index) * 41 + (item.label.isEmpty ? 8 : 0)
-            let dot = NSBezierPath(ovalIn: NSRect(x: left, y: row + 6, width: 6, height: 6))
-            (item.late ? accent : ink.withAlphaComponent(0.28)).setFill()
-            dot.fill()
+            let circle = NSBezierPath(ovalIn: checkRect(index).insetBy(dx: 7, dy: 7))
+            (item.late ? accent : secondary).setStroke()
+            circle.lineWidth = 1.5
+            circle.stroke()
             draw(item.title, font: rounded(13, .medium), color: ink,
-                 at: NSPoint(x: left + 13, y: row), width: width - 13)
+                 at: NSPoint(x: left + 23, y: row), width: width - 23)
             draw(item.label, font: rounded(11), color: item.late ? accent : secondary,
-                 at: NSPoint(x: left + 13, y: row + 18), width: width - 13)
+                 at: NSPoint(x: left + 23, y: row + 18), width: width - 23)
         }
     }
 
-    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat) {
+    private func drawMonth(ink: NSColor, secondary: NSColor, accent: NSColor, paper: NSColor) {
+        draw("\(content.year) 年 \(content.month)", font: rounded(18, .bold), color: ink,
+             at: NSPoint(x: 19, y: 13), width: 122)
+        draw(content.lunar, font: rounded(12), color: secondary, at: NSPoint(x: 144, y: 18), width: 84)
+        let columnWidth: CGFloat = 46
+        for (index, name) in ["一", "二", "三", "四", "五", "六", "日"].enumerated() {
+            draw(name, font: rounded(12, .medium), color: index > 4 ? accent : secondary,
+                 at: NSPoint(x: 17 + CGFloat(index) * columnWidth, y: 51), width: columnWidth, centered: true)
+        }
+        let rows = max(5, (content.firstColumn + content.dayCount + 6) / 7)
+        let rowHeight = CGFloat(244) / CGFloat(rows)
+        for offset in 0..<content.dayCount {
+            let day = offset + 1
+            let slot = content.firstColumn + offset
+            let left = 17 + CGFloat(slot % 7) * columnWidth
+            let center = 71 + (CGFloat(slot / 7) + 0.5) * rowHeight
+            let today = String(day) == content.day
+            if today {
+                accent.setFill()
+                NSBezierPath(ovalIn: NSRect(x: left + 9, y: center - 17, width: 28, height: 28)).fill()
+            }
+            draw(String(day), font: rounded(15, today ? .bold : .medium), color: today ? paper : ink,
+                 at: NSPoint(x: left, y: center - 12), width: columnWidth, centered: true)
+            guard let marks = content.marks[day] else { continue }
+            var dotX = left + columnWidth / 2 - CGFloat(marks.count - 1) * 3 - 2
+            for kind in CardMark.allCases where marks.contains(kind) {
+                switch kind {
+                case .todo: accent.setFill()
+                case .birthday: NSColor.systemPink.setFill()
+                case .event: NSColor.systemOrange.setFill()
+                }
+                NSBezierPath(ovalIn: NSRect(x: dotX, y: center + 13, width: 4, height: 4)).fill()
+                dotX += 6
+            }
+        }
+        let footer = [content.summary, content.next].filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        draw(footer, font: rounded(12, .medium), color: secondary, at: NSPoint(x: 18, y: 321), width: 320, centered: true)
+    }
+
+    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat, centered: Bool = false) {
         guard !text.isEmpty else { return }
         let paragraph = NSMutableParagraphStyle()
+        if centered { paragraph.alignment = .center }
         paragraph.lineBreakMode = .byTruncatingTail
         let line = text.components(separatedBy: .newlines).joined(separator: " ")
         let attributed = NSAttributedString(string: line, attributes: [

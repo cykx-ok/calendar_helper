@@ -49,6 +49,11 @@ class CardWallpaperService : WallpaperService() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refresh()
+    }
+
     override fun onCreateEngine(): Engine = CardEngine()
 
     inner class CardEngine : Engine() {

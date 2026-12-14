@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 
-cp "$root/macos-src/standalone/ui.html" "$here/app/src/main/assets/ui.html"
+cp "$root/macos-src/standalone/"{ui.html,Fish.svg,ocean.css} "$here/app/src/main/assets/"
 
 export JAVA_HOME="${JAVA_HOME:-$HOME/.workbuddy/jdk/jdk-17.0.21.1+2/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"

@@ -60,6 +60,18 @@ object Actions {
 
     private fun updateSettings(data: JSONObject, payload: JSONObject) {
         val settings = data.optJSONObject("settings") ?: Store.defaultSettings()
+        if (payload.has("cardTheme")) {
+            val theme = payload.optString("cardTheme")
+            settings.put("cardTheme", if (theme in CardTheme.names) theme else "ocean")
+        }
+        if (payload.has("appTheme")) settings.put("appTheme", if (payload.optString("appTheme") == "day") "day" else "ocean")
+        if (payload.has("cardMaterial")) {
+            val material = payload.optString("cardMaterial")
+            settings.put("cardMaterial", if (material == "glass" || material == "frost") material else "solid")
+        }
+        for (key in listOf("cardPrivacy", "cardLunar", "cardTodos", "cardBirthdays", "cardEvents")) {
+            if (payload.has(key)) settings.put(key, payload.optBoolean(key, key != "cardPrivacy"))
+        }
         if (payload.has("widgetBirthdayMode")) {
             val mode = payload.optString("widgetBirthdayMode")
             settings.put("widgetBirthdayMode", if (mode in listOf("countdown", "elapsed", "date", "all")) mode else "countdown")

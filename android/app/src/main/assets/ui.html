@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-appearance="ocean">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>待办与生日</title>
+<title>菜鱼日历小助手</title>
 <style>
 /* Paper & terracotta — the same palette as the app icon. */
 :root {
@@ -219,6 +219,34 @@ body.android #event-date-chip { display:inline-flex; }
 body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .pin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#card-studio { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:6px 0 4px; min-width:0; }
+#card-stage { min-height:202px; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:14px; overflow:hidden;
+  background:radial-gradient(ellipse at 12% 108%,#9cb8ad 0%,transparent 56%),
+    radial-gradient(ellipse at 100% 10%,#f5d7b7,transparent 65%),linear-gradient(140deg,#c7d5dd,#e8e3da);
+  border-radius:17px; box-shadow:inset 0 0 0 1px var(--line); }
+@media(prefers-color-scheme:dark) {
+  #card-stage { background:radial-gradient(ellipse at 5% 100%,#355359,transparent 65%),
+    radial-gradient(ellipse at 100% 0%,#684765,transparent 64%),#253046; }
+}
+#card-stage img { display:block; max-width:100%; height:auto; filter:drop-shadow(0 5px 9px #14223226); }
+#card-stage button { background:var(--card); color:var(--ink); }
+#card-sizes { display:flex; background:var(--wash); padding:3px; border-radius:11px; gap:3px; }
+#card-sizes button { flex:1; height:32px; background:none; color:var(--ink2); padding:0 4px; letter-spacing:0; }
+#card-sizes [aria-pressed=true] { background:var(--card); box-shadow:0 1px 5px #0002; color:var(--ink); font-weight:600; }
+#card-themes { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+#card-themes button { height:auto; display:grid; justify-items:center; gap:7px; padding:6px 0 2px;
+  color:var(--ink2); background:none; font-size:12px; letter-spacing:0; }
+#card-themes button::before { content:''; display:grid; place-items:center; width:34px; height:34px;
+  border-radius:50%; box-shadow:inset 0 0 0 1px #80808040; background:var(--sample); color:var(--mark); font-size:17px; }
+#card-themes button[aria-pressed=true] { color:var(--ink); font-weight:600; }
+#card-themes button[aria-pressed=true]::before { content:'✓'; outline:2px solid var(--terra); outline-offset:2px; }
+#card-themes [data-theme=system] { --sample:linear-gradient(125deg,#fffcf7 49%,#242427 51%); --mark:#ed7660; }
+#card-themes [data-theme=light] { --sample:#fffcf7; --mark:#c54030; }
+#card-themes [data-theme=dark] { --sample:#242427; --mark:#ff8979; }
+#card-themes [data-theme=sage] { --sample:#e5f0e8; --mark:#217460; }
+#card-themes [data-theme=dusk] { --sample:#27243f; --mark:#ffbe93; }
+#widget-row { height:38px; font-size:13px; }
+.android #card-sizes button { height:38px; }
 #log-section .log-body { flex:1; color:var(--ink); line-height:1.5; }
 #log-section .log-body b { font-weight:600; margin-right:6px; color:var(--ink2); }
 #log-section li.fire .log-body b { color:var(--terra); }
@@ -248,21 +276,47 @@ section, li { contain:layout style; }
 }
 ::-webkit-scrollbar { width:0; height:0; }
 </style>
+<link rel="stylesheet" href="ocean.css">
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite"></div>
 <main>
+  <div class="mast">
+    <strong>菜鱼日历小助手<span>.</span></strong>
+    <div class="tools">
+      <button class="icon" id="appearance" type="button" title="切换到日间" aria-label="切换到日间">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+      </button>
+      <button class="icon" id="search-toggle" type="button" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
+      <button class="icon" id="gear" type="button" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
+    </div>
+  </div>
   <header>
+    <svg class="sea" viewBox="0 0 520 134" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <path id="tide" d="M-48 124C96 84 140 176 268 115S427 172 570 61"/>
+        <path id="swell" d="M-48 146C122 105 142 166 306 108S436 114 570 97"/>
+      </defs>
+      <g class="tide" fill="none" stroke="currentColor" opacity=".32"><use href="#tide"/><use href="#tide" y="6" opacity=".75"/><use href="#tide" y="12" opacity=".45"/></g>
+      <g class="swell" fill="none" stroke="currentColor" opacity=".18"><use href="#swell"/><use href="#swell" y="8"/><use href="#swell" y="16"/></g>
+    </svg>
+    <div class="school" aria-hidden="true"><i></i><img src="Fish.svg" alt=""></div>
     <div class="cal"><div class="cal-num" id="day">--</div><div class="cal-rule"></div></div>
     <div class="meta">
       <div class="date-line"><span id="year"></span><span class="sep">·</span><span id="month"></span><span class="sep">·</span><span id="weekday"></span></div>
       <div class="lunar" id="lunar"></div>
     </div>
-    <div class="tools">
-      <button class="icon" id="search-toggle" type="button" title="搜索" aria-label="搜索">搜</button>
-      <button class="icon" id="gear" type="button" title="设置" aria-label="设置">&#9881;</button>
-    </div>
   </header>
+
+  <nav id="calendar" aria-label="日历">
+    <div class="calendar-bar">
+      <button id="month-toggle" aria-expanded="false"><span id="calendar-label"></span><span aria-hidden="true">⌄</span></button>
+      <button id="calendar-today" hidden>今天</button>
+      <button data-step="-1" aria-label="上一页">‹</button><button data-step="1" aria-label="下一页">›</button>
+    </div>
+    <div id="week"></div>
+    <div id="legend" hidden><span>待办</span><span>生日</span><span>纪念日</span></div>
+  </nav>
 
   <div class="digest" id="digest"></div>
 
@@ -273,17 +327,38 @@ section, li { contain:layout style; }
   <section id="settings" hidden>
     <h2>设置</h2>
 
-    <p class="group-title">桌面</p>
-    <div class="field" id="widget-row" hidden>
-      <span>
-        <span class="label">加到桌面</span>
-        <span class="hint">点尺寸先看真实样子，再交给系统放上桌面；系统不认就用下面那张浮窗卡片</span>
-      </span>
-      <span class="pin-chips">
-        <button class="chip" type="button" data-pin="small">2×2 小卡</button>
-        <button class="chip" type="button" data-pin="wide">4×2 横条</button>
-        <button class="chip" type="button" data-pin="large">4×4 大板</button>
-      </span>
+    <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
+
+    <p class="group-title">桌面组件</p>
+    <div id="card-studio">
+      <div id="card-stage">
+        <img id="card-preview" alt="桌面组件预览" hidden>
+        <button type="button" id="preview-retry" hidden>重新加载预览</button>
+      </div>
+      <div id="card-sizes" role="group" aria-label="组件尺寸">
+        <button type="button" data-size="small">小号</button>
+        <button type="button" data-size="wide">中号</button>
+        <button type="button" data-size="large" hidden>大号</button>
+        <button type="button" data-size="month">月历</button>
+      </div>
+      <div id="card-themes" role="group" aria-label="组件主题">
+        <button type="button" data-theme="ocean">深海</button>
+        <button type="button" data-theme="day">晴海</button>
+        <button type="button" data-theme="system" title="跟随系统外观">自动</button>
+        <button type="button" data-theme="light">晴昼</button>
+        <button type="button" data-theme="dark">夜幕</button>
+        <button type="button" data-theme="sage">松绿</button>
+        <button type="button" data-theme="dusk">暮紫</button>
+      </div>
+      <div class="choice" id="card-material" role="group" aria-label="组件材质"><button data-material="solid">纯色</button><button data-material="glass">通透</button><button data-material="frost">磨砂</button></div>
+      <label class="field privacy"><span>隐私模式<span class="hint">隐藏组件上的姓名、标题和日程标记</span></span><input type="checkbox" class="switch" data-option="cardPrivacy"></label>
+      <details id="card-content"><summary>显示内容</summary>
+        <label><input type="checkbox" data-option="cardLunar">农历</label>
+        <label><input type="checkbox" data-option="cardTodos">待办</label>
+        <label><input type="checkbox" data-option="cardBirthdays">生日</label>
+        <label><input type="checkbox" data-option="cardEvents">纪念日</label>
+      </details>
+      <button type="button" id="widget-row" hidden>添加到桌面</button>
     </div>
 
     <label class="field" id="wp-row" hidden>
@@ -615,6 +690,107 @@ section, li { contain:layout style; }
   function notify(action, payload) {
     window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} })
   }
+  var previewSize = 'small'
+  var previewRequest = 0
+  var previewTimer
+  var previewKey = ''
+  var nightMode = window.matchMedia('(prefers-color-scheme: dark)')
+  function applyAppearance() {
+    var value = setting('appTheme', 'ocean') === 'day' ? 'day' : 'ocean'
+    document.documentElement.dataset.appearance = value
+    var button = byId('appearance')
+    button.title = value === 'day' ? '切换到深海夜色' : '切换到晴海日间'
+    button.setAttribute('aria-label', button.title)
+    byId('app-themes').querySelectorAll('button').forEach(function (option) {
+      option.setAttribute('aria-pressed', String(option.dataset.app === value))
+    })
+  }
+  function chooseAppearance(value) {
+    call('updateSettings', { appTheme: value })
+  }
+  byId('appearance').onclick = function () {
+    chooseAppearance(document.documentElement.dataset.appearance === 'day' ? 'ocean' : 'day')
+  }
+  byId('app-themes').onclick = function (event) {
+    if (event.target.dataset.app) chooseAppearance(event.target.dataset.app)
+  }
+  byId('card-material').onclick = function (event) {
+    if (event.target.dataset.material) call('updateSettings', { cardMaterial: event.target.dataset.material })
+  }
+  byId('card-studio').addEventListener('change', function (event) {
+    var key = event.target.dataset.option
+    if (!key) return
+    if (key === 'cardPrivacy' && event.target.checked) {
+      previewRequest += 1
+      byId('card-preview').hidden = true
+    }
+    var payload = {}
+    payload[key] = event.target.checked
+    call('updateSettings', payload)
+  })
+  function syncCardPreview(force) {
+    if (!state || byId('settings').hidden) return
+    var android = !!state.android
+    if (!android) previewSize = (state.desktopCard && state.desktopCard.size) || 'small'
+    var theme = setting('cardTheme', 'ocean')
+    var material = setting('cardMaterial', 'solid')
+    var choices = []
+    byId('card-studio').querySelectorAll('[data-option]').forEach(function (option) {
+      var flag = option.dataset.option
+      option.checked = setting(flag, flag !== 'cardPrivacy') === true
+      choices.push(option.checked)
+    })
+    byId('card-material').querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.material === material))
+    })
+    var themes = byId('card-themes').querySelectorAll('button')
+    if (!Array.from(themes).some(function (button) { return button.dataset.theme === theme })) theme = 'system'
+    themes.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.theme === theme))
+    })
+    var sizes = { small: '小号', wide: '中号', large: '大号', month: '月历' }
+    var grids = { small: '2×2', wide: '4×2', large: '4×4', month: '4×4' }
+    byId('card-sizes').querySelectorAll('button').forEach(function (button) {
+      var size = button.dataset.size
+      button.hidden = !android && size === 'large'
+      button.textContent = sizes[size] + (android ? ' ' + grids[size] : '')
+      button.setAttribute('aria-pressed', String(size === previewSize))
+    })
+    var key = [previewSize, theme, material, choices, theme === 'system' && nightMode.matches, state.today, state.rev, String(state.now).slice(0, 16)].join('|')
+    if (!force && key === previewKey) return
+    previewKey = key
+    var requestId = ++previewRequest
+    if (setting('cardPrivacy', false)) byId('card-preview').hidden = true
+    clearTimeout(previewTimer)
+    byId('preview-retry').hidden = true
+    byId('card-stage').setAttribute('aria-busy', 'true')
+    previewTimer = setTimeout(function () { window.__cardPreview(requestId, '') }, 4000)
+    notify('previewCard', { size: previewSize, requestId: requestId })
+  }
+  window.__cardPreview = function (requestId, image) {
+    if (requestId !== previewRequest) return
+    clearTimeout(previewTimer)
+    var preview = byId('card-preview')
+    preview.hidden = !image
+    byId('preview-retry').hidden = !!image
+    byId('card-stage').setAttribute('aria-busy', 'false')
+    if (!image) return
+    preview.width = state.android ? (previewSize === 'small' ? 168 : 320) : (previewSize === 'small' ? 172 : 356)
+    preview.src = image
+  }
+  byId('card-preview').onerror = function () { window.__cardPreview(previewRequest, '') }
+  byId('preview-retry').onclick = function () { syncCardPreview(true) }
+  nightMode.addListener(function () { syncCardPreview(false) })
+  byId('card-sizes').onclick = function (event) {
+    var size = event.target.dataset.size
+    if (!size || size === previewSize) return
+    if (state.android) { previewSize = size; syncCardPreview(false) }
+    else call('desktopCard', { size: size })
+  }
+  byId('card-themes').onclick = function (event) {
+    var theme = event.target.dataset.theme
+    if (theme && theme !== setting('cardTheme', 'ocean')) call('updateSettings', { cardTheme: theme })
+  }
   var passiveRefresh = false
   window.__bridgeReply = function (data) {
     var resolve = pending; pending = null
@@ -922,12 +1098,114 @@ section, li { contain:layout style; }
     return String(text).toLowerCase().indexOf(query) >= 0
   }
 
+  var selectedDay = ''
+  var calendarPage = null
+  var monthly = false
+  function selectDay(value) {
+    selectedDay = value === selectedDay ? '' : value
+    if (!byId('todo-form').hidden && !byId('todo-title').value && editing.kind !== 'todo') {
+      byId('todo-date').value = selectedDay
+    }
+    render()
+  }
+  byId('calendar').onclick = function (event) {
+    var button = event.target.closest('button')
+    if (!button) return
+    var page = calendarPage || todayDate()
+    if (button.dataset.date) return selectDay(button.dataset.date)
+    if (button.id === 'month-toggle') {
+      monthly = !monthly
+      if (selectedDay) calendarPage = parseDate(selectedDay)
+      render()
+      return
+    }
+    if (button.id === 'calendar-today') calendarPage = null
+    else if (button.dataset.step) {
+      var step = Number(button.dataset.step)
+      calendarPage = monthly ? new Date(page.getFullYear(), page.getMonth() + step, 1)
+        : new Date(page.getFullYear(), page.getMonth(), page.getDate() + step * 7)
+    }
+    selectDay('')
+  }
+  function drawCalendar(today) {
+    var calendar = byId('calendar')
+    calendar.hidden = !byId('searchrow').hidden
+    if (calendar.hidden || state.highlight) { selectedDay = ''; calendarPage = null }
+    if (calendar.hidden) return
+    var page = calendarPage || today
+    var year = page.getFullYear()
+    var month = page.getMonth()
+    var start = monthly ? new Date(year, month, 1) : new Date(year, month, page.getDate() - (page.getDay() + 6) % 7)
+    var length = monthly ? new Date(year, month + 1, 0).getDate() : 7
+    var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + length - 1)
+    var range = start.getFullYear() + ' 年 ' + (start.getMonth() + 1) + ' 月'
+    if (start.getMonth() !== end.getMonth()) range += ' – ' + (end.getMonth() + 1) + ' 月'
+    byId('calendar-label').textContent = range
+    byId('month-toggle').setAttribute('aria-expanded', String(monthly))
+    byId('month-toggle').title = monthly ? '收起月历' : '展开月历'
+    byId('calendar-today').hidden = today >= start && today <= end
+    byId('legend').hidden = !monthly
+    calendar.classList.toggle('monthly', monthly)
+    var marks = Object.create(null)
+    function mark(key, kind) {
+      if (!key) return
+      if (!marks[key]) marks[key] = new Set()
+      marks[key].add(kind)
+    }
+    if (setting('widgetShowTodos', true)) state.todos.forEach(function (todo) {
+      if (!todo.done && todo.due) mark(todo.due.slice(0, 10), 'todo')
+    })
+    state.birthdays.forEach(function (birthday) {
+      mark(birthday.next, 'birthday')
+      mark(birthday.prev, 'birthday')
+      if (birthday.calendar === 'solar' && birthday.month && birthday.day && (!birthday.year || year >= birthday.year)) {
+        var birthdayDate = new Date(year, birthday.month - 1, birthday.day)
+        if (birthdayDate.getMonth() === birthday.month - 1) mark(dateValue(birthdayDate), 'birthday')
+      }
+    })
+    if (setting('widgetShowEvents', true)) state.events.forEach(function (item) {
+      var base = parseDate(item.date)
+      if (!base) return
+      mark(item.date, 'event')
+      if (item.repeat === 'yearly' && year >= base.getFullYear()) {
+        var last = new Date(year, base.getMonth() + 1, 0).getDate()
+        mark(dateValue(new Date(year, base.getMonth(), Math.min(base.getDate(), last))), 'event')
+      }
+      if (Array.isArray(item.milestones)) item.milestones.forEach(function (offset) {
+        mark(dateValue(new Date(base.getFullYear(), base.getMonth(), base.getDate() + Number(offset))), 'event')
+      })
+    })
+    var names = { todo: '待办', birthday: '生日', event: '纪念日' }
+    var weekdays = '一二三四五六日'.split('').map(function (name) { return '<span class="weekday">' + name + '</span>' })
+    var markup = monthly ? weekdays.join('') + '<span></span>'.repeat((start.getDay() + 6) % 7) : ''
+    for (var index = 0; index < length; index++) {
+      var date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index)
+      var key = dateValue(date)
+      var items = Array.from(marks[key] || [])
+      var label = [key].concat(items.map(function (kind) { return names[kind] })).join(' · ')
+      markup += '<button data-date="' + key + '" title="' + label + '" aria-label="' + label + '" aria-pressed="' + (selectedDay === key) + '" aria-current="' + (key === dateValue(today) ? 'date' : 'false') + '">' +
+        (monthly ? '' : weekdays[index]) + '<b>' + date.getDate() + '</b><span class="marks">' +
+        items.map(function (kind) { return '<i class="' + kind + '"></i>' }).join('') + '</span></button>'
+    }
+    var grid = byId('week')
+    if (grid.innerHTML !== markup) {
+      var focused = document.activeElement.dataset.date
+      grid.innerHTML = markup
+      if (focused) {
+        var button = grid.querySelector('[data-date="' + focused + '"]')
+        if (button) button.focus({ preventScroll: true })
+      }
+    }
+  }
+
   function render(skipIfTyping) {
     if (!state) return
     // 30 秒刷新赶上正在打字时别重绘，否则输入框会跳、光标会丢
     var active = document.activeElement
     if (skipIfTyping && active && /^(INPUT|TEXTAREA)$/.test(active.tagName) && active.type !== 'checkbox') { pendingRender = true; return }
     var today = todayDate()
+    applyAppearance()
+    drawCalendar(today)
     if (desktop) desktop.update(state, query)
     byId('day').textContent = today.getDate()
     byId('year').textContent = today.getFullYear() + ' 年'
@@ -957,6 +1235,7 @@ section, li { contain:layout style; }
       ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
       : '数据存在本机，导出后可以带到别的设备'
     byId('widget-row').hidden = !android
+    syncCardPreview(false)
   byId('wp-row').hidden = !android
   byId('wp-size-row').hidden = !android || !(android && android.wallpaper === true)
   if (android) byId('wp-toggle').checked = android.wallpaper === true
@@ -991,7 +1270,7 @@ section, li { contain:layout style; }
     byId('event-section').hidden = setting('widgetShowEvents', true) === false
     syncLeapRow()
 
-    var filtered = desktop ? desktop.filter(state.todos) : state.todos
+    var filtered = selectedDay ? state.todos.filter(function (todo) { return todo.due && todo.due.slice(0, 10) === selectedDay }) : state.todos
     var open = filtered.filter(function (todo) { return !todo.done && matches(todo.title) })
     var done = filtered.filter(function (todo) { return todo.done && matches(todo.title) })
     byId('todo-count').textContent = open.length === 0 ? '' : open.length + ' 项'
@@ -1051,7 +1330,7 @@ section, li { contain:layout style; }
     }
     byId('todos').innerHTML = html === '' ? '<li class="empty">' + (query ? '没有找到匹配的待办' : '还没有待办，写下一件小事吧') + '</li>' : html
     var doneTotal = state.todos.filter(function (todo) { return todo.done }).length
-    byId('clear-done').hidden = doneTotal === 0 || query !== '' || !!(desktop && desktop.selected)
+    byId('clear-done').hidden = doneTotal === 0 || query !== '' || !!selectedDay
     byId('clear-done').textContent = '清除 ' + doneTotal + ' 项已完成'
 
     var birthdays = state.birthdays.filter(function (b) { return matches(b.name) || matches((b.nextLunar || '')) })
@@ -1087,6 +1366,13 @@ section, li { contain:layout style; }
     var addedThisWeek = state.todos.filter(function (todo) { return todo.auto !== true && todo.createdAt && new Date(todo.createdAt).getTime() >= weekAgo }).length
     byId('weekly-stat').textContent = '近 7 天 · 完成 ' + doneThisWeek + ' · 新增 ' + addedThisWeek + ' · 未完成 ' + openAll.length
     if (desktop) desktop.finish(openAll.length, todayCount, lateCount)
+    if (selectedDay) {
+      var digest = byId('digest')
+      digest.hidden = false
+      digest.textContent = monthDay(selectedDay) + ' · ' + open.length + ' 项待办'
+      digest.insertAdjacentHTML('beforeend', '<button class="link">查看全部</button>')
+      digest.querySelector('button').onclick = function () { selectDay('') }
+    }
 
     if (state.highlight) {
       var rows = document.querySelectorAll('[data-tip]')
@@ -1210,6 +1496,7 @@ section, li { contain:layout style; }
     this.setAttribute('aria-pressed', String(!box.hidden))
     setMode(box.hidden ? '' : 'settings')
     if (!box.hidden) {
+      syncCardPreview(true)
       window.scrollTo(0, 0)
     }
   })
@@ -1219,7 +1506,7 @@ section, li { contain:layout style; }
     if (!byId('settings').hidden) byId('gear').click()
     row.hidden = !row.hidden
     this.setAttribute('aria-pressed', String(!row.hidden))
-    if (!row.hidden) { if (desktop) render(); byId('search').focus() }
+    if (!row.hidden) { render(); byId('search').focus() }
     else { byId('search').value = ''; query = ''; render() }
   })
   byId('search').addEventListener('input', function () { query = this.value.trim().toLowerCase(); render() })
@@ -1277,12 +1564,7 @@ section, li { contain:layout style; }
     })
   })
   byId('todo-remind').addEventListener('change', function () { call('updateSettings', { todoRemind: this.checked }) })
-  Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (chip) {
-    chip.addEventListener('click', function () {
-      // 进引导页：先看真实卡片，再给三步手动添加（真机上系统弹窗经常不出现）
-      call('openWidgetGuide', { size: chip.getAttribute('data-pin') })
-    })
-  })
+  byId('widget-row').onclick = function () { call('openWidgetGuide', { size: previewSize }) }
   byId('open-log').addEventListener('click', function () {
     setMode('log')
     byId('log-section').hidden = false
@@ -1296,6 +1578,7 @@ section, li { contain:layout style; }
     byId('settings').hidden = false
     byId('gear').setAttribute('aria-pressed', 'true')
     byId('open-log').focus()
+    syncCardPreview(true)
   })
   byId('log-clear').addEventListener('click', function () {
     if (!window.confirm('清空提醒记录？')) return
@@ -1412,6 +1695,7 @@ section, li { contain:layout style; }
     else if (!byId('searchrow').hidden) byId('search-toggle').click()
     else if (editing.kind) resetForm(editing.kind)
     else if (desktop && desktop.escape()) return
+    else if (selectedDay) selectDay('')
     else notify('closeWindow', {})
   })
 
@@ -1487,7 +1771,8 @@ section, li { contain:layout style; }
   })
 
   if (window.createMacUI) desktop = window.createMacUI({
-    byId, call, render, resetForm, todayDate, dateValue, parseDate, previewTodo,
+    byId, call, resetForm, previewTodo, syncCardPreview,
+    selectedDay: function () { return selectedDay },
     editing: function () { return editing }
   })
   setInterval(function () {

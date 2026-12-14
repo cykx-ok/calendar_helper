@@ -24,6 +24,7 @@ object Store {
         private set
 
     fun init(context: Context) {
+        if (::ctx.isInitialized) return
         ctx = context.applicationContext
         dir().mkdirs()
         revision = load().length()
@@ -63,6 +64,14 @@ object Store {
         put("widgetShowTodos", true)
         put("widgetShowEvents", true)
         put("widgetTheme", "auto")
+        put("appTheme", "ocean")
+        put("cardTheme", "ocean")
+        put("cardMaterial", "solid")
+        put("cardPrivacy", false)
+        put("cardLunar", true)
+        put("cardTodos", true)
+        put("cardBirthdays", true)
+        put("cardEvents", true)
     }
 
     fun load(): JSONObject = synchronized(lock) { loadLocked() }
