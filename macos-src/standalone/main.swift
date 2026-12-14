@@ -196,19 +196,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = statusCalendarImage()
         statusItem.button?.imagePosition = .imageOnly
-        statusItem.button?.toolTip = "待办与生日"
+        statusItem.button?.toolTip = "日历小帮手"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.checkReminders() }
         checkReminders()
+        DesktopCard.shared.onMenuChange = { [weak self] in self?.syncCardControls() }
         DesktopCard.shared.syncOnLaunch()
         if CommandLine.arguments.contains("--card-on-top") { DesktopCard.shared.staysOnTop = true }
         if CommandLine.arguments.contains("--desktop-card"), !DesktopCard.shared.isVisible {
             DesktopCard.shared.isOn = true
             DesktopCard.shared.toggle()
         }
-        if CommandLine.arguments.contains("--open-window") { openWindow() }
+        if CommandLine.arguments.contains("--open-window") || (!CommandLine.arguments.contains("--background") && !DesktopCard.shared.isVisible && !UserDefaults.standard.bool(forKey: "didPresentCalendar")) {
+            openWindow()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openWindow()
+        return true
     }
 
     // MARK: data
@@ -398,7 +406,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                         tone = "late"
                     } else if diff == 0 {
                         label = "今天\(clock)"
-                        if date < now { tone = "late" }
+                        if timed && date < now { tone = "late" }
                     } else if diff == 1 {
                         label = "明天\(clock)"
                     } else if diff == 2 {
@@ -468,12 +476,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 "todayLunar": lunarLabel(now),
                 "now": ISO8601DateFormatter().string(from: now),
                 "settings": settings,
+                "desktopCard": cardSettings(),
                 "highlight": highlightID,
                 "todos": enrichedTodos,
                 "birthdays": enrichedBirthdays,
                 "events": enrichedEvents,
             ],
         ]
+    }
+
+    private func cardSettings() -> [String: Any] {
+        let card = DesktopCard.shared
+        return ["visible": card.isVisible, "size": card.size.rawValue, "top": card.staysOnTop, "locked": card.isLocked]
+    }
+
+    private func syncCardControls() {
+        guard let webView, let raw = try? JSONSerialization.data(withJSONObject: cardSettings()),
+              let json = String(data: raw, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.updateCardControls?.(\(json))", completionHandler: nil)
     }
 
     private func reply(_ value: [String: Any]) {
@@ -490,6 +510,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         reloadIfChanged()
         switch action {
         case "sync":
+            return nil
+        case "desktopCard":
+            let card = DesktopCard.shared
+            if let visible = payload["visible"] as? Bool, visible != card.isVisible { card.toggle() }
+            if let raw = payload["size"] as? String, let size = CardSize(rawValue: raw) { card.size = size }
+            if let top = payload["top"] as? Bool { card.staysOnTop = top }
+            if let locked = payload["locked"] as? Bool { card.isLocked = locked }
+            if let corner = payload["corner"] as? String { card.place(corner) }
             return nil
         case "updateSettings":
             var next = settings
@@ -679,6 +707,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             return "未知操作"
         }
         save()
+        DesktopCard.shared.refresh()
         return nil
     }
 
@@ -877,7 +906,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             guard !due.isEmpty else { return false }
             let date = due.count > 10 ? minuteFormatter.date(from: due) : dayFormatter.date(from: due)
             guard let date else { return false }
-            return date < now
+            return due.count > 10 ? date < now : date < startOfDay(now)
         }.count
         menu.addItem(disabled("待办 \(open.count) 项" + (overdueCount > 0 ? " · 逾期 \(overdueCount)" : "") + " · 今天 \(dueToday.count) 项"))
         menu.addItem(NSMenuItem.separator())
@@ -934,31 +963,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             }
         }
         menu.addItem(NSMenuItem.separator())
-        let card = actionable("桌面卡片", #selector(toggleDesktopCard))
+        menu.addItem(actionable("打开日历小帮手", #selector(openWindow)))
+        let card = actionable("显示桌面组件", #selector(toggleDesktopCard))
         card.state = DesktopCard.shared.isVisible ? .on : .off
         card.toolTip = "贴在桌面上的那张日历卡；再点一下收起"
         menu.addItem(card)
-        let front = actionable("卡片总在最前", #selector(pickCardLayer(_:)))
+        let options = NSMenu()
+        let front = actionable("始终置顶", #selector(pickCardLayer(_:)))
         front.representedObject = "front"
         front.state = DesktopCard.shared.staysOnTop ? .on : .off
-        menu.addItem(front)
-        let back = actionable("卡片总在最后", #selector(pickCardLayer(_:)))
+        options.addItem(front)
+        let back = actionable("贴在桌面", #selector(pickCardLayer(_:)))
         back.representedObject = "back"
         back.toolTip = "贴着桌面、被所有窗口盖住；按 F11 或「显示桌面」才看得到"
         back.state = DesktopCard.shared.staysOnTop ? .off : .on
-        menu.addItem(back)
-
-        let sizeMenu = NSMenu()
+        options.addItem(back)
+        options.addItem(.separator())
         for option in CardSize.allCases {
             let item = actionable(option.title, #selector(pickCardSize(_:)))
             item.representedObject = option.rawValue
             item.state = DesktopCard.shared.size == option ? .on : .off
-            sizeMenu.addItem(item)
+            options.addItem(item)
         }
-        let sizeItem = NSMenuItem(title: "卡片尺寸", action: nil, keyEquivalent: "")
-        sizeItem.submenu = sizeMenu
+        let sizeItem = NSMenuItem(title: "组件样式", action: nil, keyEquivalent: "")
+        sizeItem.submenu = options
         menu.addItem(sizeItem)
-        menu.addItem(actionable("打开悬浮窗", #selector(openWindow)))
         menu.addItem(actionable("打开数据文件夹", #selector(openDataFolder)))
         menu.addItem(actionable("刷新", #selector(refreshMenu)))
         let login = actionable("登录时启动", #selector(toggleLogin))
@@ -992,17 +1021,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     @objc private func pickCardLayer(_ sender: NSMenuItem) {
         let front = (sender.representedObject as? String) != "back"
         DesktopCard.shared.staysOnTop = front
+        syncCardControls()
         statusItem.menu?.update()
     }
 
     @objc private func toggleDesktopCard() {
         DesktopCard.shared.toggle()
+        syncCardControls()
         statusItem.menu?.update()
     }
 
     @objc private func pickCardSize(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let picked = CardSize(rawValue: raw) else { return }
         DesktopCard.shared.size = picked
+        syncCardControls()
         statusItem.menu?.update()
     }
 
@@ -1028,7 +1060,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let open = todos.filter { !($0["done"] as? Bool ?? false) }
         let late = open.filter { ($0["tone"] as? String ?? "") == "late" }
         if open.isEmpty {
-            content.summary = "今天没有要办的事"
+            content.summary = "暂无待办"
         } else if !late.isEmpty {
             content.summary = "\(open.count) 项待办 · \(late.count) 项逾期"
         } else {
@@ -1058,7 +1090,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 next = days == 0 ? "\(title) 就是今天" : "\(title) 还有 \(days) 天"
             }
         }
-        content.next = next.isEmpty ? "点一下，记一件事" : next
+        content.next = next.isEmpty ? "点按添加待办" : next
 
         // 宽卡右边那一列：逾期的排前面，最多三条
         let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
@@ -1088,6 +1120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     // MARK: window
 
     @objc private func openWindow() {
+        UserDefaults.standard.set(true, forKey: "didPresentCalendar")
         if window == nil { makeWindow() }
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -1103,13 +1136,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.uiDelegate = self
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 720), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "待办与生日"
-        window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 700), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = "日历小帮手"
+        window.contentMinSize = NSSize(width: 390, height: 400)
+        window.titlebarSeparatorStyle = .none
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
         window.contentView = web
         window.center()
+        window.setFrameAutosaveName("CalendarHelper.Main")
         self.window = window
         self.webView = web
         if let html = Bundle.main.url(forResource: "ui", withExtension: "html") {
@@ -1127,7 +1162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "待办与生日"
+        alert.messageText = "日历小帮手"
         alert.informativeText = message
         alert.addButton(withTitle: "好")
         alert.runModal()
@@ -1138,7 +1173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "待办与生日"
+        alert.messageText = "日历小帮手"
         alert.informativeText = message
         alert.addButton(withTitle: "确定")
         alert.addButton(withTitle: "取消")
@@ -1170,7 +1205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
             <plist version="1.0"><dict>
             <key>Label</key><string>com.local.todobirthday.app</string>
-            <key>ProgramArguments</key><array><string>\(escaped)</string></array>
+            <key>ProgramArguments</key><array><string>\(escaped)</string><string>--background</string></array>
             <key>RunAtLoad</key><true/>
             </dict></plist>
             """

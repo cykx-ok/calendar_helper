@@ -1,15 +1,20 @@
 # 日历小帮手 · macOS 版
 
 菜单栏小工具：今天的日期与农历、待办、农历/公历生日、纪念日计数，到点发 macOS 通知。
-界面就是 `standalone/ui.html`，和 Android 版共用同一份文件；这里只多了 `standalone/main.swift` 这层 Swift 外壳。
+共用表单和数据逻辑在 `standalone/ui.html`。打包时仅 Mac 会加载 `standalone/desktop.css` 和 `standalone/desktop.js`；窗口、通知和桌面组件由 Swift 实现。
 
 ## 跑起来
 
 ```
-bash standalone/build.sh      # 编译到 ~/Applications/日历小帮手.app 并启动
+bash standalone/build.sh
+open ~/Applications/日历小帮手.app --args --open-window
 ```
 
-菜单栏出现日历图标，点它弹出面板；面板顶部的齿轮进设置。想常驻就看菜单里的「开机启动」。
+菜单栏日历图标 → 打开日历小帮手。点周历筛选当天待办，再点同一天或「查看全部」取消筛选。按 `⌘N` 新建待办，`⌘F` 搜索，`Esc` 逐层返回。
+
+## 桌面组件
+
+点主窗口右上方的组件图标，开启「显示组件」。默认贴在桌面，也可置顶。按住卡片任意位置拖动，靠近屏幕边缘松手自动吸附；按住 `Option` 松开可跳过吸附。单击打开主窗口，右键可切换尺寸、移到四角、锁定位置或隐藏。位置按屏幕可用区域保存。它是 AppKit 面板，不需要从系统组件库添加。
 
 ## 数据
 
@@ -22,11 +27,9 @@ bash standalone/build.sh      # 编译到 ~/Applications/日历小帮手.app 并
 
 ## 和 Android 版的关系
 
-- `standalone/ui.html` 是唯一的 UI 源码。改完执行 `bash ../android/build.sh` 会同步到 `android/app/src/main/assets/ui.html`。
-- 两端差异都在 `ui.html` 里用 `state.android` 判断：Android 用原生日期/时间选择器、系统闹钟通知、桌面小组件；macOS 用轮询 + `osascript` 通知。
+- `bash ../android/build.sh` 会同步共享模板到 `android/app/src/main/assets/ui.html`。不要直接改安卓副本。验证 Mac 界面请打开构建产物，不要直接打开共享模板。
 - 2.0 起不再提供 DSH 插件（`index.js` / `client.js` / `cordis.patch.yml` 已删除），只保留这个独立 app。
 
 ## 提醒逻辑
 
-和 Android 版一致：待办提前量 + 到点 + 逾期后每 N 天一直提醒；生日多档提前 + 当天；纪念日多档提前 + 当天 + 之后第 N 天。
-macOS 这一侧每 30 秒轮询一次，应用没运行时错过的提醒会在重新打开后补发一次。
+Mac 在运行时每 20 秒检查一次，优先使用系统通知。可设置待办提前量、每日逾期汇总、生日与周年提前天数，以及未指定具体时间时的提醒时刻。

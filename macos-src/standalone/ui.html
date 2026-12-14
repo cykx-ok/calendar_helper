@@ -121,6 +121,16 @@ form input[type=text] { flex:1 1 100%; height:32px; }
 #birthday-form select { max-width:74px; }
 #todo-form select { max-width:72px; }
 #todo-form input[type=date] { flex:1 1 auto; }
+#todo-preview { flex:1 1 100%; color:var(--terra); font-size:12px; overflow-wrap:anywhere; }
+#todo-preview.invalid { color:var(--late); }
+#log-close, .android .ghost, .ghost:focus-visible { opacity:1; }
+.android .ghost { min-width:32px; height:36px; padding:0 5px; }
+.android li[data-tip] { gap:5px; }
+.android .icon { width:38px; }
+.android form button, .android form input, .android form select, .android .icon { min-height:38px; }
+.android form input[type=text] { font-size:14px; }
+.android li.snooze { flex-wrap:wrap; }
+.android .chip { min-height:32px; }
 #leap-row[hidden] { display:none; }
 /* 安卓用原生选择器，网页里这两个输入框只负责存值 */
 .android #todo-date, .android #todo-time { display:none; }
@@ -257,7 +267,7 @@ section, li { contain:layout style; }
   <div class="digest" id="digest"></div>
 
   <div id="searchrow" hidden>
-    <input type="text" id="search" placeholder="搜索待办、生日、纪念日">
+    <input type="search" id="search" aria-label="搜索待办、生日、纪念日" placeholder="搜索待办、生日、纪念日">
   </div>
 
   <section id="settings" hidden>
@@ -423,13 +433,14 @@ section, li { contain:layout style; }
   <section id="todo-section">
     <h2><span>待办</span><span class="count" id="todo-count"></span></h2>
     <form id="todo-form">
-      <input type="text" id="todo-title" placeholder="记点什么，例如：明天 9 点 开会" maxlength="200">
+      <input type="text" id="todo-title" aria-label="待办内容" aria-describedby="todo-preview" placeholder="记点什么，例如：明天 9 点 开会" maxlength="200">
+      <div id="todo-preview" role="status" hidden></div>
     <div class="chips" id="todo-when" hidden>
       <button type="button" class="chip" id="pick-date">日期</button>
       <button type="button" class="chip" id="pick-time">时间</button>
     </div>
-      <input type="date" id="todo-date">
-      <input type="time" id="todo-time">
+      <input type="date" id="todo-date" aria-label="待办日期">
+      <input type="time" id="todo-time" aria-label="待办时间">
       <select id="todo-repeat"><option value="none">单次</option><option value="weekly">每周</option><option value="monthly">每月</option></select>
       <button type="submit" id="todo-submit">添加</button>
     </form>
@@ -490,6 +501,7 @@ section, li { contain:layout style; }
   var yearlyDraft = false
   var tip = document.getElementById('tip')
   var pendingRender = false
+  var desktop = null
   document.addEventListener('focusout', function () {
     if (!pendingRender) return
     pendingRender = false
@@ -500,8 +512,10 @@ section, li { contain:layout style; }
   function byId(id) { return document.getElementById(id) }
   function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c] }) }
   function parseDate(text) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || '')); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null }
-  function todayDate() { return parseDate(state && state.today) || new Date() }
-  function nowDate() { return state && state.now ? new Date(state.now) : new Date() }
+  function todayDate() { var today = new Date(); today.setHours(0, 0, 0, 0); return today }
+  function dateValue(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+  }
   /** "2026-12-22T09:00" -> "12 月 22 日 09:00", the date a row is anchored to. */
   function dueAbsolute(text) {
     var date = parseDate(text)
@@ -538,7 +552,7 @@ section, li { contain:layout style; }
   ]
 
   function selectedValues(group) {
-    var raw = setting(group.key, group.multi ? [] : 0)
+    var raw = setting(group.key, group.multi ? [] : desktop && group.key === 'leadMinutes' ? 30 : 0)
     if (group.multi) return Array.isArray(raw) ? raw.map(Number) : []
     return Number(raw)
   }
@@ -618,36 +632,32 @@ section, li { contain:layout style; }
     return null
   }
 
-  function resetForms(clear) {
-    editing = { kind: '', id: '' }
+  function resetForm(kind) {
+    if (editing.kind === kind) editing = { kind: '', id: '' }
     expanded = ''
-    byId('todo-submit').textContent = '添加'
-    byId('birthday-submit').textContent = '添加'
-    byId('event-submit').textContent = '添加'
-    if (clear !== false) {
-      byId('todo-title').value = ''
-      byId('todo-date').value = ''
-      byId('todo-time').value = ''
-      byId('todo-repeat').value = 'none'
-      byId('birthday-name').value = ''
-      byId('birthday-year').value = ''
-      byId('birthday-leap').checked = false
-      byId('event-title').value = ''
-      byId('event-date').value = ''
-      byId('event-repeat').value = 'yearly'
+    byId(kind + '-submit').textContent = '添加'
+    byId(kind + '-form').reset()
+    if (desktop) desktop.close(kind)
+    if (kind === 'event') {
+      byId('event-ms-custom').value = ''
       milestoneDraft = []
-      yearlyDraft = false
+      yearlyDraft = true
+      syncMilestoneChips()
+      syncEventDateChip()
     }
-    syncMilestoneChips()
-    syncEventDateChip()
     if (state) render()
   }
 
   function startEdit(kind, id) {
     var item = findItem(kind, id)
     if (!item) return
-    resetForms(false)
+    var form = byId(kind + '-form')
+    if (editing.kind !== kind && form.querySelector('input[type=text]').value.trim() && !window.confirm('用这条记录替换当前草稿？')) return
+    if (editing.kind && !window.confirm('放弃正在编辑的内容？')) return
+    if (editing.kind) resetForm(editing.kind)
+    expanded = ''
     editing = { kind: kind, id: id }
+    if (desktop) desktop.open(kind, true)
     if (kind === 'todo') {
       byId('todo-title').value = item.title
       var due = item.due || ''
@@ -711,6 +721,7 @@ section, li { contain:layout style; }
     timeChip.textContent = timeValue || '时间'
     dateChip.setAttribute('aria-pressed', String(!!date))
     timeChip.setAttribute('aria-pressed', String(!!timeValue))
+    previewTodo()
   }
 
   function syncEventDateChip() {
@@ -745,46 +756,48 @@ section, li { contain:layout style; }
       var offset = match[1] === '今天' ? 0 : match[1] === '明天' ? 1 : match[1] === '后天' ? 2 : 3
       date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
       rest = rest.replace(match[1], ' ')
-    } else if ((match = /(下下周|下周|这周|本周)?\s*(?:周|星期|礼拜)([一二三四五六日天])/.exec(rest))) {
+    } else if ((match = /(下下|下|这|本)?\s*(?:周|星期|礼拜)\s*([一二三四五六日天])/.exec(rest))) {
       var target = CN_NUM[match[2]]
       var weekday = today.getDay() === 0 ? 7 : today.getDay()
       var delta = target - weekday
-      if (match[1] === '下周') delta += 7
-      else if (match[1] === '下下周') delta += 14
-      else if (delta <= 0) delta += 7
+      if (match[1] === '下') delta += 7
+      else if (match[1] === '下下') delta += 14
+      else if (!match[1] && delta < 0) delta += 7
       date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + delta)
       rest = rest.replace(match[0], ' ')
-    } else if ((match = /(\d{1,2})\s*[月\/]\s*(\d{1,2})\s*[日号]?/.exec(rest))) {
-      date = new Date(today.getFullYear(), Number(match[1]) - 1, Number(match[2]))
-      if (date < new Date(today.getFullYear(), today.getMonth(), today.getDate())) date.setFullYear(today.getFullYear() + 1)
+    } else if ((match = /(?:\b(\d{4})\s*[年\/])?(\d{1,2})\s*[月\/]\s*(\d{1,2})\s*[日号]?/.exec(rest))) {
+      var month = Number(match[2]) - 1
+      var day = Number(match[3])
+      var year = Number(match[1]) || today.getFullYear()
+      if (!match[1] && (month < today.getMonth() || (month === today.getMonth() && day < today.getDate()))) year += 1
+      date = new Date(year, month, day)
+      if (date.getMonth() !== month || date.getDate() !== day) return { error: '日期不存在，请检查月和日' }
       rest = rest.replace(match[0], ' ')
     }
     var meridiem = null
     if ((match = /(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*(\d{1,2})\s*[:：]\s*(\d{1,2})/.exec(rest))) {
       meridiem = match[1]; hour = Number(match[2]); minute = Number(match[3])
       rest = rest.replace(match[0], ' ')
-    } else if ((match = /(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*(\d{1,2})\s*点\s*(半|\d{1,2})?/.exec(rest))) {
+    } else if ((match = /(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*(\d{1,2})\s*点\s*(半|\d{1,2}分?)?/.exec(rest))) {
       meridiem = match[1]; hour = Number(match[2])
-      minute = match[3] === '半' ? 30 : match[3] ? Number(match[3]) : 0
+      minute = match[3] === '半' ? 30 : match[3] ? parseInt(match[3], 10) : 0
       rest = rest.replace(match[0], ' ')
     } else if ((match = /(\d{1,2})\s*[:：]\s*(\d{1,2})/.exec(rest))) {
       hour = Number(match[1]); minute = Number(match[2])
       rest = rest.replace(match[0], ' ')
-    } else if ((match = /(\d{1,2})\s*点\s*(半|\d{1,2})?/.exec(rest))) {
+    } else if ((match = /(\d{1,2})\s*点\s*(半|\d{1,2}分?)?/.exec(rest))) {
       hour = Number(match[1])
-      minute = match[2] === '半' ? 30 : match[2] ? Number(match[2]) : 0
+      minute = match[2] === '半' ? 30 : match[2] ? parseInt(match[2], 10) : 0
       rest = rest.replace(match[0], ' ')
     }
     if (hour !== null) {
       if ((meridiem === '下午' || meridiem === '傍晚' || meridiem === '晚上') && hour < 12) hour += 12
       if (meridiem === '中午' && hour < 11) hour += 12
       if (meridiem === '凌晨' && hour === 12) hour = 0
-      if (hour > 23) hour = 23
-      if (minute > 59) minute = 0
-      if (hour !== null && date === null && meridiem !== null) date = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+      if (hour > 23 || minute > 59) return { error: '时间无效，请输入 00:00 至 23:59' }
     }
     function pad(n) { return String(n).padStart(2, '0') }
-    var dateText = date === null ? '' : date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+    var dateText = date === null ? '' : dateValue(date)
     var timeText = hour === null ? '' : pad(hour) + ':' + pad(minute)
     return {
       title: rest.replace(/\s+/g, ' ').trim(),
@@ -792,6 +805,35 @@ section, li { contain:layout style; }
       time: timeText,
     }
   }
+
+  function todoDraft() {
+    var raw = byId('todo-title').value.trim()
+    var today = todayDate()
+    var original = editing.kind === 'todo' && findItem('todo', editing.id)
+    var parsed = original && original.title === raw ? { title: raw } : parseNatural(raw, today)
+    if (parsed.error) return parsed
+    var date = byId('todo-date').value || parsed.date
+    var time = byId('todo-time').value || parsed.time
+    if (time && !date) {
+      var now = new Date()
+      var clock = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
+      if (time <= clock) today.setDate(today.getDate() + 1)
+      date = dateValue(today)
+    }
+    var repeat = byId('todo-repeat').value
+    if (repeat !== 'none' && !date) return { error: '请为重复待办选择首次日期' }
+    return { title: parsed.title || raw, due: date ? date + (time ? 'T' + time : '') : '', repeat: repeat }
+  }
+
+  function previewTodo() {
+    var draft = todoDraft()
+    var preview = byId('todo-preview')
+    preview.hidden = !draft.error && !draft.due
+    preview.classList.toggle('invalid', !!draft.error)
+    preview.textContent = draft.error || (draft.due ? dueAbsolute(draft.due) + (draft.title ? ' · ' + draft.title : '') : '')
+  }
+  byId('todo-form').addEventListener('input', previewTodo)
+  byId('todo-form').addEventListener('change', previewTodo)
 
   function birthdaySide(b) {
     var mode = setting('widgetBirthdayMode', 'countdown')
@@ -858,7 +900,7 @@ section, li { contain:layout style; }
     if (!dueDate) return 'none'
     if (todo.due.length > 10) {
       var at = new Date(todo.due)
-      if (!isNaN(at.getTime()) && at.getTime() < nowDate().getTime()) return 'overdue'
+      if (!isNaN(at.getTime()) && at.getTime() < Date.now()) return 'overdue'
     }
     var delta = dayDelta(todayDate(), dueDate)
     if (delta < 0) return 'overdue'
@@ -886,6 +928,7 @@ section, li { contain:layout style; }
     var active = document.activeElement
     if (skipIfTyping && active && /^(INPUT|TEXTAREA)$/.test(active.tagName) && active.type !== 'checkbox') { pendingRender = true; return }
     var today = todayDate()
+    if (desktop) desktop.update(state, query)
     byId('day').textContent = today.getDate()
     byId('year').textContent = today.getFullYear() + ' 年'
     byId('month').textContent = (today.getMonth()+1) + ' 月'
@@ -948,8 +991,9 @@ section, li { contain:layout style; }
     byId('event-section').hidden = setting('widgetShowEvents', true) === false
     syncLeapRow()
 
-    var open = state.todos.filter(function (todo) { return !todo.done && matches(todo.title) })
-    var done = state.todos.filter(function (todo) { return todo.done && matches(todo.title) })
+    var filtered = desktop ? desktop.filter(state.todos) : state.todos
+    var open = filtered.filter(function (todo) { return !todo.done && matches(todo.title) })
+    var done = filtered.filter(function (todo) { return todo.done && matches(todo.title) })
     byId('todo-count').textContent = open.length === 0 ? '' : open.length + ' 项'
 
     var order = [['overdue', '已逾期'], ['today', '今天'], ['later', '接下来'], ['none', '无日期']]
@@ -979,7 +1023,7 @@ section, li { contain:layout style; }
         if (todo.repeat === 'weekly') meta.push('↻ 每周')
         if (todo.repeat === 'monthly') meta.push('↻ 每月')
         html += '<li' + (isEditing ? ' class="editing"' : '') + ' data-tip="todo:' + esc(todo.id) + '">'
-          + '<input type="checkbox" data-toggle="' + esc(todo.id) + '">'
+          + '<input type="checkbox" aria-label="完成：' + esc(todo.title) + '" data-toggle="' + esc(todo.id) + '">'
           + '<span class="name">' + esc(todo.title) + (meta.length > 0 ? '<span class="tiny">' + esc(meta.join(' · ')) + '</span>' : '') + '</span>'
           + (side ? '<span class="due ' + tone + '">' + esc(side) + '</span>' : '')
           + rowActions('todo', todo.id)
@@ -999,7 +1043,7 @@ section, li { contain:layout style; }
         if (todo.due) meta.push(todo.dateLabel || dueAbsolute(todo.due))
         if (todo.repeat === 'weekly') meta.push('↻ 每周')
         if (todo.repeat === 'monthly') meta.push('↻ 每月')
-        html += '<li data-tip="todo:' + esc(todo.id) + '"><input type="checkbox" data-toggle="' + esc(todo.id) + '" checked>'
+        html += '<li data-tip="todo:' + esc(todo.id) + '"><input type="checkbox" aria-label="标为未完成：' + esc(todo.title) + '" data-toggle="' + esc(todo.id) + '" checked>'
           + '<span class="name" style="text-decoration:line-through;color:var(--ink3)">' + esc(todo.title)
           + (meta.length > 0 ? '<span class="tiny" style="text-decoration:none">' + esc(meta.join(' · ')) + '</span>' : '') + '</span>'
           + rowActions('todo', todo.id) + '</li>'
@@ -1007,7 +1051,7 @@ section, li { contain:layout style; }
     }
     byId('todos').innerHTML = html === '' ? '<li class="empty">' + (query ? '没有找到匹配的待办' : '还没有待办，写下一件小事吧') + '</li>' : html
     var doneTotal = state.todos.filter(function (todo) { return todo.done }).length
-    byId('clear-done').hidden = doneTotal === 0 || query !== ''
+    byId('clear-done').hidden = doneTotal === 0 || query !== '' || !!(desktop && desktop.selected)
     byId('clear-done').textContent = '清除 ' + doneTotal + ' 项已完成'
 
     var birthdays = state.birthdays.filter(function (b) { return matches(b.name) || matches((b.nextLunar || '')) })
@@ -1038,10 +1082,11 @@ section, li { contain:layout style; }
         + rowActions('event', e.id) + '</li>'
     }).join('')
 
-    var weekAgo = nowDate().getTime() - 7 * 86400000
+    var weekAgo = Date.now() - 7 * 86400000
     var doneThisWeek = state.todos.filter(function (todo) { return todo.doneAt && new Date(todo.doneAt).getTime() >= weekAgo }).length
     var addedThisWeek = state.todos.filter(function (todo) { return todo.auto !== true && todo.createdAt && new Date(todo.createdAt).getTime() >= weekAgo }).length
-    byId('weekly-stat').textContent = '本周 · 完成 ' + doneThisWeek + ' · 新增 ' + addedThisWeek + ' · 未完成 ' + openAll.length
+    byId('weekly-stat').textContent = '近 7 天 · 完成 ' + doneThisWeek + ' · 新增 ' + addedThisWeek + ' · 未完成 ' + openAll.length
+    if (desktop) desktop.finish(openAll.length, todayCount, lateCount)
 
     if (state.highlight) {
       var rows = document.querySelectorAll('[data-tip]')
@@ -1120,12 +1165,14 @@ section, li { contain:layout style; }
   }
 
   document.addEventListener('mouseover', function (event) {
+    if (desktop && event.target.closest('button,input')) return
     var row = event.target.closest ? event.target.closest('[data-tip]') : null
     if (!row) return
     if (setting('widgetTooltip', true) === false) return
     var raw = findTip(row.getAttribute('data-tip'))
     if (raw === '') return
-    showTip(raw, event.clientX, event.clientY)
+    if (desktop) desktop.delayTip(row, function () { showTip(raw, event.clientX, event.clientY) })
+    else showTip(raw, event.clientX, event.clientY)
   })
   document.addEventListener('mousemove', function (event) {
     if (tip.hidden) return
@@ -1133,7 +1180,7 @@ section, li { contain:layout style; }
   })
   document.addEventListener('mouseout', function (event) {
     var row = event.target.closest ? event.target.closest('[data-tip]') : null
-    if (row) tip.hidden = true
+    if (row) { tip.hidden = true; if (desktop) desktop.delayTip(null) }
   })
 
   // 触屏没有 hover：点一下条目就地把详情浮出来，点旁边收起。
@@ -1156,22 +1203,23 @@ section, li { contain:layout style; }
     if (name) document.body.classList.add('mode-' + name)
   }
   byId('gear').addEventListener('click', function () {
+    if (!byId('searchrow').hidden) byId('search-toggle').click()
     var box = byId('settings')
     box.hidden = !box.hidden
     byId('log-section').hidden = true
     this.setAttribute('aria-pressed', String(!box.hidden))
     setMode(box.hidden ? '' : 'settings')
     if (!box.hidden) {
-      byId('searchrow').hidden = true
-      byId('search-toggle').setAttribute('aria-pressed', 'false')
-      box.scrollIntoView({ block: 'start' })
+      window.scrollTo(0, 0)
     }
   })
   byId('search-toggle').addEventListener('click', function () {
     var row = byId('searchrow')
+    if (!byId('log-section').hidden) byId('log-close').click()
+    if (!byId('settings').hidden) byId('gear').click()
     row.hidden = !row.hidden
     this.setAttribute('aria-pressed', String(!row.hidden))
-    if (!row.hidden) byId('search').focus()
+    if (!row.hidden) { if (desktop) render(); byId('search').focus() }
     else { byId('search').value = ''; query = ''; render() }
   })
   byId('search').addEventListener('input', function () { query = this.value.trim().toLowerCase(); render() })
@@ -1236,15 +1284,18 @@ section, li { contain:layout style; }
     })
   })
   byId('open-log').addEventListener('click', function () {
+    setMode('log')
     byId('log-section').hidden = false
     byId('settings').hidden = true
     byId('gear').setAttribute('aria-pressed', 'false')
     byId('log-section').scrollIntoView({ block: 'start', behavior: 'smooth' })
   })
   byId('log-close').addEventListener('click', function () {
+    setMode('settings')
     byId('log-section').hidden = true
     byId('settings').hidden = false
     byId('gear').setAttribute('aria-pressed', 'true')
+    byId('open-log').focus()
   })
   byId('log-clear').addEventListener('click', function () {
     if (!window.confirm('清空提醒记录？')) return
@@ -1258,17 +1309,23 @@ section, li { contain:layout style; }
     for (var i = 0; i < CHIP_GROUPS.length; i += 1) if (CHIP_GROUPS[i].id === id) group = CHIP_GROUPS[i]
     if (group) pickChip(group, Number(chip.getAttribute('data-v')))
   })
-  byId('event-ms-custom').addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter') return
-    event.preventDefault()
-    var value = Number(this.value)
-    if (!(value > 0)) return
+  function addMilestone() {
+    var input = byId('event-ms-custom')
+    if (!input.value.trim()) return true
+    var value = Number(input.value)
+    if (!/^\d+$/.test(input.value.trim()) || value < 1) { toast('请输入 1 至 9999 的整数天数'); input.focus(); return false }
     if (milestoneDraft.indexOf(value) < 0) {
       milestoneDraft.push(value)
       milestoneDraft.sort(function (a, b) { return a - b })
     }
-    this.value = ''
+    input.value = ''
     syncMilestoneChips()
+    return true
+  }
+  byId('event-ms-custom').addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || event.isComposing) return
+    event.preventDefault()
+    addMilestone()
   })
   byId('event-milestones').addEventListener('click', function (event) {
     var yearlyChip = event.target.closest ? event.target.closest('[data-yearly]') : null
@@ -1286,7 +1343,7 @@ section, li { contain:layout style; }
     milestoneDraft.sort(function (a, b) { return a - b })
     syncMilestoneChips()
   })
-  byId('export-data').addEventListener('click', function () { call('exportData', {}) })
+  byId('export-data').addEventListener('click', function () { notify('exportData', {}) })
   byId('android-notify').addEventListener('click', function () { call('requestNotificationPermission', {}) })
   byId('android-exact').addEventListener('click', function () { call('requestExactAlarm', {}) })
   byId('android-test').addEventListener('click', function () { call('testNotification', {}) })
@@ -1294,7 +1351,7 @@ section, li { contain:layout style; }
   byId('pick-time').addEventListener('click', function () { notify('pickTime', { value: byId('todo-time').value }) })
   byId('import-data').addEventListener('click', function () {
     if (!window.confirm('导入会替换当前全部数据（会先自动备份）。继续？')) return
-    call('importData', {})
+    notify('importData', {})
   })
 
   byId('todos').addEventListener('change', function (event) {
@@ -1310,7 +1367,7 @@ section, li { contain:layout style; }
       return
     }
     var cancel = event.target.closest ? event.target.closest('[data-cancel]') : null
-    if (cancel) { resetForms(true); return }
+    if (cancel) { resetForm(editing.kind); return }
     var edit = event.target.closest ? event.target.closest('[data-edit]') : null
     if (edit) {
       var key = edit.getAttribute('data-edit').split(':')
@@ -1341,58 +1398,104 @@ section, li { contain:layout style; }
     call('clearDone', {})
   })
   document.addEventListener('keydown', function (event) {
+    if (event.isComposing || saving) return
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+      event.preventDefault()
+      if (byId('searchrow').hidden) byId('search-toggle').click()
+      byId('search').select()
+      return
+    }
     if (event.key !== 'Escape') return
-    if (editing.kind !== '' || expanded !== '') resetForms(true)
-    else if (!byId('searchrow').hidden) { byId('search-toggle').click() }
-    else call('closeWindow', {})
+    if (!byId('log-section').hidden) byId('log-close').click()
+    else if (!byId('settings').hidden) byId('gear').click()
+    else if (expanded) { expanded = ''; render() }
+    else if (!byId('searchrow').hidden) byId('search-toggle').click()
+    else if (editing.kind) resetForm(editing.kind)
+    else if (desktop && desktop.escape()) return
+    else notify('closeWindow', {})
   })
+
+  var saving = false
+  function saveForm(kind, payload) {
+    var submit = byId(kind + '-submit')
+    if (saving) return
+    if (pending) { toast('正在同步，请稍后再保存'); return }
+    var isEdit = editing.kind === kind
+    if (isEdit) payload.id = editing.id
+    submit.disabled = true
+    var action = (isEdit ? 'update' : 'add') + kind.charAt(0).toUpperCase() + kind.slice(1)
+    saving = true
+    var main = document.querySelector('main')
+    main.inert = true
+    var timeout = setTimeout(function () {
+      var resolve = pending
+      pending = null
+      if (resolve) resolve(null)
+      toast('未收到保存结果，请先检查列表')
+    }, 10000)
+    function finishSave() {
+      clearTimeout(timeout)
+      saving = false
+      main.inert = false
+      submit.disabled = false
+    }
+    call(action, payload).then(function (data) {
+      finishSave()
+      if (!data || !data.ok) return
+      resetForm(kind)
+      toast((isEdit ? '已保存' : '已添加') + ({ todo: '待办', birthday: '生日', event: '纪念日' })[kind])
+    }, function () { finishSave(); toast('未能保存，请重试') })
+  }
 
   byId('todo-form').addEventListener('submit', function (event) {
     event.preventDefault()
-    var raw = byId('todo-title').value.trim()
-    if (!raw) return
-    var parsed = parseNatural(raw, todayDate())
-    var title = parsed.title || raw
-    var date = byId('todo-date').value || parsed.date
-    var time = byId('todo-time').value || parsed.time
-    var due = date ? (time ? date + 'T' + time : date) : ''
-    var isEdit = editing.kind === 'todo'
-    var payload = { title: title, due: due, repeat: byId('todo-repeat').value }
-    if (isEdit) payload.id = editing.id
-    call(isEdit ? 'updateTodo' : 'addTodo', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+    if (!byId('todo-title').value.trim()) { toast('请填写待办内容'); byId('todo-title').focus(); return }
+    var draft = todoDraft()
+    if (draft.error) { previewTodo(); return }
+    saveForm('todo', draft)
   })
   byId('birthday-form').addEventListener('submit', function (event) {
     event.preventDefault()
     var name = byId('birthday-name').value.trim()
-    if (!name) return
-    var isEdit = editing.kind === 'birthday'
+    if (!name) { toast('请填写名字'); byId('birthday-name').focus(); return }
     var payload = {
       name: name,
       calendar: byId('birthday-calendar').value,
       month: Number(byId('birthday-month').value),
       day: Number(byId('birthday-day').value),
       year: Number(byId('birthday-year').value) || 0,
-      leap: byId('birthday-leap').checked,
+      leap: byId('birthday-calendar').value === 'lunar' && byId('birthday-leap').checked,
     }
-    if (isEdit) payload.id = editing.id
-    call(isEdit ? 'updateBirthday' : 'addBirthday', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+    var maxDay = payload.calendar === 'lunar' ? 30 : new Date(payload.year || 2000, payload.month, 0).getDate()
+    if (!payload.month || !payload.day || payload.day > maxDay) {
+      toast('请检查生日的月份和日期')
+      byId(!payload.month ? 'birthday-month' : 'birthday-day').focus()
+      return
+    }
+    saveForm('birthday', payload)
   })
   byId('event-form').addEventListener('submit', function (event) {
     event.preventDefault()
     var title = byId('event-title').value.trim()
     var date = byId('event-date').value
-    if (!title || !date) return
-    var isEdit = editing.kind === 'event'
+    if (!title) { toast('请填写纪念日名称'); byId('event-title').focus(); return }
+    if (!date) { toast('请选择纪念日日期'); byId(state && state.android ? 'event-date-chip' : 'event-date').focus(); return }
+    if (!addMilestone()) return
     var repeat = byId('event-repeat').value === 'yearly' ? 'yearly' : 'none'
     var payload = { title: title, date: date, repeat: repeat, milestones: milestoneDraft.slice() }
-    if (isEdit) payload.id = editing.id
-    call(isEdit ? 'updateEvent' : 'addEvent', payload).then(function (data) { if (data && data.ok) resetForms(true) })
+    saveForm('event', payload)
   })
 
+  if (window.createMacUI) desktop = window.createMacUI({
+    byId, call, render, resetForm, todayDate, dateValue, parseDate, previewTodo,
+    editing: function () { return editing }
+  })
   setInterval(function () {
-    if (!state || document.hidden) return
+    if (!state || document.hidden || pending) return
     passiveRefresh = true
-    call('sync', { rev: state.rev })
+    var sameMinute = Math.floor(Date.parse(state.now) / 60000) === Math.floor(Date.now() / 60000)
+    call('sync', sameMinute ? { rev: state.rev } : {})
+    previewTodo()
   }, 30000)
   call('sync')
   // 首屏兜底：万一这次 sync 在页面加载完成前就被主线程丢掉，稍后再要一次

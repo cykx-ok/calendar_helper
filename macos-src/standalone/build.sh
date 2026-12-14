@@ -15,7 +15,11 @@ mkdir -p "$staging/Contents/MacOS" "$staging/Contents/Resources"
 # --- 主程序 ---------------------------------------------------------------
 /usr/bin/swiftc -O -framework AppKit -framework WebKit "$here/main.swift" "$here/desktopcard.swift" \
   -o "$staging/Contents/MacOS/$name"
-cp "$here/ui.html" "$staging/Contents/Resources/ui.html"
+cp "$here/desktop.css" "$here/desktop.js" "$staging/Contents/Resources/"
+sed -e '/^<\/head>/i\
+<link rel="stylesheet" href="desktop.css">\
+<script src="desktop.js"></script>
+' "$here/ui.html" > "$staging/Contents/Resources/ui.html"
 cp "$here/AppIcon.icns" "$staging/Contents/Resources/AppIcon.icns"
 
 cat > "$staging/Contents/Info.plist" <<PLIST

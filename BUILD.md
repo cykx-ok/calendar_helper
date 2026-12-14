@@ -43,7 +43,7 @@ bash macos-src/standalone/build.sh                 # → ~/Applications/日历�
 bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径
 ```
 
-脚本做的是：`swiftc -O` 编译 `main.swift` + `desktopcard.swift` → 拷 `ui.html` 与 `AppIcon.icns` 进 `Contents/Resources` → 写 `Info.plist`（`LSUIElement = true`，所以只在菜单栏出现）→ `codesign --force --deep -s -`（ad-hoc）→ 启动。
+脚本用 `swiftc -O` 编译 `main.swift` 和 `desktopcard.swift`，将 Mac 专属 `desktop.css`、`desktop.js` 的引用注入打包后的 `ui.html`，组装应用并做 ad-hoc 签名。脚本不会启动应用；用 `open /tmp/out.app --args --open-window` 打开主窗口。
 
 数据固定在 `~/Library/Application Support/日历小帮手/data.json`，构建不碰它。
 
@@ -57,7 +57,7 @@ bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径
 
 1. 改 `macos-src/standalone/ui.html`（唯一源）。
 2. `bash android/build.sh` 会把新版本同步进 assets 并出包。
-3. Mac 侧 `build.sh` 直接拷同一份文件，不用额外操作。
+3. Mac 专属外观和操作放在 `desktop.css`、`desktop.js`，用 `build.sh` 重新打包验证。Android 只加载共享模板。
 
 页面里用 `state.android` 区分平台：Android 用原生日期 / 时间选择器、系统闹钟通知、桌面卡片；macOS 用轮询 + `osascript` 通知。
 

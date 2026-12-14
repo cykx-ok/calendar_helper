@@ -7,8 +7,8 @@ enum CardSize: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .small: return "小卡 176 × 176"
-        case .wide: return "宽卡 360 × 176"
+        case .small: return "小卡 172 × 176"
+        case .wide: return "宽卡 356 × 176"
         }
     }
 
@@ -26,9 +26,10 @@ enum CardSize: String, CaseIterable {
 /// 团队标识的签名；这台机器没有签名证书（`security find-identity` 是空的），ad-hoc
 /// 签名的 appex 会被静默丢掉（`kLSDataErr` / "extension record not found"）。
 /// 所以用窗口贴桌面来达到一样的效果：位置自己记住、能拖、能点。
-final class DesktopCard {
+final class DesktopCard: NSObject {
 
     static let shared = DesktopCard()
+    var onMenuChange: (() -> Void)?
 
     private var panel: NSPanel?
     private var view: CardView?
@@ -38,7 +39,23 @@ final class DesktopCard {
     private let onKey = "desktopCard.on"
     private let topKey = "desktopCard.top"
     private let sizeKey = "desktopCard.size"
+    private let lockKey = "desktopCard.locked"
+    private let positionKey = "desktopCard.position"
     private var timer: Timer?
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(reflow(_:)),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+
+    var isLocked: Bool {
+        get { defaults.bool(forKey: lockKey) }
+        set {
+            defaults.set(newValue, forKey: lockKey)
+            view?.locked = newValue
+        }
+    }
 
     var isOn: Bool {
         get { defaults.object(forKey: onKey) as? Bool ?? false }
@@ -52,22 +69,21 @@ final class DesktopCard {
         set {
             guard newValue != size else { return }
             defaults.set(newValue.rawValue, forKey: sizeKey)
-            // 尺寸变了要重建窗口，老的画面尺寸对不上
-            if isVisible {
-                hide()
-                show()
-            }
+            view?.wide = newValue == .wide
+            reflow()
         }
     }
 
-    /// 卡片是否浮在窗口之上。默认 true：macOS 的「桌面层」会被任何窗口盖住，
-    /// 那样等于看不见，所以默认浮着；菜单里可以关掉，回到老实的桌面层。
     var staysOnTop: Bool {
-        get { defaults.object(forKey: topKey) as? Bool ?? true }
+        get { defaults.bool(forKey: topKey) }
         set {
             defaults.set(newValue, forKey: topKey)
-            if isVisible { hide(); show() }
+            panel?.level = level
         }
+    }
+
+    private var level: NSWindow.Level {
+        staysOnTop ? .floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
     }
 
     func syncOnLaunch() {
@@ -95,20 +111,10 @@ final class DesktopCard {
 
     func show() {
         if panel != nil { refresh(); return }
-        let box = size.size
-        let width = box.width
-        let height = box.height
-        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
-        let savedX = defaults.object(forKey: originKeyX) as? Double
-        let savedY = defaults.object(forKey: originKeyY) as? Double
-        // 记住的坐标未必还放得下（比如从窄卡换成宽卡），先收进屏幕再摆
-        let x = min(max(savedX ?? Double(screen.maxX - width - 28), Double(screen.minX + 8)),
-                    Double(screen.maxX - width - 8))
-        let y = min(max(savedY ?? Double(screen.maxY - height - 24), Double(screen.minY + 8)),
-                    Double(screen.maxY - height - 8))
+        guard let frame = restoredFrame() else { return }
 
         let panel = NSPanel(
-            contentRect: NSRect(x: x, y: y, width: width, height: height),
+            contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -116,19 +122,18 @@ final class DesktopCard {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.level = staysOnTop
-            ? .floating
-            : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        panel.level = level
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
 
-        let view = CardView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        let view = CardView(frame: NSRect(origin: .zero, size: frame.size))
         view.wide = size == .wide
+        view.locked = isLocked
         view.onTap = { [weak self] in self?.openApp() }
-        view.onMove = { [weak self] delta in self?.move(by: delta) }
-        view.onMoveEnd = { [weak self] in self?.rememberOrigin() }
+        view.onMoveEnd = { [weak self] point, snap in self?.finishDrag(at: point, snap: snap) }
+        view.makeMenu = { [weak self] in self?.cardMenu() }
         panel.contentView = view
 
         panel.orderFrontRegardless()
@@ -140,22 +145,119 @@ final class DesktopCard {
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.refresh() }
     }
 
-    private func move(by delta: NSPoint) {
-        guard let panel else { return }
-        var frame = panel.frame
-        frame.origin.x += delta.x
-        frame.origin.y += delta.y
-        let screen = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? frame
-        // 别让卡片拖到屏幕外面
-        frame.origin.x = min(max(frame.origin.x, screen.minX - 8), screen.maxX - frame.width + 8)
-        frame.origin.y = min(max(frame.origin.y, screen.minY - 8), screen.maxY - frame.height + 8)
-        panel.setFrameOrigin(frame.origin)
+    private func limits(on screen: NSScreen) -> NSRect {
+        let visible = screen.visibleFrame
+        let width = max(0, visible.width - size.size.width)
+        let height = max(0, visible.height - size.size.height)
+        let insetX = min(12, width / 2)
+        let insetY = min(12, height / 2)
+        return NSRect(x: visible.minX + insetX, y: visible.minY + insetY,
+                      width: width - 2 * insetX, height: height - 2 * insetY)
     }
 
-    private func rememberOrigin() {
-        guard let panel else { return }
-        defaults.set(Double(panel.frame.origin.x), forKey: originKeyX)
-        defaults.set(Double(panel.frame.origin.y), forKey: originKeyY)
+    private func displayID(_ screen: NSScreen) -> Int {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0
+    }
+
+    private func restoredFrame() -> NSRect? {
+        let saved = defaults.dictionary(forKey: positionKey)
+        let display = saved?["display"] as? Int
+        let legacy = NSPoint(x: defaults.double(forKey: originKeyX), y: defaults.double(forKey: originKeyY))
+        let hasLegacy = defaults.object(forKey: originKeyX) != nil && defaults.object(forKey: originKeyY) != nil
+        let preferred = NSScreen.screens.first { screen in
+            if let display { return displayID(screen) == display }
+            return hasLegacy && screen.frame.contains(legacy)
+        }
+        guard let screen = preferred ?? NSScreen.main ?? NSScreen.screens.first else { return nil }
+        let area = limits(on: screen)
+        if let horizontal = saved?["horizontal"] as? Double, let vertical = saved?["vertical"] as? Double {
+            let origin = NSPoint(x: area.minX + area.width * horizontal, y: area.minY + area.height * vertical)
+            return NSRect(origin: origin, size: size.size)
+        }
+        let origin = hasLegacy ? legacy : NSPoint(x: area.maxX, y: area.maxY)
+        return placement(origin, on: screen, snap: false)
+    }
+
+    @objc private func reflow(_ notification: Notification? = nil) {
+        guard let panel, let frame = restoredFrame() else { return }
+        panel.setFrame(frame, display: true)
+    }
+
+    private func placement(_ origin: NSPoint, on screen: NSScreen, snap: Bool) -> NSRect {
+        let area = limits(on: screen)
+        func coordinate(_ value: CGFloat, _ lower: CGFloat, _ upper: CGFloat) -> CGFloat {
+            let edge = value - lower < upper - value ? lower : upper
+            if snap && abs(edge - value) <= 20 { return edge }
+            return min(upper, max(lower, value))
+        }
+        let point = NSPoint(x: coordinate(origin.x, area.minX, area.maxX),
+                            y: coordinate(origin.y, area.minY, area.maxY))
+        defaults.set(Double(point.x), forKey: originKeyX)
+        defaults.set(Double(point.y), forKey: originKeyY)
+        let position: [String: Any] = ["display": displayID(screen),
+            "horizontal": area.width > 0 ? Double((point.x - area.minX) / area.width) : 1,
+            "vertical": area.height > 0 ? Double((point.y - area.minY) / area.height) : 1]
+        defaults.set(position, forKey: positionKey)
+        return NSRect(origin: point, size: size.size)
+    }
+
+    private func finishDrag(at point: NSPoint, snap: Bool) {
+        guard let panel, let screen = NSScreen.screens.first(where: { $0.frame.contains(point) })
+            ?? panel.screen ?? NSScreen.main else { return }
+        panel.setFrame(placement(panel.frame.origin, on: screen, snap: snap), display: true)
+    }
+
+    func place(_ corner: String) {
+        guard !isLocked, let screen = panel?.screen ?? NSScreen.main else { return }
+        let area = limits(on: screen)
+        let origin: NSPoint
+        switch corner {
+        case "topLeft": origin = NSPoint(x: area.minX, y: area.maxY)
+        case "topRight": origin = NSPoint(x: area.maxX, y: area.maxY)
+        case "bottomLeft": origin = area.origin
+        case "bottomRight": origin = NSPoint(x: area.maxX, y: area.minY)
+        default: return
+        }
+        let frame = placement(origin, on: screen, snap: false)
+        panel?.setFrame(frame, display: true)
+    }
+
+    private func cardMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func add(_ title: String, _ value: String, checked: Bool = false, enabled: Bool = true) {
+            let item = menu.addItem(withTitle: title, action: #selector(selectItem(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = value
+            item.state = checked ? .on : .off
+            item.isEnabled = enabled
+        }
+        for option in CardSize.allCases { add(option.title, option.rawValue, checked: size == option) }
+        menu.addItem(.separator())
+        add("贴在桌面", "desktop", checked: !staysOnTop)
+        add("始终置顶", "floating", checked: staysOnTop)
+        menu.addItem(.separator())
+        add("锁定位置", "lock", checked: isLocked)
+        add("左上角", "topLeft", enabled: !isLocked)
+        add("右上角", "topRight", enabled: !isLocked)
+        add("左下角", "bottomLeft", enabled: !isLocked)
+        add("右下角", "bottomRight", enabled: !isLocked)
+        menu.addItem(.separator())
+        add("隐藏卡片", "hide")
+        return menu
+    }
+
+    @objc private func selectItem(_ item: NSMenuItem) {
+        guard let value = item.representedObject as? String else { return }
+        defer { onMenuChange?() }
+        if let option = CardSize(rawValue: value) { size = option; return }
+        switch value {
+        case "desktop": staysOnTop = false
+        case "floating": staysOnTop = true
+        case "lock": isLocked.toggle()
+        case "hide": isOn = false; hide()
+        default: place(value)
+        }
     }
 
     private func openApp() {
@@ -191,146 +293,136 @@ final class CardView: NSView {
     var content = CardContent() { didSet { needsDisplay = true } }
     var wide = false { didSet { needsDisplay = true } }
     var onTap: (() -> Void)?
-    var onMove: ((NSPoint) -> Void)?
-    var onMoveEnd: (() -> Void)?
+    var onMoveEnd: ((NSPoint, Bool) -> Void)?
+    var makeMenu: (() -> NSMenu?)?
+    var locked = false {
+        didSet {
+            toolTip = locked ? "位置已锁定 · 右键解锁" : "拖动摆放 · 按住 Option 松开可取消吸附"
+            window?.invalidateCursorRects(for: self)
+        }
+    }
 
     private var dragOrigin: NSPoint = .zero
+    private var windowOrigin: NSPoint = .zero
     private var moved = false
 
     override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func menu(for event: NSEvent) -> NSMenu? { makeMenu?() }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: locked ? .pointingHand : .openHand)
+    }
 
     override func mouseDown(with event: NSEvent) {
-        dragOrigin = event.locationInWindow
+        guard let window else { return }
+        dragOrigin = window.convertPoint(toScreen: event.locationInWindow)
+        windowOrigin = window.frame.origin
         moved = false
     }
 
     override func mouseDragged(with event: NSEvent) {
-        let point = event.locationInWindow
+        let point = NSEvent.mouseLocation
         let dx = point.x - dragOrigin.x
         let dy = point.y - dragOrigin.y
-        if abs(dx) > 2 || abs(dy) > 2 { moved = true }
-        if moved {
-            // 窗口坐标是左下原点，视图是翻转坐标，纵向取反
-            onMove?(NSPoint(x: dx, y: dy))
-            dragOrigin = point
-        }
+        guard moved || hypot(dx, dy) >= 3 else { return }
+        moved = true
+        guard !locked else { return }
+        NSCursor.closedHand.set()
+        window?.setFrameOrigin(NSPoint(x: windowOrigin.x + dx, y: windowOrigin.y + dy))
     }
 
     override func mouseUp(with event: NSEvent) {
-        if moved { onMoveEnd?() } else { onTap?() }
+        guard moved else { onTap?(); return }
+        guard !locked else { return }
+        NSCursor.openHand.set()
+        onMoveEnd?(NSEvent.mouseLocation, !event.modifierFlags.contains(.option))
     }
 
     private var dark: Bool {
         effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        let rect = bounds.insetBy(dx: 1, dy: 1)
-        let path = NSBezierPath(roundedRect: rect, xRadius: 18, yRadius: 18)
-
-        let bg = dark
-            ? NSColor(srgbRed: 0.09, green: 0.08, blue: 0.07, alpha: 1.0)
-            : NSColor(srgbRed: 0.97, green: 0.95, blue: 0.91, alpha: 1.0)
-        bg.setFill()
-        path.fill()
-
-        let border = dark ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 0, alpha: 0.08)
-        border.setStroke()
-        path.lineWidth = 1
-        path.stroke()
-
-        let ink = dark ? NSColor(srgbRed: 0.96, green: 0.94, blue: 0.91, alpha: 1)
-                       : NSColor(srgbRed: 0.17, green: 0.13, blue: 0.10, alpha: 1)
-        let ink3 = dark ? NSColor(white: 1, alpha: 0.52) : NSColor(srgbRed: 0.45, green: 0.41, blue: 0.37, alpha: 1)
-        let terra = dark ? NSColor(srgbRed: 0.91, green: 0.66, blue: 0.49, alpha: 1)
-                         : NSColor(srgbRed: 0.71, green: 0.34, blue: 0.20, alpha: 1)
-        let hair = dark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.10)
-
-        let pad: CGFloat = 16
-
-        draw("\(content.month.isEmpty ? "" : content.month + " · ")\(content.weekday)",
-             font: .systemFont(ofSize: 11, weight: .medium), color: ink3,
-             at: NSPoint(x: pad, y: 14))
-
-        let bigFont = NSFont(name: "NewYork-Bold", size: 46) ?? NSFont.systemFont(ofSize: 46, weight: .bold)
-        draw(content.day, font: bigFont, color: ink, at: NSPoint(x: pad, y: 30))
-
-        if !content.lunar.isEmpty {
-            draw("农历 \(content.lunar)", font: .systemFont(ofSize: 10), color: ink3,
-                 at: NSPoint(x: pad, y: 88))
-        }
-
-        if wide {
-            drawWide(pad: pad, ink: ink, ink3: ink3, terra: terra, hair: hair)
-        } else {
-            // 陶土色细线
-            let line = NSBezierPath()
-            line.move(to: NSPoint(x: pad, y: 104))
-            line.line(to: NSPoint(x: bounds.width - pad, y: 104))
-            hair.setStroke()
-            line.lineWidth = 1
-            line.stroke()
-
-            draw(content.summary, font: .systemFont(ofSize: 11.5, weight: .semibold), color: terra,
-                 at: NSPoint(x: pad, y: 112))
-            draw(content.next, font: .systemFont(ofSize: 9.5), color: ink3,
-                 at: NSPoint(x: pad, y: 132), width: bounds.width - pad * 2)
-        }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 
-    /// 右半边：竖分隔线 + 三条待办。
-    private func drawWide(pad: CGFloat, ink: NSColor, ink3: NSColor, terra: NSColor, hair: NSColor) {
-        let columnX = pad + 96
-        let divider = NSBezierPath()
-        divider.move(to: NSPoint(x: columnX, y: 20))
-        divider.line(to: NSPoint(x: columnX, y: bounds.height - 20))
+    private func rounded(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        guard let descriptor = base.fontDescriptor.withDesign(.rounded) else { return base }
+        return NSFont(descriptor: descriptor, size: size) ?? base
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let night = dark
+        let paper = night ? NSColor(srgbRed: 0.145, green: 0.14, blue: 0.135, alpha: 1)
+                          : NSColor(srgbRed: 1, green: 0.989, blue: 0.968, alpha: 1)
+        let ink = night ? NSColor(white: 0.97, alpha: 1) : NSColor(white: 0.13, alpha: 1)
+        let secondary = ink.withAlphaComponent(night ? 0.72 : 0.68)
+        let accent = night ? NSColor(srgbRed: 1, green: 0.53, blue: 0.46, alpha: 1)
+                           : NSColor(srgbRed: 206 / 255, green: 73 / 255, blue: 56 / 255, alpha: 1)
+        let hair = ink.withAlphaComponent(night ? 0.16 : 0.11)
+        let pixel = 1 / (window?.backingScaleFactor ?? 1)
+        let rect = bounds.insetBy(dx: pixel / 2, dy: pixel / 2)
+        let surface = NSBezierPath(roundedRect: rect, xRadius: 22, yRadius: 22)
+        paper.setFill()
+        surface.fill()
         hair.setStroke()
-        divider.lineWidth = 1
-        divider.stroke()
+        surface.lineWidth = pixel
+        surface.stroke()
 
-        let left = columnX + 16
-        let rightWidth = bounds.width - left - pad
+        let pad: CGFloat = 17
+        let divider: CGFloat = 124
+        let dateWidth = (wide ? divider : bounds.width) - 2 * pad
+        let header = [content.month, content.weekday].filter { !$0.isEmpty }.joined(separator: "  ")
+        draw(header, font: rounded(13, .semibold), color: accent,
+             at: NSPoint(x: pad, y: wide ? 27 : 13), width: dateWidth)
+        draw(content.day, font: rounded(wide ? 62 : 51, .bold), color: ink,
+             at: NSPoint(x: pad - 2, y: wide ? 43 : 27), width: dateWidth + 2)
+        if !content.lunar.isEmpty {
+            draw("农历" + content.lunar, font: rounded(11), color: secondary,
+                 at: NSPoint(x: pad, y: wide ? 124 : 89), width: dateWidth)
+        }
 
-        draw(content.summary, font: .systemFont(ofSize: 11, weight: .semibold), color: terra,
-             at: NSPoint(x: left, y: 14), width: rightWidth)
-
-        let slice = Array(content.items.prefix(3))
-        if slice.isEmpty {
-            draw(content.next, font: .systemFont(ofSize: 11), color: ink3,
-                 at: NSPoint(x: left, y: 44), width: rightWidth)
+        hair.setFill()
+        if wide {
+            NSRect(x: divider, y: 20, width: pixel, height: bounds.height - 40).fill()
+        } else {
+            NSRect(x: pad, y: 111, width: dateWidth, height: pixel).fill()
+        }
+        let left = wide ? divider + pad : pad
+        let width = bounds.width - left - pad
+        let empty = content.items.isEmpty
+        let titleY: CGFloat = wide ? (empty ? 62 : 15) : 120
+        draw(content.summary, font: rounded(13, .semibold), color: ink,
+             at: NSPoint(x: left, y: titleY), width: width)
+        if !wide || empty {
+            draw(content.next, font: rounded(wide ? 13 : 12), color: secondary,
+                 at: NSPoint(x: left, y: titleY + 22), width: width)
             return
         }
 
-        var y: CGFloat = 40
-        for item in slice {
-            let dot = NSBezierPath(ovalIn: NSRect(x: left, y: y + 6, width: 5, height: 5))
-            (item.late ? terra : ink3).setFill()
+        for (index, item) in content.items.prefix(3).enumerated() {
+            let row = 42 + CGFloat(index) * 41 + (item.label.isEmpty ? 8 : 0)
+            let dot = NSBezierPath(ovalIn: NSRect(x: left, y: row + 6, width: 6, height: 6))
+            (item.late ? accent : ink.withAlphaComponent(0.28)).setFill()
             dot.fill()
-
-            draw(item.title, font: .systemFont(ofSize: 11.5, weight: .medium), color: ink,
-                 at: NSPoint(x: left + 11, y: y), width: rightWidth - 11)
-
-            if !item.label.isEmpty {
-                draw(item.label, font: .systemFont(ofSize: 9.5), color: item.late ? terra : ink3,
-                     at: NSPoint(x: left + 11, y: y + 15), width: rightWidth - 11)
-            }
-            y += 35
+            draw(item.title, font: rounded(13, .medium), color: ink,
+                 at: NSPoint(x: left + 13, y: row), width: width - 13)
+            draw(item.label, font: rounded(11), color: item.late ? accent : secondary,
+                 at: NSPoint(x: left + 13, y: row + 18), width: width - 13)
         }
     }
 
-    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat? = nil) {
+    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat) {
         guard !text.isEmpty else { return }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .paragraphStyle: paragraph,
-        ]
-        let maxWidth = width ?? bounds.width - point.x - 16
-        let attributed = NSAttributedString(string: text, attributes: attributes)
-        // 高度按字体实际高度给，别抄一个固定值把大字裁掉
-        let height = attributed.size().height
-        attributed.draw(in: NSRect(x: point.x, y: point.y, width: maxWidth, height: height))
+        let line = text.components(separatedBy: .newlines).joined(separator: " ")
+        let attributed = NSAttributedString(string: line, attributes: [
+            .font: font, .foregroundColor: color, .paragraphStyle: paragraph
+        ])
+        attributed.draw(in: NSRect(x: point.x, y: point.y, width: width, height: ceil(attributed.size().height)))
     }
 }
