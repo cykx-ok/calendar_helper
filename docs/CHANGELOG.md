@@ -15,7 +15,7 @@ Version numbers match across the three platforms: Android `versionName` / `versi
 - 版式重排成「一行标签 + 两列行」：顶部小字说明这张卡在讲什么（「待办 · 5 项 · 逾期 1」「生日 · 4 位」「纪念日 · 3 个」「生日 4 · 纪念日 3 · 待办 5」），每行左边标记（生日实心 ●、纪念日空心 ◦、待办 ○）、中间标题、右边右对齐的天数；底部只放一句统计，且没内容时整行隐藏。
 - 四种尺寸重画：小卡 2×2、横条 4×2、概览 4×4、月历 4×4，小卡从「一行挤」改成两行完整显示。
 - 修掉三处细节：逾期天数算成负数（显示「逾期 -2 天」）、纪念日超过三个月只写「N 个月后」、月历卡底部一行被裁。
-- macOS 卡片同步：主卡也能在右键「显示内容」里切「汇总 / 待办 / 生日 / 纪念日」，原先这个菜单只有「新增组件」出来的卡片才有；单内容卡有「还有 N 个」时只排两行，不再和第三行压在一起；玻璃材质的不透明度从 78% 提到 96%，压在窗口上也看得清。
+- macOS 卡片同步：右键「显示内容」改成**逐项勾选**（待办 / 生日 / 纪念日），三项全勾就是一张看全部的汇总卡，只勾一项就是专用卡，另有「只看待办 / 只看生日 / 只看纪念日」直选；「新增组件」直接给待办卡、生日卡、纪念日卡、月历卡，桌面上能摆一排各看各的。版式改成和 Android 一致的一行一件事：左边标记、中间标题、右边天数右对齐，逾期待办标红。修掉四个问题：主卡没有内容菜单、单内容卡「还有 N 个」压住第三行、宽卡只显示 3 条（现在 5 条）、玻璃材质透出背后窗口文字。
 
 **English**
 
@@ -24,7 +24,7 @@ Version numbers match across the three platforms: Android `versionName` / `versi
 - The layout is rebuilt as "one label line + two-column rows": a small label states what the card is about ("待办 · 5 项 · 逾期 1", "生日 · 4 位", "纪念日 · 3 个"), each row has a marker (filled dot for birthdays, hollow ring for anniversaries, open circle for todos), a title and a right-aligned day count. The footer only carries one summary line and disappears when there is nothing to say.
 - All four sizes redrawn — small 2×2, wide 4×2, large 4×4, month 4×4 — and the small card now shows two complete rows instead of one cramped line.
 - Three fixes: overdue days were computed with the wrong sign ("逾期 -2 天"), anniversaries beyond a quarter only said "N 个月后", and the month card lost its last row.
-- macOS gets the same four contents in the right-click "显示内容" menu — previously only cards added through "Add widget" had that menu. Focused cards now show two rows plus the "还有 N 个" line instead of overlapping the third row, and glass material went from 78% to 96% opacity so the card stays readable over other windows.
+- macOS now uses **per-item checkboxes** in the right-click "显示内容" menu (todos / birthdays / anniversaries): tick all three for one overview card, tick one for a focused card, or use the "只看…" shortcuts. "Add widget" drops a todo, birthday, anniversary or month card, so several cards can line up on the desktop. The layout matches Android — one item per row, marker on the left, day count right-aligned, overdue todos in red. Fixed four issues: the main card had no content menu, the "还有 N 个" line overlapped the third row, wide cards only fit three items (now five), and glass material let the window behind show through.
 
 ## 3.1 · 2026-12-14
 

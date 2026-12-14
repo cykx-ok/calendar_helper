@@ -1175,6 +1175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             let kind: String
             let title: String
             let detail: String
+            let trailing: String
             let order: Int
         }
         var specials: [Special] = []
@@ -1185,6 +1186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             specials.append(Special(kind: "birthday",
                                     title: age > 0 ? "\(name) \(age) 岁" : name,
                                     detail: days == 0 ? "今天生日" : "\(days) 天后生日",
+                                    trailing: days == 0 ? "今天" : "\(days) 天后",
                                     order: days))
         }
         for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
@@ -1211,9 +1213,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 }
             }
             if let best {
-                specials.append(Special(kind: "event", title: best.1, detail: best.2, order: best.0))
+                specials.append(Special(kind: "event", title: best.1, detail: best.2,
+                                        trailing: best.0 == 0 ? "今天" : "还有 \(best.0) 天",
+                                        order: best.0))
             } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
-                specials.append(Special(kind: "event", title: title, detail: "已经 \(since) 天", order: 100000))
+                specials.append(Special(kind: "event", title: title, detail: "已经 \(since) 天",
+                                        trailing: "已 \(since) 天", order: 100000))
             }
         }
         specials.sort {
@@ -1238,63 +1243,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         }
         content.next = next.isEmpty ? (showTodos ? "点 + 添加待办" : "愿你今天愉快") : next
 
-        // 宽卡右边那一列：特殊节点按距离今天排序在前，待办补足剩余行。
-        let rawCap = options["cardSpecialCount"] as? Int ?? 2
-        let cap = rawCap <= 0 ? max(specials.count, 1) : min(max(rawCap, 1), 6)
-        var visible = min(min(cap, specials.count), 3)
-        // 放不下就退一格，把第三行让给「还有 N 个」
-        if specials.count > visible, visible == 3 { visible = 2 }
-        var rows: [CardItem] = specials.prefix(visible).map { special in
+        // 三种来源统一成一条时间线：离今天越近越靠上，逾期的待办排最前。
+        // 每张卡自己勾选「显示哪些」，三个都勾就是汇总卡，只勾一个就是单内容卡。
+        let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
+        var all: [CardItem] = []
+        for special in specials {
             var item = CardItem()
             item.kind = special.kind
             item.title = special.title
-            item.label = special.detail
-            return item
+            item.trailing = special.trailing
+            item.order = special.order
+            all.append(item)
         }
-        let rest = specials.count - visible
-        let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
-        if rest == 0 {
-            rows += ordered.prefix(3 - rows.count).map { todo in
-                var item = CardItem()
-                item.id = todo["id"] as? String ?? ""
-                item.title = todo["title"] as? String ?? ""
-                item.label = todo["label"] as? String ?? ""
-                item.late = (todo["tone"] as? String ?? "") == "late"
-                item.done = todo["done"] as? Bool ?? false
-                return item
-            }
-        }
-        // 汇总卡先说清这张卡在讲什么，再列内容（和 Android 的标签行对齐）。
-        let birthdayCount = specials.filter { $0.kind == "birthday" }.count
-        let eventCount = specials.filter { $0.kind == "event" }.count
-        if !specials.isEmpty {
-            content.summary = "生日 \(birthdayCount) · 纪念日 \(eventCount) · 待办 \(open.count)"
-        }
-        content.specialTotal = specials.count
-        content.overflow = rest > 0 ? "共 \(specials.count) 个 · 还有 \(rest) 个" : ""
-        content.items = rows
-
-        // 单内容卡要的整份清单：待办按逾期优先，生日/纪念日按距离今天排。
-        content.todoItems = ordered.map { todo in
+        for todo in ordered {
             var item = CardItem()
             item.id = todo["id"] as? String ?? ""
             item.title = todo["title"] as? String ?? ""
-            item.label = todo["label"] as? String ?? ""
-            item.late = (todo["tone"] as? String ?? "") == "late"
+            item.kind = "todo"
             item.done = todo["done"] as? Bool ?? false
-            return item
+            item.late = (todo["tone"] as? String ?? "") == "late"
+            var trailing = todo["label"] as? String ?? ""
+            if trailing.isEmpty { trailing = "无日期" }
+            item.trailing = trailing
+            item.order = todoDueDate(todo).map { days(now, $0) } ?? 9997
+            if item.late && item.order >= 0 { item.order = -1 }
+            all.append(item)
         }
-        func specialItems(_ kind: String) -> [CardItem] {
-            specials.filter { $0.kind == kind }.map { special in
-                var item = CardItem()
-                item.kind = special.kind
-                item.title = special.title
-                item.label = special.detail
-                return item
-            }
+        all.sort {
+            if $0.order != $1.order { return $0.order < $1.order }
+            if ($0.kind == "todo") != ($1.kind == "todo") { return $0.kind != "todo" }
+            return $0.title < $1.title
         }
-        content.birthdayItems = specialItems("birthday")
-        content.eventItems = specialItems("event")
+
+        // 汇总卡先说清这张卡在讲什么，再列内容（和 Android 的标签行对齐）。
+        let birthdayCount = specials.filter { $0.kind == "birthday" }.count
+        let eventCount = specials.filter { $0.kind == "event" }.count
+        if !specials.isEmpty || !open.isEmpty {
+            content.summary = "生日 \(birthdayCount) · 纪念日 \(eventCount) · 待办 \(open.count)"
+        }
+        content.specialTotal = specials.count
+        content.all = all
+        content.counts = ["birthday": birthdayCount, "event": eventCount, "todo": open.count]
+        content.emptyText = ["todo": "没有待办，点 + 添加",
+                             "birthday": "还没有记生日",
+                             "event": "还没有记纪念日"]
+        content.items = Array(all.prefix(5))
         return content
     }
 

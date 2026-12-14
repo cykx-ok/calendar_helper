@@ -50,8 +50,30 @@ final class DesktopCard: NSObject {
     private var positionKey: String { prefix + "position" }
     private var themeKey: String { prefix + "theme" }
     private var focusKey: String { prefix + "focus" }
+    private var showKey: String { prefix + "show" }
     private let extrasKey = "desktopCard.extras"
     private var timer: Timer?
+
+    /// 这张卡显示哪几类内容；三个都在就是汇总卡，只有一个就是单内容卡。
+    /// 老版本存的是单选 focus，这里做一次迁移。
+    var showKinds: Set<String> {
+        get {
+            if let saved = defaults.stringArray(forKey: showKey), !saved.isEmpty {
+                return Set(saved)
+            }
+            switch defaults.string(forKey: focusKey) ?? "all" {
+            case "todo": return ["todo"]
+            case "birthday": return ["birthday"]
+            case "event": return ["event"]
+            default: return ["todo", "birthday", "event"]
+            }
+        }
+        set {
+            let list = ["todo", "birthday", "event"].filter { newValue.contains($0) }
+            defaults.set(list.isEmpty ? ["todo", "birthday", "event"] : list, forKey: showKey)
+            defaults.removeObject(forKey: focusKey)
+        }
+    }
 
     private init(id: String?) {
         self.id = id
@@ -103,9 +125,10 @@ final class DesktopCard: NSObject {
         for extra in extras { extra.show() }
     }
 
-    func addCard(_ size: CardSize, from source: DesktopCard? = nil) {
+    func addCard(_ size: CardSize, kinds: Set<String>? = nil, from source: DesktopCard? = nil) {
         let extra = DesktopCard(id: UUID().uuidString)
         extra.size = size
+        if let kinds { extra.showKinds = kinds }
         let theme = (source ?? self).view?.content.theme ?? (NSApp.delegate as? AppDelegate)?.cardTheme ?? .ocean
         defaults.set(theme.rawValue, forKey: extra.themeKey)
         if let screen = source?.panel?.screen ?? NSScreen.main {
@@ -137,7 +160,7 @@ final class DesktopCard: NSObject {
             guard target == nil || target === extra else { return false }
             extra.hide()
             for key in [extra.originKeyX, extra.originKeyY, extra.positionKey, extra.themeKey,
-                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey] { defaults.removeObject(forKey: key) }
+                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey] { defaults.removeObject(forKey: key) }
             return true
         }
         defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
@@ -302,16 +325,27 @@ final class DesktopCard: NSObject {
         for theme in CardTheme.allCases {
             add(theme.title, theme.rawValue, checked: theme == view?.content.theme, to: themes)
         }
-        // 主卡和新增卡都能选内容：一张卡只讲一件事，桌面上摆几张各看各的。
+        // 每张卡自己勾「显示哪些」，勾满三个就是一张能看全部的汇总卡。
         let modes = NSMenu()
         menu.addItem(withTitle: "显示内容", action: nil, keyEquivalent: "").submenu = modes
-        let selected = defaults.string(forKey: focusKey) ?? "all"
-        for (value, name) in [("all", "汇总"), ("todo", "待办"), ("birthday", "生日"), ("event", "纪念日")] {
-            add(name, "focus:" + value, checked: value == selected, to: modes)
+        let showing = showKinds
+        for (value, name) in [("todo", "待办"), ("birthday", "生日"), ("event", "纪念日")] {
+            add(name, "show:toggle:" + value, checked: showing.contains(value), to: modes)
         }
+        modes.addItem(.separator())
+        add("全部（汇总）", "show:all", checked: showing.count == 3, to: modes)
+        add("只看待办", "show:only:todo", checked: showing == ["todo"], to: modes)
+        add("只看生日", "show:only:birthday", checked: showing == ["birthday"], to: modes)
+        add("只看纪念日", "show:only:event", checked: showing == ["event"], to: modes)
         let sizes = NSMenu()
         menu.addItem(withTitle: "新增组件", action: nil, keyEquivalent: "").submenu = sizes
-        for option in CardSize.allCases { add(option.title, "add:" + option.rawValue, to: sizes) }
+        add("汇总卡（待办 + 生日 + 纪念日）", "add:all", to: sizes)
+        add("待办卡", "add:todo", to: sizes)
+        add("生日卡", "add:birthday", to: sizes)
+        add("纪念日卡", "add:event", to: sizes)
+        sizes.addItem(.separator())
+        add("月历卡 356 × 356", "add:month", to: sizes)
+        add("小卡 172 × 176", "add:small", to: sizes)
         menu.addItem(.separator())
         add("贴在桌面", "desktop", checked: !staysOnTop)
         add("始终置顶", "floating", checked: staysOnTop)
@@ -329,13 +363,35 @@ final class DesktopCard: NSObject {
     @objc private func selectItem(_ item: NSMenuItem) {
         guard let value = item.representedObject as? String else { return }
         defer { DesktopCard.shared.onMenuChange?() }
-        if value.hasPrefix("focus:") {
-            defaults.set(String(value.dropFirst(6)), forKey: focusKey)
+        if value.hasPrefix("show:toggle:") {
+            var next = showKinds
+            let kind = String(value.dropFirst(12))
+            if next.contains(kind) {
+                // 至少留一项，不然卡上什么都不显示
+                if next.count > 1 { next.remove(kind) }
+            } else {
+                next.insert(kind)
+            }
+            showKinds = next
             DesktopCard.shared.refresh()
             return
         }
-        if value.hasPrefix("add:"), let option = CardSize(rawValue: String(value.dropFirst(4))) {
-            DesktopCard.shared.addCard(option, from: self)
+        if value.hasPrefix("show:only:") {
+            showKinds = [String(value.dropFirst(10))]
+            DesktopCard.shared.refresh()
+            return
+        }
+        if value == "show:all" {
+            showKinds = ["todo", "birthday", "event"]
+            DesktopCard.shared.refresh()
+            return
+        }
+        if value.hasPrefix("add:") {
+            let option = String(value.dropFirst(4))
+            if option == "month" { DesktopCard.shared.addCard(.month, kinds: ["birthday"], from: self) }
+            else if option == "small" { DesktopCard.shared.addCard(.small, from: self) }
+            else if option == "all" { DesktopCard.shared.addCard(.wide, kinds: ["todo", "birthday", "event"], from: self) }
+            else { DesktopCard.shared.addCard(.wide, kinds: [option], from: self) }
             return
         }
         if let theme = CardTheme(rawValue: value) {
@@ -377,44 +433,46 @@ final class DesktopCard: NSObject {
             if card.id != nil, let theme = defaults.string(forKey: card.themeKey).flatMap(CardTheme.init(rawValue:)) {
                 content.theme = theme
             }
-            if let focus = defaults.string(forKey: card.focusKey), focus != "all" {
-                let all: [CardItem]
-                let title: String
-                switch focus {
-                case "todo":
-                    all = content.todoItems
-                    title = all.isEmpty ? "待办 · 空" : "待办 · \(all.count) 项"
-                case "birthday":
-                    all = content.birthdayItems
-                    title = "生日 · \(all.count) 位"
-                default:
-                    all = content.eventItems
-                    title = "纪念日 · \(all.count) 个"
-                }
-                content.canAdd = focus == "todo"
-                content.summary = content.privateMode ? "内容已隐藏" : title
-                let shown = min(all.count, 2)
-                if all.count > shown {
-                    content.overflow = "共 \(all.count) 个 · 还有 \(all.count - shown) 个"
-                } else {
-                    content.overflow = ""
-                }
-                content.items = content.privateMode ? [] : Array(all.prefix(content.overflow.isEmpty ? 3 : 2))
-                if content.privateMode {
-                    content.next = "隐私模式"
-                } else if focus == "todo" {
-                    content.next = all.isEmpty ? "没有待办，点 + 添加" : (all.first.map { $0.label.isEmpty ? $0.title : "\($0.title) · \($0.label)" } ?? "")
-                } else if focus == "birthday" {
-                    content.next = all.isEmpty ? "还没有记生日" : content.birthdayLine
-                } else {
-                    content.next = all.isEmpty ? "还没有记纪念日" : content.eventLine
-                }
-                content.marks = content.marks.mapValues {
-                    $0.intersection(focus == "birthday" ? [.birthday] : focus == "event" ? [.event] : [.todo])
-                }
-            }
+            let kinds = card.showKinds
+            content = card.compose(content, kinds: kinds)
             card.view?.content = content
         }
+    }
+
+    /// 把「全部内容」按这张卡勾选的那几项切成它要的样子。
+    private func compose(_ snapshot: CardContent, kinds: Set<String>) -> CardContent {
+        var content = snapshot
+        guard !content.privateMode else {
+            content.summary = "内容已隐藏"
+            content.items = []
+            content.next = "隐私模式"
+            content.overflow = ""
+            return content
+        }
+        let order = ["birthday", "event", "todo"]
+        let picked = order.filter { kinds.contains($0) }
+        let list = content.all.filter { kinds.contains($0.kind) }
+        content.items = list
+        content.canAdd = kinds.contains("todo")
+        content.overflow = ""
+        content.summary = ""
+        if picked.count == 1 {
+            let kind = picked[0]
+            let count = content.counts[kind] ?? 0
+            let unit = kind == "birthday" ? "位" : (kind == "event" ? "个" : "项")
+            content.summary = "\(kind == "todo" ? "待办" : kind == "birthday" ? "生日" : "纪念日") · \(count) \(unit)"
+            content.next = count == 0 ? (content.emptyText[kind] ?? "暂无内容")
+                : (kind == "todo" ? (list.first.map { $0.title + ($0.trailing.isEmpty ? "" : " · " + $0.trailing) } ?? "")
+                   : (kind == "birthday" ? content.birthdayLine : content.eventLine))
+        } else {
+            var parts: [String] = []
+            if kinds.contains("birthday") { parts.append("生日 \(content.counts["birthday"] ?? 0)") }
+            if kinds.contains("event") { parts.append("纪念日 \(content.counts["event"] ?? 0)") }
+            if kinds.contains("todo") { parts.append("待办 \(content.counts["todo"] ?? 0)") }
+            content.summary = parts.joined(separator: " · ")
+            content.next = snapshot.next
+        }
+        return content
     }
 }
 
@@ -457,9 +515,11 @@ enum CardMark: CaseIterable { case todo, birthday, event }
 struct CardItem {
     var id = ""
     var title = ""
-    var label = ""
+    /// 右侧那一列天数：逾期 2 天 / 今天 / 364 天后。
+    var trailing = ""
     var late = false
     var done = false
+    var order = 0
     /// todo / birthday / event：生日与纪念日没有勾选圈，换成一颗小圆点。
     var kind = "todo"
 }
@@ -482,13 +542,13 @@ struct CardContent {
     var summary = ""
     var next = ""
     var items: [CardItem] = []
-    /// 一共几个生日/纪念日，以及放不下的那句「还有 N 个」。
+    /// 一共几个生日/纪念日。
     var specialTotal = 0
     var overflow = ""
-    /// 单内容卡（待办 / 生日 / 纪念日）用的完整清单，切换显示内容时直接换上去。
-    var todoItems: [CardItem] = []
-    var birthdayItems: [CardItem] = []
-    var eventItems: [CardItem] = []
+    /// 三种来源合成的完整时间线，以及各自的总数（卡片按自己勾选的那几项过滤）。
+    var all: [CardItem] = []
+    var counts: [String: Int] = [:]
+    var emptyText: [String: String] = [:]
 }
 
 final class CardView: NSView {
@@ -529,8 +589,9 @@ final class CardView: NSView {
     }
     private static let fish = Bundle.main.url(forResource: "Fish", withExtension: "svg").flatMap { NSImage(contentsOf: $0) }
     private var addRect: NSRect { NSRect(x: bounds.maxX - 40, y: 7, width: 32, height: 32) }
+    private var rowStart: CGFloat = 35
     private func checkRect(_ index: Int) -> NSRect {
-        NSRect(x: 132, y: 37 + CGFloat(index) * 41, width: 30, height: 30)
+        NSRect(x: 137, y: rowStart - 4 + CGFloat(index) * 23, width: 28, height: 23)
     }
     private func hitTodo(_ point: NSPoint) -> String? {
         guard wide else { return nil }
@@ -618,7 +679,7 @@ final class CardView: NSView {
         let pixel = 1 / (window?.backingScaleFactor ?? 2)
         let rect = bounds.insetBy(dx: pixel / 2, dy: pixel / 2)
         let surface = NSBezierPath(roundedRect: rect, xRadius: 22, yRadius: 22)
-        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 0.96 : 0.92)
+        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 1 : 0.97)
         paper.withAlphaComponent(opacity).setFill()
         surface.fill()
         hair.setStroke()
@@ -672,47 +733,59 @@ final class CardView: NSView {
         let left = wide ? divider + pad : pad
         let width = bounds.width - left - pad
         let empty = content.items.isEmpty
-        let titleY: CGFloat = wide ? (empty ? 62 : 15) : 120
-        draw(content.summary, font: rounded(13, .semibold), color: ink,
-             at: NSPoint(x: left, y: titleY), width: wide && !empty ? width - 26 : width)
-        if !wide || empty {
+        let titleY: CGFloat = wide ? (empty ? 60 : 14) : 118
+        draw(content.summary, font: rounded(wide ? 13 : 12, .semibold), color: ink,
+             at: NSPoint(x: left, y: titleY), width: width)
+        if empty {
             draw(content.next, font: rounded(wide ? 13 : 12), color: secondary,
-                 at: NSPoint(x: left, y: titleY + 22), width: width)
+                 at: NSPoint(x: left, y: titleY + 24), width: width)
             return
         }
 
-        let overflowing = !content.overflow.isEmpty
-        let step: CGFloat = overflowing ? 37 : 41
-        // 有「还有 N 个」这一行时只画两行，第三行留给它，不然会压在一起
-        for (index, item) in content.items.prefix(overflowing ? 2 : 3).enumerated() {
-            let row = 40 + CGFloat(index) * step + (item.label.isEmpty ? 8 : 0)
-            if item.kind == "todo" {
-                let circle = NSBezierPath(ovalIn: checkRect(index).insetBy(dx: 7, dy: 7))
-                (item.late ? accent : secondary).setStroke()
-                circle.lineWidth = 1.5
-                circle.stroke()
-            } else {
-                let dot = NSRect(x: left + 4, y: row + (item.label.isEmpty ? 8 : 9), width: 7, height: 7)
-                if item.kind == "birthday" {
-                    accent.setFill()
-                    NSBezierPath(ovalIn: dot).fill()
-                } else {
-                    secondary.setStroke()
-                    let ring = NSBezierPath(ovalIn: dot.insetBy(dx: 0.75, dy: 0.75))
-                    ring.lineWidth = 1.5
-                    ring.stroke()
-                }
-            }
-            let tint = item.kind == "birthday" ? accent : (item.late ? accent : secondary)
-            draw(item.title, font: rounded(13, .medium), color: ink,
-                 at: NSPoint(x: left + 23, y: row), width: width - 23)
-            draw(item.label, font: rounded(11), color: tint,
-                 at: NSPoint(x: left + 23, y: row + 18), width: width - 23)
+        // 一行一件事：左边标记 + 标题，天数右对齐贴边（和 Android 的版式对齐）。
+        let capacity = wide ? 5 : 2
+        let overflow = content.items.count > capacity
+        let shown = min(content.items.count, overflow ? (wide ? capacity : capacity - 1) : capacity)
+        // 条目少的时候把整块往下居中，别让卡片上半截挤满、下半截空着。
+        let step: CGFloat = wide ? 23 : 21
+        var start: CGFloat = wide ? 35 : 138
+        if wide {
+            let body = bounds.height - start - 14
+            let block = CGFloat(shown) * step + (overflow ? 16 : 0)
+            start += max(0, (body - block) / 2)
         }
-        if overflowing {
-            let last = 40 + CGFloat(min(content.items.count, 2)) * step + 2
-            draw(content.overflow, font: rounded(11, .medium), color: accent,
-                 at: NSPoint(x: left, y: last), width: width)
+        rowStart = start
+        for index in 0..<shown {
+            let item = content.items[index]
+            let row = start + CGFloat(index) * step
+            let marker = NSRect(x: left + 1, y: row + (wide ? 6 : 5), width: 8, height: 8)
+            if item.kind == "todo" {
+                let circle = NSBezierPath(ovalIn: marker)
+                (item.late ? NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1) : secondary).setStroke()
+                circle.lineWidth = 1.4
+                circle.stroke()
+            } else if item.kind == "birthday" {
+                accent.setFill()
+                NSBezierPath(ovalIn: marker).fill()
+            } else {
+                secondary.setStroke()
+                let ring = NSBezierPath(ovalIn: marker.insetBy(dx: 0.7, dy: 0.7))
+                ring.lineWidth = 1.4
+                ring.stroke()
+            }
+            let alert = NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1)
+            let tint = item.late ? alert : (item.kind == "birthday" ? accent : secondary)
+            let textWidth = wide ? width - 18 - 66 : width - 15
+            draw(item.title, font: rounded(wide ? 13 : 11.5, .medium), color: ink,
+                 at: NSPoint(x: left + 17, y: row), width: textWidth)
+            if wide {
+                draw(item.trailing, font: rounded(11), color: tint,
+                     at: NSPoint(x: left + width - 62, y: row + 1.5), width: 62, align: .right)
+            }
+        }
+        if overflow {
+            draw("还有 \(content.items.count - shown) 个", font: rounded(10.5, .medium), color: accent,
+                 at: NSPoint(x: left, y: start + CGFloat(shown) * step + 4), width: width)
         }
     }
 
@@ -755,10 +828,11 @@ final class CardView: NSView {
         draw(footer, font: rounded(12, .medium), color: secondary, at: NSPoint(x: 18, y: 321), width: 320, centered: true)
     }
 
-    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat, centered: Bool = false) {
+    private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat,
+                      centered: Bool = false, align: NSTextAlignment = .left) {
         guard !text.isEmpty else { return }
         let paragraph = NSMutableParagraphStyle()
-        if centered { paragraph.alignment = .center }
+        paragraph.alignment = centered ? .center : align
         paragraph.lineBreakMode = .byTruncatingTail
         let line = text.components(separatedBy: .newlines).joined(separator: " ")
         let attributed = NSAttributedString(string: line, attributes: [

@@ -71,7 +71,7 @@
 
 <sub>卡片截图来自真实运行的 Android 端，数据是演示数据；macOS 卡片由 AppKit 原生绘制。</sub>
 
-**macOS**　按住卡片拖动，松手时靠近屏幕边缘会吸附，按住 `Option` 松开可跳过。右键锁定位置或移到四角，也在这里切「显示内容」：汇总、待办、生日、纪念日。用「新增组件」再放一张卡，单独换色或专门显示生日、纪念日。宽卡上点圆圈即可完成待办。卡片由 AppKit 绘制，不在 WidgetKit 组件库中。
+**macOS**　按住卡片拖动，松手时靠近屏幕边缘会吸附，按住 `Option` 松开可跳过。右键 →「显示内容」里**逐项勾选**要显示的东西：待办、生日、纪念日都勾上就是一张看全部的汇总卡，只勾一项就是只讲一件事的专用卡；勾选随时改，同一张卡还能直接「只看待办 / 只看生日 / 只看纪念日」。「新增组件」可以再放一张待办卡、生日卡、纪念日卡或月历卡，各自挑内容和配色。宽卡一行一件事，右边是天数，逾期的待办标红，点左边圆圈即可完成。卡片由 AppKit 绘制，不在 WidgetKit 组件库中。
 
 **Android**　可选小卡、宽卡、大卡和月历。轻点组件上的小鱼或 `◐` 单独切换配色，循环后恢复全局设置。部分桌面不支持第三方组件，可改用浮窗或壁纸卡片。浮窗需要悬浮权限，「总在最后」还需要使用情况访问权限。
 
@@ -204,7 +204,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 <sub>Card screenshots come from the real Android build running on a device, with sample data; macOS cards are drawn natively with AppKit.</sub>
 
-**macOS** — drag the card to move it; release near a screen edge to snap, or hold `Option` while releasing to skip the snap. Right-click to lock the position, jump to a corner, or pick what the card shows: overview, todos, birthdays or anniversaries. "Add widget" places a second card that can use another colour or focus on one content type. Tap the circle on a wide card to complete a task. Cards are drawn with AppKit and do not appear in the WidgetKit gallery.
+**macOS** — drag the card to move it; release near a screen edge to snap, or hold `Option` while releasing to skip the snap. Right-click → "显示内容" and tick what the card should show: tick todos, birthdays and anniversaries for one overview card, or just one of them for a focused card. You can switch at any time, or jump straight to "只看待办 / 只看生日 / 只看纪念日". "Add widget" drops an extra todo, birthday, anniversary or month card, each with its own content and colour. A wide card shows one item per row with the day count on the right, overdue tasks in red — tap the circle to complete one. Cards are drawn with AppKit and do not appear in the WidgetKit gallery.
 
 **Android** — small, wide, large and month widgets. Tap the fish or `◐` on a widget to cycle its own colour scheme, then fall back to the global setting. Some launchers refuse third-party widgets; the floating card or the wallpaper card are the fallbacks. The floating card needs the overlay permission, and "always at the back" also needs usage access.
 
