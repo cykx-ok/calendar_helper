@@ -126,8 +126,10 @@ class MainActivity : Activity() {
             }, 60)
         }
         intent?.getStringExtra("openGallery")?.let { mode ->
+            val page = intent.getIntExtra("galleryPage", 0)
             main.postDelayed({
-                startActivity(Intent(this, CardGalleryActivity::class.java).putExtra("openGallery", mode))
+                startActivity(Intent(this, CardGalleryActivity::class.java)
+                    .putExtra("openGallery", mode).putExtra("galleryPage", page))
             }, 60)
         }
         WebView.setWebContentsDebuggingEnabled(true)
@@ -163,8 +165,9 @@ class MainActivity : Activity() {
         intent.getStringExtra("openGuide")?.let { size ->
             startActivity(Intent(this, WidgetGuideActivity::class.java).putExtra("size", size))
         }
-        intent.getStringExtra("openGallery")?.let {
-            startActivity(Intent(this, CardGalleryActivity::class.java))
+        intent.getStringExtra("openGallery")?.let { mode ->
+            startActivity(Intent(this, CardGalleryActivity::class.java)
+                .putExtra("openGallery", mode).putExtra("galleryPage", intent.getIntExtra("galleryPage", 0)))
         }
         if (intent.getBooleanExtra("focusInput", false)) {
             web.evaluateJavascript("window.__focusInput && window.__focusInput()", null)

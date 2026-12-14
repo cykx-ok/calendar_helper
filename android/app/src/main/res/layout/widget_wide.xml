@@ -162,10 +162,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:maxLines="1"
+                        android:gravity="end"
+                        android:lineSpacingExtra="1dp"
+                        android:maxLines="2"
                         android:text="12/22"
                         android:textColor="@color/widget_ink2"
-                        android:textSize="10sp" />
+                        android:textSize="9.5sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -198,10 +200,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:maxLines="1"
+                        android:gravity="end"
+                        android:lineSpacingExtra="1dp"
+                        android:maxLines="2"
                         android:text="12/18"
                         android:textColor="@color/widget_ink2"
-                        android:textSize="10sp" />
+                        android:textSize="9.5sp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -235,10 +239,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:maxLines="1"
+                        android:gravity="end"
+                        android:lineSpacingExtra="1dp"
+                        android:maxLines="2"
                         android:text=""
                         android:textColor="@color/widget_ink2"
-                        android:textSize="10sp" />
+                        android:textSize="9.5sp" />
                 </LinearLayout>
 
                 <TextView

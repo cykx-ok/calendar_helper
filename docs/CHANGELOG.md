@@ -1,8 +1,26 @@
 # 更新记录 · Changelog
 
-版本号三端统一：Android `versionName` / `versionCode`（3.2 / 32）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.2（build 32）。
+版本号三端统一：Android `versionName` / `versionCode`（3.3 / 33）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.3（build 33 / 51）。
 
-Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.2 / 32), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.2 (build 32).
+Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.3 / 33), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.3 (build 33 / 51).
+
+## 3.3 · 2026-12-15
+
+主题：安卓卡片把「日期 + 天数 + 全部内容」补齐，组件从 4 张扩到 8 张。
+
+**中文**
+
+- 安卓卡片每行右侧改成**两行**：上面是具体日期（今年 `12/22`，跨年 `2027/5/5`），下面是「7 天后 / 今天 / 明天 / 逾期 1 天」。日期和天数一起出现，不用再猜。
+- 删掉「还有 N 个」这种把内容藏起来的写法：一页放不下就在底部翻页，`1–3 / 7 · 点这翻下一页`，最后一页写「点这回到第一页」，循环翻，每一条都能看到。
+- 组件列表从 4 张扩到 **8 张**：汇总 / 待办 / 生日 / 纪念日四张整卡可以直接加，不用先选内容；小卡 2×2、横条 4×2、概览 4×4、月历 4×4 四种尺寸仍然可选内容，加完长按还能重新配置。
+- 修掉日期差一天算成负数（「-7 天后」）的问题；小卡两行改用单行 `12/15 · 今天`，标题不再被挤掉；概览卡五行重新排版，行距更紧，第五条不再被裁；卡片预览改成先画位图再缩放，文档截图不会再缺一截。
+
+**English**
+
+- Android rows now carry **two lines on the right**: the actual date on top (`12/22`, or `2027/5/5` outside this year) and "7 天后 / 今天 / 明天 / 逾期 1 天" below, so the date and the countdown appear together.
+- The "还有 N 个" fold is gone. When a page is full the footer becomes a pager — `1–3 / 7 · 点这翻下一页`, and the last page says "点这回到第一页" — so every row is reachable.
+- The picker grew from 4 to **8 widgets**: overview, todos, birthdays and anniversaries as ready-made cards, plus small 2×2, wide 4×2, large 4×4 and month 4×4 with selectable content; the size cards can be reconfigured with a long-press after adding.
+- Fixed the date math that produced "-7 天后"; the small card joins date and countdown into one line (`12/15 · 今天`) so titles survive; the large card got tighter rows so the fifth item is no longer clipped; previews are rendered to a bitmap before scaling so documentation screenshots keep the whole card.
 
 ## 3.2 · 2026-12-15
 

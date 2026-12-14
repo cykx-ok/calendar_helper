@@ -27,7 +27,7 @@
 
 </div>
 
-> v3.0 起（当前 v3.1），三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
+> 当前 v3.3，三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
 
 ## 一眼看清今天
 
@@ -51,13 +51,18 @@
 |:---:|:---:|:---:|:---:|
 | <img src="screenshots/android-cards-all.png" width="176" alt="汇总卡：生日、纪念日、待办混排，今天排最上面"> | <img src="screenshots/android-cards-todo.png" width="176" alt="待办卡：只有清单，逾期那行标红"> | <img src="screenshots/android-cards-birthday.png" width="176" alt="生日卡：姓名、岁数、剩余天数"> | <img src="screenshots/android-cards-event.png" width="176" alt="纪念日卡：已经多少天、还有多少天"> |
 
-- **汇总**　生日、纪念日、待办混排，今天到期的最上面；放不下的折成一行「共 7 个特殊节点 · 还有 5 个」。
-- **待办**　只有清单。以前生日多了会把待办挤掉，现在各占一张，逾期那行单独标红。
-- **生日 / 纪念日**　各占一张，右边是剩余天数：「今天」「3 天」「已 1016 天」。
+- **汇总 / 待办 / 生日 / 纪念日**　四张整卡可以直接加，不用先选内容；加完右键「显示内容」还能改。
+- **一行三列**　左边标记、中间标题、右边**具体日期 + 还有几天**（「12/22 / 7 天后」「12/14 / 逾期 1 天」），跨年日期自动写成「2027/5/5」。
+- **不再折成「还有 N 个」**　一页放不下就在底部翻页：`1–3 / 7 · 点这翻下一页`，翻到最后一页再点回到第一页，每一条都看得到。
+- **小卡**只有两行，日期和天数合成一行（`12/15 · 今天`），不挤掉标题。
 
-添加组件时先翻页挑内容——每页都是真卡片预览，左右滑或点两侧箭头，挑好再摆上桌面。放上去之后右键 →「显示内容」，随时在四种之间换。
+尺寸卡在添加时先翻页挑内容——每页都是真卡片预览，左右滑或点两侧箭头，挑好再摆上桌面；加完长按组件可以重新配置。四张整卡不用挑，直接加就是对的。
 
-尺寸四档：小卡 2×2、横条 4×2、概览 4×4、月历 4×4。月历把待办、生日、纪念日画成三种颜色的小点，一眼看出这个月哪天有事。
+| 第一页 | 点底部翻到第二页 |
+|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="300" alt="横条第一页：三条内容，底部写 1–3 / 5 点这翻下一页"> | <img src="screenshots/android-cards-page2.png" width="300" alt="横条第二页：剩下两条待办，底部写 4–5 / 5 点这回到第一页"> |
+
+组件列表里现在有八张：四张内容整卡，加小卡 2×2、横条 4×2、概览 4×4、月历 4×4 四种尺寸。月历把待办、生日、纪念日画成三种颜色的小点，一眼看出这个月哪天有事。
 
 | 概览 4×4 | 月历 4×4 |
 |:---:|:---:|
@@ -81,11 +86,11 @@
 
 ## 下载
 
-| 稳定版 v3.2 | 系统要求 | 说明 |
+| 稳定版 v3.3 | 系统要求 | 说明 |
 |---|---|---|
-| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-macos-v3.2.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
-| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-android-v3.2.apk) | Android 8.0+ | 覆盖安装不掉数据 |
-| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-ios-v3.2.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
+| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-macos-v3.3.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
+| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 覆盖安装不掉数据 |
+| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-ios-v3.3.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
 首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。iOS 版把未来 45 天的提醒提前排进系统通知队列。
 
@@ -186,13 +191,18 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 |:---:|:---:|:---:|:---:|
 | <img src="screenshots/android-cards-all.png" width="176" alt="Overview card mixing birthdays, anniversaries and tasks, today first"> | <img src="screenshots/android-cards-todo.png" width="176" alt="Todo card: a plain list, overdue row in red"> | <img src="screenshots/android-cards-birthday.png" width="176" alt="Birthday card with name, age and days left"> | <img src="screenshots/android-cards-event.png" width="176" alt="Anniversary card showing days passed and days left"> |
 
-- **Overview** — birthdays, anniversaries and tasks in one list, whatever lands today on top; the rest folds into "共 7 个特殊节点 · 还有 5 个".
-- **Todos** — the list only. Birthdays used to push tasks out of the card; now they get their own card, and overdue rows are marked in accent colour.
-- **Birthdays / Anniversaries** — one card each, with the days left on the right: "今天", "3 天", "已 1016 天".
+- **Overview / Todos / Birthdays / Anniversaries** — four ready-made cards you can add straight away; right-click → "显示内容" to change the content later.
+- **Three columns per row** — marker, title, and on the right the **exact date plus days left** ("12/22 / 7 天后", "12/14 / 逾期 1 天"); dates outside this year become "2027/5/5".
+- **No more "还有 N 个"** — when a page is full, the footer becomes a pager: `1–3 / 7 · 点这翻下一页`. The last page loops back to the first, so every row is reachable.
+- **Small card** keeps two rows and joins the date and countdown into one line (`12/15 · 今天`) so titles stay readable.
 
-When you add a widget you first page through the contents — every page is a real card preview, swipe sideways or tap the arrows — then drop it on the desktop. Later, right-click the widget → "显示内容" to switch at any time.
+Size cards page through the contents while you add them — every page is a real card preview, swipe sideways or tap the arrows — then drop it on the desktop; long-press a placed widget to reconfigure it. The four ready-made cards skip this step entirely.
 
-Four sizes: small 2×2, wide 4×2, large 4×4 and month 4×4. The month card paints tasks, birthdays and anniversaries as three dot colours, so a busy day is visible at a glance.
+| Page one | Tap the footer for page two |
+|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="300" alt="Wide card page one: three rows and a 1–3 / 5 pager"> | <img src="screenshots/android-cards-page2.png" width="300" alt="Wide card page two: the remaining two todos and a 4–5 / 5 pager"> |
+
+Eight widgets in the picker: four content cards plus four sizes (small 2×2, wide 4×2, large 4×4, month 4×4). The month card paints tasks, birthdays and anniversaries as three dot colours, so a busy day is visible at a glance.
 
 | Large 4×4 | Month 4×4 |
 |:---:|:---:|
@@ -214,11 +224,11 @@ The card and the app can use different colours, and solid, translucent or froste
 
 ### Downloads
 
-| Stable v3.2 | Requirements | Notes |
+| Stable v3.3 | Requirements | Notes |
 |---|---|---|
-| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-macos-v3.2.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
-| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-android-v3.2.apk) | Android 8.0+ | Installs over the old build, data kept |
-| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-ios-v3.2.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
+| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-macos-v3.3.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
+| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Installs over the old build, data kept |
+| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-ios-v3.3.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
 Allow notifications on first launch. Android also needs exact-alarm permission, and some devices limit background work. The Mac build reminds you only while the menu bar app runs. The iOS build queues the next 45 days of reminders into the system notification centre.
 

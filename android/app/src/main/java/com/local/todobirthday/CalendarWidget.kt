@@ -68,14 +68,16 @@ object CalendarWidget {
     }
 
     fun update(context: Context, manager: AppWidgetManager, widgetId: Int, cls: Class<*>) {
+        val preset = (cls as? ThemeWidget)?.preset
         val override = context.getSharedPreferences("widgetThemes", 0).getString(widgetId.toString(), null)
-        val content = if (cls == MonthWidget::class.java) null else contentOf(context, widgetId)
+        val content = context.getSharedPreferences(PREFS_CONTENT, 0).getString(widgetId.toString(), null)?.let { runCatching { CardContent.valueOf(it) }.getOrNull() } ?: preset
         val state = snapshot(context, override, cls == MonthWidget::class.java, content)
         val views = when (cls) {
-            SmallWidget::class.java -> small(context, state, content ?: CardContent.ALL)
-            WideWidget::class.java -> wide(context, state, content ?: CardContent.ALL)
+            SmallWidget::class.java -> small(context, state, content ?: CardContent.ALL, widgetId, cls)
+            WideWidget::class.java, SummaryWidget::class.java, TodoWidget::class.java,
+            BirthdayWidget::class.java, EventWidget::class.java -> wide(context, state, content ?: CardContent.ALL, widgetId, cls)
             MonthWidget::class.java -> month(context, state)
-            else -> large(context, state, content ?: CardContent.ALL)
+            else -> large(context, state, content ?: CardContent.ALL, widgetId, cls)
         }
         val cycle = Intent(context, cls).setAction(ThemeWidget.CYCLE)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -115,13 +117,13 @@ object CalendarWidget {
     }
 
     /** 一个「特殊节点」：生日或纪念日，标题 + 距今天数的说明。 */
-    internal data class Special(val kind: String, val title: String, val detail: String, val order: Int, val side: String = "") {
+    internal data class Special(val kind: String, val title: String, val detail: String, val order: Int, val side: String = "", val date: String = "") {
         val isBirthday: Boolean get() = kind == "birthday"
         fun render(): String = if (title.isEmpty()) detail else "$title · $detail"
     }
 
     /** 卡片上的一行：左边标题，右边天数；todoId 为空表示这一行没有勾选圈。 */
-    internal data class Row(val title: String, val side: String, val todoId: String?, val kind: String, val late: Boolean = false) {
+    internal data class Row(val title: String, val side: String, val todoId: String?, val kind: String, val late: Boolean = false, val date: String = "") {
         val isSpecial: Boolean get() = kind != "todo"
     }
 
@@ -154,6 +156,13 @@ object CalendarWidget {
         val eventTotal: Int = 0,
         val todoRows: List<Row> = emptyList(),
     )
+
+    /** 右侧日期列：今年写 12/24，跨年补上年份；没日期就空着。 */
+    private fun compactDate(raw: String, today: LocalDate): String = runCatching {
+        val date = LocalDate.parse(raw.take(10), Logic.DAY)
+        if (date.year == today.year) "${date.monthValue}/${date.dayOfMonth}"
+        else "${date.year}/${date.monthValue}/${date.dayOfMonth}"
+    }.getOrDefault("")
 
     internal fun snapshot(context: Context, overrideTheme: String? = null, month: Boolean = false, content: CardContent? = null): Snapshot {
         Store.init(context)
@@ -191,17 +200,18 @@ object CalendarWidget {
             (if (side.isEmpty()) text else "$text · $side") to todo.optString("id")
         }
         // 待办行：左标题、右日期/逾期提示，比原来「标题 · 标签」一行更像清单。
-        val todoRows = if (privacy) emptyList() else todos.take(8).map { todo ->
+        val todoRows = if (privacy) emptyList() else todos.take(20).map { todo ->
             val due = runCatching { Logic.parseDue(todo.optString("due")) }.getOrNull()
             val late = todo.optString("tone") == "late"
+            val date = due?.let { compactDate(it.date.toString(), today) } ?: ""
             val side = when {
                 due == null -> todo.optString("label")
                 late -> "逾期 ${due.date.until(today).days} 天"
                 due.date == today -> "今天"
                 due.date == today.plusDays(1) -> "明天"
-                else -> "${due.date.monthValue}/${due.date.dayOfMonth}"
+                else -> "${today.until(due.date).days} 天后"
             }
-            Row(todo.optString("title"), side, todo.optString("id"), "todo", late)
+            Row(todo.optString("title"), side, todo.optString("id"), "todo", late, date)
         }
         val birthdays = if (privacy) emptyList() else birthdayItems.map { item ->
             val days = item.optInt("nextDays", -1)
@@ -247,7 +257,7 @@ object CalendarWidget {
                     else -> "$days 天"
                 }
                 val detail = if (days == 0) "今天生日" else "$days 天后生日"
-                specials.add(Special("birthday", title, detail, days, side))
+                specials.add(Special("birthday", title, detail, days, side, compactDate(item.optString("next"), today)))
             }
             for (item in eventItems) {
                 val title = item.optString("title")
@@ -282,7 +292,8 @@ object CalendarWidget {
                     else -> ""
                 }
                 val text = if (anniversaryToday && since > 0) "今天 · 已经 $since 天" else detail
-                specials.add(Special("event", title, text, order, side))
+                val whenDate = if (days >= 0) compactDate(item.optString("next"), today) else compactDate(item.optString("date"), today)
+                specials.add(Special("event", title, text, order, side, whenDate))
             }
             specials.sortWith(compareBy({ it.order }, { if (it.isBirthday) 0 else 1 }, { it.title }))
         }
@@ -319,11 +330,16 @@ object CalendarWidget {
     }
 
     /** 给引导页与配置页用的真实卡片（同一份 layout，看到的就是桌面上会看到的）。 */
-    fun preview(context: Context, size: String, content: CardContent = CardContent.ALL): RemoteViews = when (size) {
-        "month" -> month(context, snapshot(context, month = true))
-        "wide" -> wide(context, snapshot(context, content = content), content)
-        "large" -> large(context, snapshot(context, content = content), content)
-        else -> small(context, snapshot(context, content = content), content)
+    fun preview(context: Context, size: String, content: CardContent = CardContent.ALL, page: Int = 0): RemoteViews {
+        // 预览用固定假 id，方便把「第二页」也画出来做文档截图。
+        val fakeId = -2
+        context.getSharedPreferences("widgetPages", 0).edit().putInt(fakeId.toString(), page).apply()
+        return when (size) {
+            "month" -> month(context, snapshot(context, month = true))
+            "wide" -> wide(context, snapshot(context, content = content), content, fakeId)
+            "large" -> large(context, snapshot(context, content = content), content, fakeId)
+            else -> small(context, snapshot(context, content = content), content, fakeId)
+        }
     }
 
     fun previewSize(context: Context, size: String): Pair<Int, Int> {
@@ -344,34 +360,19 @@ object CalendarWidget {
         else -> SmallWidget::class.java
     }
 
-    private fun rowsFor(s: Snapshot, content: CardContent, slots: Int): Pair<List<Row>, Int> {
+    /** 这张卡要显示的**全部**行；分页在 bind 那一层切窗口，不再丢掉后面的内容。 */
+    private fun rowsFor(s: Snapshot, content: CardContent): Pair<List<Row>, Int> {
         if (s.privacy) return emptyList<Row>() to 0
-        val rows = ArrayList<Row>(slots)
+        val rows = ArrayList<Row>()
         var shownSpecials = 0
+        fun special(row: Special) = Row(row.title, row.side, null, row.kind, false, row.date)
         when (content) {
-            CardContent.TODO -> {
-                s.todoRows.take(slots).forEach { rows.add(it) }
-            }
-            CardContent.BIRTHDAY -> {
-                val list = s.specials.filter { it.isBirthday }
-                shownSpecials = minOf(list.size, slots)
-                list.take(shownSpecials).forEach { rows.add(Row(it.title, it.side, null, "birthday")) }
-            }
-            CardContent.EVENT -> {
-                val list = s.specials.filterNot { it.isBirthday }
-                shownSpecials = minOf(list.size, slots)
-                list.take(shownSpecials).forEach { rows.add(Row(it.title, it.side, null, "event")) }
-            }
+            CardContent.TODO -> s.todoRows.forEach { rows.add(it) }
+            CardContent.BIRTHDAY -> s.specials.filter { it.isBirthday }.forEach { rows.add(special(it)); shownSpecials++ }
+            CardContent.EVENT -> s.specials.filterNot { it.isBirthday }.forEach { rows.add(special(it)); shownSpecials++ }
             CardContent.ALL -> {
-                val cap = minOf(s.specials.size, s.specialCap, slots)
-                shownSpecials = cap
-                s.specials.take(cap).forEach { rows.add(Row(it.title, it.side, null, it.kind)) }
-                if (s.showTodos) {
-                    for (item in s.todoRows) {
-                        if (rows.size >= slots) break
-                        rows.add(item)
-                    }
-                }
+                s.specials.forEach { rows.add(special(it)); shownSpecials++ }
+                if (s.showTodos) rows.addAll(s.todoRows)
             }
         }
         return rows to shownSpecials
@@ -402,7 +403,7 @@ object CalendarWidget {
             CardContent.TODO -> when {
                 s.lateCount > 0 && s.weekDone > 0 -> "其中 ${s.lateCount} 项逾期 · 本周完成 ${s.weekDone}"
                 s.lateCount > 0 -> "其中 ${s.lateCount} 项逾期"
-                s.weekAdded > 0 -> "本周 · 完成 ${s.weekDone} · 新增 ${s.weekAdded}"
+                s.weekAdded > 0 -> "本周完成 ${s.weekDone} · 新增 ${s.weekAdded}"
                 else -> "全部 ${s.openCount} 项 · 按日期排好"
             }
             CardContent.BIRTHDAY -> {
@@ -417,27 +418,60 @@ object CalendarWidget {
                 val rest = s.specials.size - shown
                 when {
                     rest > 0 -> "共 ${s.specials.size} 个特殊节点 · 还有 $rest 个"
-                    s.specials.isNotEmpty() -> "本周 · 完成 ${s.weekDone} · 新增 ${s.weekAdded}"
-                    else -> "本周 · 完成 ${s.weekDone} · 新增 ${s.weekAdded}"
+                    s.specials.isNotEmpty() -> "本周完成 ${s.weekDone} · 新增 ${s.weekAdded}"
+                    else -> "本周完成 ${s.weekDone} · 新增 ${s.weekAdded}"
                 }
             }
         }
     }
 
-    private fun small(context: Context, s: Snapshot, content: CardContent): RemoteViews {
+    // 一张卡放不下就翻页：页号按组件 id 存，点底部那行翻到下一页，到底回第一页。
+    private const val PAGES = "widgetPages"
+
+    private fun pageOf(context: Context, widgetId: Int, pages: Int): Int {
+        val saved = context.getSharedPreferences(PAGES, 0).getInt(widgetId.toString(), 0)
+        return if (pages <= 0) 0 else saved % pages
+    }
+
+    private fun setPage(context: Context, widgetId: Int, page: Int) {
+        context.getSharedPreferences(PAGES, 0).edit().putInt(widgetId.toString(), page).apply()
+    }
+
+    private fun pageIntent(context: Context, cls: Class<*>, widgetId: Int): PendingIntent {
+        val intent = Intent(context, cls).setAction(ThemeWidget.NEXT_PAGE)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        return PendingIntent.getBroadcast(context, widgetId * 16 + 3, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** 把整份行切成当前页那几行，并算好「1–3 / 7」这行字。 */
+    private fun window(context: Context, widgetId: Int, rows: List<Row>, slots: Int): Triple<List<Row>, Int, String> {
+        val total = rows.size
+        val pages = if (total == 0) 1 else (total + slots - 1) / slots
+        val page = pageOf(context, widgetId, pages)
+        val start = page * slots
+        val slice = rows.drop(start).take(slots)
+        val hint = if (page == pages - 1) "点这回到第一页" else "点这翻下一页"
+        val label = if (pages > 1) "${start + 1}–${minOf(start + slots, total)} / $total · $hint" else ""
+        return Triple(slice, pages, label)
+    }
+
+    private fun small(context: Context, s: Snapshot, content: CardContent, widgetId: Int = -1, cls: Class<*>? = null): RemoteViews {
         val views = s.theme.views(context, R.layout.widget_small)
         views.setTextViewText(R.id.w_day, s.day)
         views.setTextViewText(R.id.w_month, "${s.monthShort} · ${s.weekday}")
         views.setTextViewText(R.id.w_lunar, s.lunar)
         views.show(R.id.w_lunar, s.lunar.isNotEmpty())
         views.setTextViewText(R.id.w_label, labelLine(s, content))
-        val (rows, _) = rowsFor(s, content, 2)
+        val (allRows, _) = rowsFor(s, content)
+        val rows = allRows.take(2)
         bindRows(context, views, s,
             intArrayOf(R.id.w_row1, R.id.w_row2),
             intArrayOf(R.id.w_ck1, R.id.w_ck2),
             intArrayOf(R.id.w_line1, R.id.w_line2),
             intArrayOf(R.id.w_side1, R.id.w_side2),
-            rows)
+            rows,
+            twoLine = false)
         views.show(R.id.w_empty, rows.isEmpty() && !s.privacy)
         if (rows.isEmpty() && !s.privacy) views.setTextViewText(R.id.w_empty, emptyLine(content))
         views.setOnClickPendingIntent(R.id.w_root, openApp(context))
@@ -445,14 +479,15 @@ object CalendarWidget {
         return views
     }
 
-    private fun wide(context: Context, s: Snapshot, content: CardContent): RemoteViews {
+    private fun wide(context: Context, s: Snapshot, content: CardContent, widgetId: Int = -1, cls: Class<*>? = null): RemoteViews {
         val views = s.theme.views(context, R.layout.widget_wide)
         views.setTextViewText(R.id.w_day, s.day)
         views.setTextViewText(R.id.w_month, "${s.monthShort} · ${s.weekday}")
         views.setTextViewText(R.id.w_lunar, s.lunar)
         views.show(R.id.w_lunar, s.lunar.isNotEmpty())
         views.setTextViewText(R.id.w_label, labelLine(s, content))
-        val (rows, shown) = rowsFor(s, content, 3)
+        val (allRows, shown) = rowsFor(s, content)
+        val (rows, pages, range) = window(context, widgetId, allRows, 3)
         bindRows(context, views, s,
             intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3),
             intArrayOf(R.id.w_ck1, R.id.w_ck2, R.id.w_ck3),
@@ -461,22 +496,24 @@ object CalendarWidget {
             rows)
         views.show(R.id.w_empty, rows.isEmpty() && !s.privacy)
         if (rows.isEmpty() && !s.privacy) views.setTextViewText(R.id.w_empty, emptyLine(content))
-        val wideFooter = footerLine(s, content, shown)
+        val wideFooter = if (range.isNotEmpty()) range else footerLine(s, content, shown)
         views.setTextViewText(R.id.w_footer, wideFooter)
         views.show(R.id.w_footer, !s.privacy && wideFooter.isNotEmpty())
+        if (pages > 1 && cls != null) views.setOnClickPendingIntent(R.id.w_footer, pageIntent(context, cls, widgetId))
         views.setOnClickPendingIntent(R.id.w_root, openApp(context))
         views.setOnClickPendingIntent(R.id.w_add, addNew(context, content))
         return views
     }
 
-    private fun large(context: Context, s: Snapshot, content: CardContent): RemoteViews {
+    private fun large(context: Context, s: Snapshot, content: CardContent, widgetId: Int = -1, cls: Class<*>? = null): RemoteViews {
         val views = s.theme.views(context, R.layout.widget_large)
         views.setTextViewText(R.id.w_day, s.day)
         views.setTextViewText(R.id.w_month, "${s.monthLine} · ${s.weekday}")
         views.setTextViewText(R.id.w_lunar, s.lunar)
         views.show(R.id.w_lunar, s.lunar.isNotEmpty())
         views.setTextViewText(R.id.w_label, labelLine(s, content))
-        val (rows, shown) = rowsFor(s, content, 5)
+        val (allRows, shown) = rowsFor(s, content)
+        val (rows, pages, range) = window(context, widgetId, allRows, 5)
         bindRows(context, views, s,
             intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3, R.id.w_row4, R.id.w_row5),
             intArrayOf(R.id.w_ck1, R.id.w_ck2, R.id.w_ck3, R.id.w_ck4, R.id.w_ck5),
@@ -485,9 +522,10 @@ object CalendarWidget {
             rows)
         views.show(R.id.w_empty, rows.isEmpty() && !s.privacy)
         if (rows.isEmpty() && !s.privacy) views.setTextViewText(R.id.w_empty, emptyLine(content))
-        val bigFooter = footerLine(s, content, shown)
+        val bigFooter = if (range.isNotEmpty()) range else footerLine(s, content, shown)
         views.setTextViewText(R.id.w_footer, bigFooter)
         views.show(R.id.w_footer, !s.privacy && bigFooter.isNotEmpty())
+        if (pages > 1 && cls != null) views.setOnClickPendingIntent(R.id.w_footer, pageIntent(context, cls, widgetId))
         views.setOnClickPendingIntent(R.id.w_root, openApp(context))
         views.setOnClickPendingIntent(R.id.w_add, addNew(context, content))
         return views
@@ -541,6 +579,7 @@ object CalendarWidget {
         lineIds: IntArray,
         sideIds: IntArray,
         rows: List<Row>,
+        twoLine: Boolean = true,
     ) {
         for (i in rowIds.indices) {
             val row = rows.getOrNull(i)
@@ -555,7 +594,11 @@ object CalendarWidget {
             views.setViewVisibility(sideIds[i], View.VISIBLE)
             views.setViewVisibility(lineIds[i], View.VISIBLE)
             views.setTextViewText(rowIds[i], row.title)
-            views.setTextViewText(sideIds[i], row.side)
+            views.setTextViewText(sideIds[i], when {
+                row.date.isEmpty() -> row.side
+                twoLine -> "${row.date}\n${row.side}"
+                else -> "${row.date} · ${row.side}"
+            })
             if (row.isSpecial) {
                 // 生日用实心点，纪念日用空心环，和月历上的标记一致。
                 views.setViewVisibility(checkIds[i], View.VISIBLE)
@@ -598,9 +641,25 @@ object CalendarWidget {
 }
 
 abstract class ThemeWidget : AppWidgetProvider() {
-    companion object { const val CYCLE = "com.local.todobirthday.CYCLE_THEME" }
+    open val preset: CardContent? get() = null
+
+    companion object {
+        const val CYCLE = "com.local.todobirthday.CYCLE_THEME"
+        const val NEXT_PAGE = "com.local.todobirthday.NEXT_PAGE"
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == NEXT_PAGE) {
+            val manager = AppWidgetManager.getInstance(context)
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+            if (id !in manager.getAppWidgetIds(ComponentName(context, javaClass))) return
+            Store.init(context)
+            val prefs = context.getSharedPreferences("widgetPages", 0)
+            val current = prefs.getInt(id.toString(), 0)
+            prefs.edit().putInt(id.toString(), current + 1).apply()
+            CalendarWidget.update(context, manager, id, javaClass)
+            return
+        }
         if (intent.action != CYCLE) return super.onReceive(context, intent)
         val manager = AppWidgetManager.getInstance(context)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
@@ -619,12 +678,15 @@ abstract class ThemeWidget : AppWidgetProvider() {
     override fun onDeleted(context: Context, ids: IntArray) {
         val editor = context.getSharedPreferences("widgetThemes", 0).edit()
         val content = context.getSharedPreferences(CalendarWidget.PREFS_CONTENT, 0).edit()
+        val pages = context.getSharedPreferences("widgetPages", 0).edit()
         ids.forEach {
             editor.remove(it.toString())
             content.remove(it.toString())
+            pages.remove(it.toString())
         }
         editor.apply()
         content.apply()
+        pages.apply()
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -639,4 +701,13 @@ abstract class ThemeWidget : AppWidgetProvider() {
 class SmallWidget : ThemeWidget()
 class WideWidget : ThemeWidget()
 class LargeWidget : ThemeWidget()
+
+/** 预设内容的整卡：加组件时不用再选，一次点中就是你要的那张。 */
+open class PresetWidget(private val fixed: CardContent) : ThemeWidget() {
+    override val preset: CardContent get() = fixed
+}
+class SummaryWidget : PresetWidget(CardContent.ALL)
+class TodoWidget : PresetWidget(CardContent.TODO)
+class BirthdayWidget : PresetWidget(CardContent.BIRTHDAY)
+class EventWidget : PresetWidget(CardContent.EVENT)
 class MonthWidget : ThemeWidget()

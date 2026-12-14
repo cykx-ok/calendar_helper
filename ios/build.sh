@@ -9,7 +9,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-version="${VERSION:-3.1}"
+version="${VERSION:-3.3}"
 project="$here/CaiyuCalendar.xcodeproj"
 scheme="CaiyuCalendar"
 derived="$here/build"

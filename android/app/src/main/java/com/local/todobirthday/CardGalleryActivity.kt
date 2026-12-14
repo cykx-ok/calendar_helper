@@ -1,6 +1,8 @@
 package com.local.todobirthday
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -38,6 +40,16 @@ class CardGalleryActivity : Activity() {
         setContentView(scroll)
 
         val mode = intent?.getStringExtra("openGallery") ?: ""
+        val page = intent?.getIntExtra("galleryPage", 0) ?: 0
+        if (mode == "single-small" || mode == "single-wide") {
+            val size = if (mode.endsWith("small")) "small" else "wide"
+            heading(body, if (size == "small") "小卡 2×2" else "横条 4×2", ink)
+            sub(body, if (size == "small") "只有两行，放在边角刚好" else "左边日期，右边三行；放不下点底部翻页", ink2)
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+            row.addView(cell(size, CardContent.ALL, "", 1f, page), LinearLayout.LayoutParams(-2, -2))
+            return
+        }
         if (mode.startsWith("single-")) {
             val content = when (mode.removePrefix("single-")) {
                 "todo" -> CardContent.TODO
@@ -49,16 +61,7 @@ class CardGalleryActivity : Activity() {
             sub(body, content.hint, ink2)
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
             body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
-            row.addView(cell("large", content, content.title, 1f), LinearLayout.LayoutParams(-2, -2))
-            return
-        }
-        if (mode == "single-small" || mode == "single-wide") {
-            val size = if (mode.endsWith("small")) "small" else "wide"
-            heading(body, if (size == "small") "小卡 2×2" else "横条 4×2", ink)
-            sub(body, if (size == "small") "只有两行，放在边角刚好" else "左边日期，右边三行", ink2)
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_HORIZONTAL }
-            body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
-            row.addView(cell(size, CardContent.ALL, "", 1f), LinearLayout.LayoutParams(-2, -2))
+            row.addView(cell("large", content, content.title, 1f, page), LinearLayout.LayoutParams(-2, -2))
             return
         }
         if (mode == "month") {
@@ -139,7 +142,7 @@ class CardGalleryActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
     }
 
-    private fun cell(size: String, content: CardContent, name: String, forced: Float? = null): View {
+    private fun cell(size: String, content: CardContent, name: String, forced: Float? = null, page: Int = 0): View {
         val stack = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -152,13 +155,20 @@ class CardGalleryActivity : Activity() {
             else -> 0.80f
         }
         val frame = FrameLayout(this).apply { clipChildren = false }
-        val views = CalendarWidget.preview(this, size, content)
+        val views = CalendarWidget.preview(this, size, content, page)
         val applied = views.apply(this, FrameLayout(this))
-        frame.addView(applied, FrameLayout.LayoutParams(w, h).apply { gravity = Gravity.CENTER })
-        applied.pivotX = w / 2f
-        applied.pivotY = h / 2f
-        applied.scaleX = scale
-        applied.scaleY = scale
+        // 先把卡片按真实 dp 画成位图，再整体缩放；直接缩放 View 会被外框裁掉底部几行。
+        applied.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+        )
+        applied.layout(0, 0, w, h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        applied.draw(Canvas(bitmap))
+        frame.addView(android.widget.ImageView(this).apply {
+            setImageBitmap(bitmap)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        }, FrameLayout.LayoutParams((w * scale).toInt(), (h * scale).toInt()).apply { gravity = Gravity.CENTER })
         frame.addView(View(this).apply {
             background = GradientDrawable().apply {
                 cornerRadius = (16 * scale * 4f).toFloat()
