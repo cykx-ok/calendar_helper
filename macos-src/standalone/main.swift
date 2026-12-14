@@ -1227,7 +1227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             if let best {
                 let when = Calendar.current.date(byAdding: .day, value: best.0, to: now) ?? now
                 specials.append(Special(kind: "event", title: best.1, detail: best.2,
-                                        trailing: best.0 == 0 ? "今天" : (best.0 >= 365 ? "\(best.0) 天后" : "还有 \(best.0) 天"),
+                                        trailing: best.0 == 0 ? "今天" : (best.0 >= 100 ? "\(best.0) 天后" : "还有 \(best.0) 天"),
                                         date: compactDate(when, now: now),
                                         order: best.0))
             } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
