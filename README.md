@@ -167,7 +167,7 @@ Click the calendar icon in the menu bar to see the date, the lunar date and toda
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> Since v3.0 (now v3.1) all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
+> Since v3.0 (now v3.3) all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
 
 ### Today at a glance
 
