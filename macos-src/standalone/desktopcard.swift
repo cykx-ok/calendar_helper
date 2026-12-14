@@ -8,7 +8,7 @@ enum CardSize: String, CaseIterable {
     var title: String {
         switch self {
         case .small: return "小卡 172 × 176"
-        case .wide: return "宽卡 356 × 176"
+        case .wide: return "宽卡 380 × 188"
         case .month: return "月历 356 × 356"
         }
     }
@@ -16,7 +16,7 @@ enum CardSize: String, CaseIterable {
     var size: NSSize {
         switch self {
         case .small: return NSSize(width: 172, height: 176)
-        case .wide: return NSSize(width: 356, height: 176)
+        case .wide: return NSSize(width: 380, height: 188)
         case .month: return NSSize(width: 356, height: 356)
         }
     }
@@ -51,6 +51,13 @@ final class DesktopCard: NSObject {
     private var themeKey: String { prefix + "theme" }
     private var focusKey: String { prefix + "focus" }
     private var showKey: String { prefix + "show" }
+    private var pinKey: String { prefix + "pin" }
+    private var rowsKey: String { prefix + "rows" }
+    /// 固定在卡片最上面那一条（待办用 id，生日/纪念日用 title）。
+    var pinned: String {
+        get { defaults.string(forKey: pinKey) ?? "" }
+        set { defaults.set(newValue, forKey: pinKey); DesktopCard.shared.refresh() }
+    }
     private let extrasKey = "desktopCard.extras"
     private var timer: Timer?
 
@@ -107,6 +114,26 @@ final class DesktopCard: NSObject {
         }
     }
 
+    /// 宽卡显示几行，默认 5；行数变了卡片跟着变高，不用滚动也能看全。
+    var rows: Int {
+        get {
+            let saved = defaults.integer(forKey: rowsKey)
+            return saved == 0 ? 5 : min(9, max(3, saved))
+        }
+        set {
+            defaults.set(min(9, max(3, newValue)), forKey: rowsKey)
+            view?.maxRows = rows
+            reflow()
+            refresh()
+        }
+    }
+
+    /// 宽卡高度跟着行数走；其它尺寸固定。
+    var frameSize: NSSize {
+        guard size == .wide else { return size.size }
+        return NSSize(width: 380, height: 36 + CGFloat(rows) * 24 + 32)
+    }
+
     var staysOnTop: Bool {
         get { defaults.bool(forKey: topKey) }
         set {
@@ -137,7 +164,7 @@ final class DesktopCard: NSObject {
             if panel == nil, let reserved = restoredFrame() {
                 frames.append(reserved.insetBy(dx: -5, dy: -5))
             }
-            let step = size.size
+            let step = extra.frameSize
             var origin = NSPoint(x: area.maxX - CGFloat(cards.count * 24), y: area.maxY - CGFloat(cards.count * 24))
             search: for column in stride(from: area.maxX, through: area.minX, by: -(step.width + 12)) {
                 for row in stride(from: area.maxY, through: area.minY, by: -(step.height + 12)) {
@@ -160,7 +187,7 @@ final class DesktopCard: NSObject {
             guard target == nil || target === extra else { return false }
             extra.hide()
             for key in [extra.originKeyX, extra.originKeyY, extra.positionKey, extra.themeKey,
-                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey] { defaults.removeObject(forKey: key) }
+                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey, extra.pinKey] { defaults.removeObject(forKey: key) }
             return true
         }
         defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
@@ -204,11 +231,17 @@ final class DesktopCard: NSObject {
         panel.isReleasedWhenClosed = false
 
         let view = CardView(frame: NSRect(origin: .zero, size: frame.size))
+        view.maxRows = rows
         view.cardSize = size
         view.locked = isLocked
         view.onTap = { [weak self] in self?.openApp() }
         view.onMoveEnd = { [weak self] point, snap in self?.finishDrag(at: point, snap: snap) }
         view.makeMenu = { [weak self] in self?.cardMenu() }
+        view.pinnedID = pinned
+        view.onPin = { [weak self] key, on in
+            guard let self else { return }
+            self.pinned = on ? key : ""
+        }
         let backdrop = NSVisualEffectView(frame: view.frame)
         backdrop.blendingMode = .behindWindow
         backdrop.material = .hudWindow
@@ -234,8 +267,8 @@ final class DesktopCard: NSObject {
 
     private func limits(on screen: NSScreen) -> NSRect {
         let visible = screen.visibleFrame
-        let width = max(0, visible.width - size.size.width)
-        let height = max(0, visible.height - size.size.height)
+        let width = max(0, visible.width - frameSize.width)
+        let height = max(0, visible.height - frameSize.height)
         let insetX = min(12, width / 2)
         let insetY = min(12, height / 2)
         return NSRect(x: visible.minX + insetX, y: visible.minY + insetY,
@@ -259,7 +292,7 @@ final class DesktopCard: NSObject {
         let area = limits(on: screen)
         if let horizontal = saved?["horizontal"] as? Double, let vertical = saved?["vertical"] as? Double {
             let origin = NSPoint(x: area.minX + area.width * horizontal, y: area.minY + area.height * vertical)
-            return NSRect(origin: origin, size: size.size)
+            return NSRect(origin: origin, size: frameSize)
         }
         let origin = hasLegacy ? legacy : NSPoint(x: area.maxX, y: area.maxY)
         return placement(origin, on: screen, snap: false)
@@ -285,7 +318,7 @@ final class DesktopCard: NSObject {
             "horizontal": area.width > 0 ? Double((point.x - area.minX) / area.width) : 1,
             "vertical": area.height > 0 ? Double((point.y - area.minY) / area.height) : 1]
         defaults.set(position, forKey: positionKey)
-        return NSRect(origin: point, size: size.size)
+        return NSRect(origin: point, size: frameSize)
     }
 
     private func finishDrag(at point: NSPoint, snap: Bool) {
@@ -320,6 +353,11 @@ final class DesktopCard: NSObject {
             item.isEnabled = enabled
         }
         for option in CardSize.allCases { add(option.title, option.rawValue, checked: size == option) }
+        let rowsMenu = NSMenu()
+        menu.addItem(withTitle: "显示行数", action: nil, keyEquivalent: "").submenu = rowsMenu
+        for count in [5, 6, 7, 8] {
+            add("\(count) 行", "rows:\(count)", checked: rows == count, enabled: size == .wide, to: rowsMenu)
+        }
         let themes = NSMenu()
         menu.addItem(withTitle: "主题", action: nil, keyEquivalent: "").submenu = themes
         for theme in CardTheme.allCases {
@@ -402,6 +440,10 @@ final class DesktopCard: NSObject {
             }
             return
         }
+        if value.hasPrefix("rows:") {
+            rows = Int(value.dropFirst(5)) ?? 5
+            return
+        }
         if let option = CardSize(rawValue: value) { size = option; return }
         switch value {
         case "desktop": staysOnTop = false
@@ -435,6 +477,7 @@ final class DesktopCard: NSObject {
             }
             let kinds = card.showKinds
             content = card.compose(content, kinds: kinds)
+            card.view?.pinnedID = card.pinned
             card.view?.content = content
         }
     }
@@ -446,15 +489,21 @@ final class DesktopCard: NSObject {
             content.summary = "内容已隐藏"
             content.items = []
             content.next = "隐私模式"
-            content.overflow = ""
             return content
         }
         let order = ["birthday", "event", "todo"]
         let picked = order.filter { kinds.contains($0) }
-        let list = content.all.filter { kinds.contains($0.kind) }
+        var list = content.all.filter { kinds.contains($0.kind) }
+        // 固定：被钉住的那条永远在第一行，其他照时间排。
+        let pin = pinned
+        if !pin.isEmpty {
+            let key: (CardItem) -> String = { $0.kind == "todo" ? $0.id : $0.title }
+            if let index = list.firstIndex(where: { key($0) == pin }) {
+                list.insert(list.remove(at: index), at: 0)
+            }
+        }
         content.items = list
         content.canAdd = kinds.contains("todo")
-        content.overflow = ""
         content.summary = ""
         if picked.count == 1 {
             let kind = picked[0]
@@ -517,6 +566,8 @@ struct CardItem {
     var title = ""
     /// 右侧那一列天数：逾期 2 天 / 今天 / 364 天后。
     var trailing = ""
+    /// 右侧那一列日期：12/24，跨年写成 2027/12/24。
+    var date = ""
     var late = false
     var done = false
     var order = 0
@@ -574,6 +625,8 @@ final class CardView: NSView {
     weak var backdrop: NSVisualEffectView?
     var content = CardContent() {
         didSet {
+            let cap = cardSize == .wide ? maxRows : 2
+            rowOffset = max(0, min(rowOffset, max(0, content.items.count - cap)))
             backdrop?.isHidden = content.material != .frost || reduceTransparency
             backdrop?.state = .active
             backdrop?.appearance = NSAppearance(named: darkPaper ? .darkAqua : .aqua)
@@ -590,9 +643,43 @@ final class CardView: NSView {
     private static let fish = Bundle.main.url(forResource: "Fish", withExtension: "svg").flatMap { NSImage(contentsOf: $0) }
     private var addRect: NSRect { NSRect(x: bounds.maxX - 40, y: 7, width: 32, height: 32) }
     private var rowStart: CGFloat = 35
+    private var rowOffset = 0
+    private var lastShown = 0
+    private var lastStep: CGFloat = 24
+    private var scrollAcc: CGFloat = 0
+    /// 被固定的那一条（待办用 id，生日/纪念日用标题）。
+    var pinnedID = ""
+    var maxRows = 5
+    var onPin: ((String, Bool) -> Void)?
+    private var pendingPin: (String, Bool)?
     private func checkRect(_ index: Int) -> NSRect {
         NSRect(x: 137, y: rowStart - 4 + CGFloat(index) * 23, width: 28, height: 23)
     }
+    private func rowItem(at point: NSPoint) -> CardItem? {
+        guard wide, lastShown > 0 else { return nil }
+        guard point.y >= rowStart - 6, point.y <= rowStart + CGFloat(lastShown) * lastStep else { return nil }
+        let index = Int((point.y - (rowStart - 6)) / lastStep)
+        let target = rowOffset + index
+        guard target >= 0, target < content.items.count else { return nil }
+        return content.items[target]
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        let cap = wide ? maxRows : 2
+        let total = content.items.count
+        guard wide, total > cap else { return super.scrollWheel(with: event) }
+        let unit: CGFloat = 24
+        scrollAcc += event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 6)
+        while scrollAcc <= -unit { rowOffset = min(total - cap, rowOffset + 1); scrollAcc += unit }
+        while scrollAcc >= unit { rowOffset = max(0, rowOffset - 1); scrollAcc -= unit }
+        needsDisplay = true
+    }
+
+    @objc private func togglePinItem(_ sender: NSMenuItem) {
+        guard let pending = pendingPin else { return }
+        onPin?(pending.0, pending.1)
+    }
+
     private func hitTodo(_ point: NSPoint) -> String? {
         guard wide else { return nil }
         return content.items.enumerated().first { checkRect($0.offset).contains(point) }?.element.id
@@ -614,7 +701,21 @@ final class CardView: NSView {
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func menu(for event: NSEvent) -> NSMenu? { makeMenu?() }
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = makeMenu?() ?? NSMenu()
+        let point = convert(event.locationInWindow, from: nil)
+        guard let item = rowItem(at: point) else { return menu }
+        let key = item.kind == "todo" ? item.id : item.title
+        guard !key.isEmpty else { return menu }
+        let isPinned = key == pinnedID
+        pendingPin = (key, !isPinned)
+        let entry = NSMenuItem(title: isPinned ? "取消固定「\(item.title)」" : "固定「\(item.title)」在最上面",
+                               action: #selector(togglePinItem(_:)), keyEquivalent: "")
+        entry.target = self
+        menu.insertItem(entry, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: locked ? .pointingHand : .openHand)
@@ -742,26 +843,28 @@ final class CardView: NSView {
             return
         }
 
-        // 一行一件事：左边标记 + 标题，天数右对齐贴边（和 Android 的版式对齐）。
-        let capacity = wide ? 5 : 2
-        let overflow = content.items.count > capacity
-        let shown = min(content.items.count, overflow ? (wide ? capacity : capacity - 1) : capacity)
-        // 条目少的时候把整块往下居中，别让卡片上半截挤满、下半截空着。
-        let step: CGFloat = wide ? 23 : 21
-        var start: CGFloat = wide ? 35 : 138
+        // 一行一件事：左标记 + 标题 + 具体日期 + 天数（和 Android 的版式对齐）。
+        let capacity = wide ? maxRows : 2
+        let total = content.items.count
+        rowOffset = min(max(0, total - capacity), max(0, rowOffset))
+        let shown = min(capacity, total - rowOffset)
+        let step: CGFloat = wide ? 24 : 21
+        var start: CGFloat = wide ? 36 : 138
         if wide {
-            let body = bounds.height - start - 14
-            let block = CGFloat(shown) * step + (overflow ? 16 : 0)
-            start += max(0, (body - block) / 2)
+            let body = bounds.height - start - 24
+            start += max(0, (body - CGFloat(shown) * step) / 2)
         }
         rowStart = start
+        lastShown = shown
+        lastStep = step
+        let alert = NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1)
         for index in 0..<shown {
-            let item = content.items[index]
+            let item = content.items[rowOffset + index]
             let row = start + CGFloat(index) * step
             let marker = NSRect(x: left + 1, y: row + (wide ? 6 : 5), width: 8, height: 8)
             if item.kind == "todo" {
                 let circle = NSBezierPath(ovalIn: marker)
-                (item.late ? NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1) : secondary).setStroke()
+                (item.late ? alert : secondary).setStroke()
                 circle.lineWidth = 1.4
                 circle.stroke()
             } else if item.kind == "birthday" {
@@ -773,19 +876,31 @@ final class CardView: NSView {
                 ring.lineWidth = 1.4
                 ring.stroke()
             }
-            let alert = NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1)
+            // 固定住的那条左边有一道细竖条，一眼能认出它不按时间排。
+            let key = item.kind == "todo" ? item.id : item.title
+            if !pinnedID.isEmpty, key == pinnedID {
+                accent.withAlphaComponent(0.9).setFill()
+                NSBezierPath(roundedRect: NSRect(x: left - 7, y: row + 3, width: 2.5, height: 13),
+                             xRadius: 1.2, yRadius: 1.2).fill()
+            }
             let tint = item.late ? alert : (item.kind == "birthday" ? accent : secondary)
-            let textWidth = wide ? width - 18 - 66 : width - 15
+            let textWidth = wide ? width - 18 - 122 : width - 15
             draw(item.title, font: rounded(wide ? 13 : 11.5, .medium), color: ink,
                  at: NSPoint(x: left + 17, y: row), width: textWidth)
             if wide {
+                if !item.date.isEmpty {
+                    draw(item.date, font: rounded(9.5), color: secondary.withAlphaComponent(0.75),
+                         at: NSPoint(x: left + width - 118, y: row + 2), width: 56, align: .right)
+                }
                 draw(item.trailing, font: rounded(11), color: tint,
-                     at: NSPoint(x: left + width - 62, y: row + 1.5), width: 62, align: .right)
+                     at: NSPoint(x: left + width - 58, y: row + 1), width: 58, align: .right)
             }
         }
-        if overflow {
-            draw("还有 \(content.items.count - shown) 个", font: rounded(10.5, .medium), color: accent,
-                 at: NSPoint(x: left, y: start + CGFloat(shown) * step + 4), width: width)
+        // 还有更多就告诉你怎么看：滚轮 / 触控板往下滑。
+        if total > capacity {
+            let label = "\(rowOffset + 1)–\(rowOffset + shown) / \(total)　滚动查看"
+            draw(label, font: rounded(10), color: secondary.withAlphaComponent(0.75),
+                 at: NSPoint(x: left, y: bounds.height - 19), width: width, align: .right)
         }
     }
 

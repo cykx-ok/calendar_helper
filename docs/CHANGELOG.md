@@ -15,6 +15,8 @@ Version numbers match across the three platforms: Android `versionName` / `versi
 - 版式重排成「一行标签 + 两列行」：顶部小字说明这张卡在讲什么（「待办 · 5 项 · 逾期 1」「生日 · 4 位」「纪念日 · 3 个」「生日 4 · 纪念日 3 · 待办 5」），每行左边标记（生日实心 ●、纪念日空心 ◦、待办 ○）、中间标题、右边右对齐的天数；底部只放一句统计，且没内容时整行隐藏。
 - 四种尺寸重画：小卡 2×2、横条 4×2、概览 4×4、月历 4×4，小卡从「一行挤」改成两行完整显示。
 - 修掉三处细节：逾期天数算成负数（显示「逾期 -2 天」）、纪念日超过三个月只写「N 个月后」、月历卡底部一行被裁。
+- macOS 卡片这一轮继续打磨：每行右侧补上**具体日期**（12/14，跨年写 2027/12/14）和还有多少天；条目不再折成「还有 N 个」，超出高度直接**滚轮 / 两指翻页**，右下角标「2–6 / 6」；右键「显示行数」可选 5–8 行，卡片跟着变高；右键某一条可以**固定**在最上面（左边一道竖线），再点一次取消。
+- macOS 设置页**分成四类**（卡片 / 提醒 / 显示 / 数据），带二级小标题「预览与尺寸 / 配色与材质 / 内容与隐私」，切过之后下次打开还停在那一页；删掉已经失效的「生日与纪念日 1/2/3/全部」，补上「数据文件夹」和「关于（版本 · 源码）」两行，应用外观归到「显示」。
 - macOS 卡片同步：右键「显示内容」改成**逐项勾选**（待办 / 生日 / 纪念日），三项全勾就是一张看全部的汇总卡，只勾一项就是专用卡，另有「只看待办 / 只看生日 / 只看纪念日」直选；「新增组件」直接给待办卡、生日卡、纪念日卡、月历卡，桌面上能摆一排各看各的。版式改成和 Android 一致的一行一件事：左边标记、中间标题、右边天数右对齐，逾期待办标红。修掉四个问题：主卡没有内容菜单、单内容卡「还有 N 个」压住第三行、宽卡只显示 3 条（现在 5 条）、玻璃材质透出背后窗口文字。
 
 **English**
@@ -24,6 +26,8 @@ Version numbers match across the three platforms: Android `versionName` / `versi
 - The layout is rebuilt as "one label line + two-column rows": a small label states what the card is about ("待办 · 5 项 · 逾期 1", "生日 · 4 位", "纪念日 · 3 个"), each row has a marker (filled dot for birthdays, hollow ring for anniversaries, open circle for todos), a title and a right-aligned day count. The footer only carries one summary line and disappears when there is nothing to say.
 - All four sizes redrawn — small 2×2, wide 4×2, large 4×4, month 4×4 — and the small card now shows two complete rows instead of one cramped line.
 - Three fixes: overdue days were computed with the wrong sign ("逾期 -2 天"), anniversaries beyond a quarter only said "N 个月后", and the month card lost its last row.
+- More macOS card polish: every row now carries the **actual date** (12/14, or 2027/12/14 across years) next to the day count; nothing is folded into "还有 N 个" any more — a card that does not fit scrolls with the wheel or two fingers and shows "2–6 / 6" in the corner. Right-click "显示行数" sets 5–8 rows and the card grows with it, and right-click on a row **pins** it to the top (marked by a small bar) until you unpin it.
+- The macOS settings page is **split into four tabs** (卡片 / 提醒 / 显示 / 数据) with second-level headings, remembers the last tab, drops the dead "生日与纪念日 1/2/3/全部" control, and adds "数据文件夹" plus an About row with version and repo; app appearance moved under 显示.
 - macOS now uses **per-item checkboxes** in the right-click "显示内容" menu (todos / birthdays / anniversaries): tick all three for one overview card, tick one for a focused card, or use the "只看…" shortcuts. "Add widget" drops a todo, birthday, anniversary or month card, so several cards can line up on the desktop. The layout matches Android — one item per row, marker on the left, day count right-aligned, overdue todos in red. Fixed four issues: the main card had no content menu, the "还有 N 个" line overlapped the third row, wide cards only fit three items (now five), and glass material let the window behind show through.
 
 ## 3.1 · 2026-12-14

@@ -221,10 +221,6 @@ body.android #event-date-chip { display:inline-flex; }
 body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .pin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-#card-special-row { display: block; }
-#card-special-row .hint { display: block; }
-#card-special-row .pin-chips { margin-top: 8px; flex-wrap: nowrap; justify-content: stretch; }
-#card-special-row .chip { flex: 1; }
 #card-studio { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:6px 0 4px; min-width:0; }
 #card-stage { min-height:202px; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:14px; overflow:hidden;
   background:radial-gradient(ellipse at 12% 108%,#9cb8ad 0%,transparent 56%),
@@ -281,6 +277,17 @@ section, li { contain:layout style; }
   *, *::before, *::after { animation:none !important; transition:none !important; }
 }
 ::-webkit-scrollbar { width:0; height:0; }
+
+/* ---------- 设置分类 ---------- */
+#settings-tabs { display:flex; gap:4px; padding:4px; margin:2px 0 12px;
+  background:var(--line); border-radius:12px; position:sticky; top:0; z-index:3; backdrop-filter:blur(8px); }
+#settings-tabs button { flex:1; border:0; background:transparent; border-radius:9px; padding:7px 0;
+  font:inherit; font-size:12px; color:var(--ink2); cursor:pointer; transition:background .16s,color .16s; }
+#settings-tabs button.on { background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.14); }
+.tab-pane[hidden] { display:none; }
+.sub-title { font-size:10.5px; font-weight:600; letter-spacing:.04em; color:var(--ink3);
+  margin:14px 2px 6px; text-transform:none; }
+.about-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 </style>
 <link rel="stylesheet" href="ocean.css">
 </head>
@@ -332,11 +339,18 @@ section, li { contain:layout style; }
 
   <section id="settings" hidden>
     <h2>设置</h2>
+    <div class="tabs" id="settings-tabs" role="tablist" aria-label="设置分类">
+      <button type="button" data-pane="card" class="on" role="tab">卡片</button>
+      <button type="button" data-pane="alert" role="tab">提醒</button>
+      <button type="button" data-pane="display" role="tab">显示</button>
+      <button type="button" data-pane="data" role="tab">数据</button>
+    </div>
 
-    <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
 
+    <div class="tab-pane" data-pane="card">
     <p class="group-title" id="card-group-title">桌面组件</p>
     <div id="card-studio">
+      <p class="sub-title">预览与尺寸</p>
       <div id="card-stage">
         <img id="card-preview" alt="桌面组件预览" hidden>
         <button type="button" id="preview-retry" hidden>重新加载预览</button>
@@ -347,6 +361,7 @@ section, li { contain:layout style; }
         <button type="button" data-size="large" hidden>大号</button>
         <button type="button" data-size="month">月历</button>
       </div>
+      <p class="sub-title">配色与材质</p>
       <div id="card-themes" role="group" aria-label="组件主题">
         <button type="button" data-theme="ocean">深海</button>
         <button type="button" data-theme="day">晴海</button>
@@ -357,6 +372,7 @@ section, li { contain:layout style; }
         <button type="button" data-theme="dusk">暮紫</button>
       </div>
       <div class="choice" id="card-material" role="group" aria-label="组件材质"><button data-material="solid">纯色</button><button data-material="glass">通透</button><button data-material="frost">磨砂</button></div>
+      <p class="sub-title">内容与隐私</p>
       <label class="field privacy"><span>隐私模式<span class="hint">隐藏组件上的姓名、标题和日程标记</span></span><input type="checkbox" class="switch" data-option="cardPrivacy"></label>
       <details id="card-content"><summary>显示内容</summary>
         <label><input type="checkbox" data-option="cardLunar">农历</label>
@@ -364,18 +380,6 @@ section, li { contain:layout style; }
         <label><input type="checkbox" data-option="cardBirthdays">生日</label>
         <label><input type="checkbox" data-option="cardEvents">纪念日</label>
       </details>
-      <div class="field" id="card-special-row">
-        <span>
-          <span class="label">生日与纪念日</span>
-          <span class="hint">越近越靠上，放不下的折成「还有 N 个」</span>
-        </span>
-        <span class="pin-chips" id="card-special-count" role="group" aria-label="显示几个生日与纪念日">
-          <button class="chip" type="button" data-count="1">1 个</button>
-          <button class="chip" type="button" data-count="2">2 个</button>
-          <button class="chip" type="button" data-count="3">3 个</button>
-          <button class="chip" type="button" data-count="0">全部</button>
-        </span>
-      </div>
       <button type="button" id="widget-row" hidden>添加到桌面</button>
     </div>
 
@@ -417,7 +421,10 @@ section, li { contain:layout style; }
       </span>
     </div>
 
-    <p class="group-title">提醒</p>
+    </div>
+
+    <div class="tab-pane" data-pane="alert" hidden>
+    <p class="group-title">通知与提前量</p>
     <label class="field">
       <span><span class="label">通知提醒</span><span class="hint">关掉之后一条都不会响</span></span>
       <input type="checkbox" class="switch" id="notify-toggle">
@@ -459,7 +466,12 @@ section, li { contain:layout style; }
       <button class="chip" type="button" id="daily-at">09:00</button>
     </div>
 
-    <p class="group-title">显示</p>
+    </div>
+
+    <div class="tab-pane" data-pane="display" hidden>
+    <p class="group-title">外观与文字</p>
+    <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
+
     <label class="field">
       <span><span class="label">生日右侧显示</span><span class="hint">还有多少天 / 已过多少天 / 哪一天</span></span>
       <select id="birthday-mode">
@@ -482,13 +494,17 @@ section, li { contain:layout style; }
       <input type="checkbox" class="switch" id="show-events">
     </label>
 
-    <p class="group-title">数据</p>
+    </div>
+
+    <div class="tab-pane" data-pane="data" hidden>
+    <p class="group-title">数据与记录</p>
     <div class="field">
       <span class="stat" id="weekly-stat"></span>
     </div>
     <div class="field">
       <span class="hint" id="data-hint">数据在 ~/Library/Application Support/日历小帮手，每天自动备份保留 14 天</span>
     </div>
+    <div class="field"><span><span class="label">数据文件夹</span><span class="hint">备份、导入导出的文件都在这里</span></span><button class="chip" type="button" id="open-folder">打开</button></div>
     <div class="field">
       <span class="label">备份</span>
       <span style="display:flex;gap:6px">
@@ -514,6 +530,10 @@ section, li { contain:layout style; }
     <div class="field" id="android-test-row" hidden>
       <span><span class="label">测试通知</span><span class="hint">发一条通知，确认能看到</span></span>
       <button class="chip" type="button" id="android-test">发送</button>
+    </div>
+    <p class="group-title">关于</p>
+    <div class="field"><span><span class="label">菜鱼日历小助手</span><span class="hint">桌面卡片 · 待办 · 生日 · 纪念日</span></span><span class="hint">v3.2</span></div>
+    <div class="field"><span><span class="label">源码与反馈</span><span class="hint">github.com/cykx-ok/calendar_helper</span></span><button class="chip" type="button" id="open-repo">打开</button></div>
     </div>
   </section>
 
@@ -761,10 +781,6 @@ section, li { contain:layout style; }
     byId('card-material').querySelectorAll('button').forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.material === material))
     })
-    var specialCount = Number(setting('cardSpecialCount', 2))
-    byId('card-special-count').querySelectorAll('button').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.count) === specialCount))
-    })
     var themes = byId('card-themes').querySelectorAll('button')
     if (!Array.from(themes).some(function (button) { return button.dataset.theme === theme })) theme = 'system'
     themes.forEach(function (button) {
@@ -812,11 +828,6 @@ section, li { contain:layout style; }
   byId('card-themes').onclick = function (event) {
     var theme = event.target.dataset.theme
     if (theme && theme !== setting('cardTheme', 'ocean')) call('updateSettings', { cardTheme: theme })
-  }
-  byId('card-special-count').onclick = function (event) {
-    var raw = event.target.dataset.count
-    if (raw === undefined) return
-    call('updateSettings', { cardSpecialCount: Number(raw) })
   }
   var passiveRefresh = false
   window.__bridgeReply = function (data) {
@@ -1523,6 +1534,33 @@ section, li { contain:layout style; }
     document.body.classList.remove('mode-settings', 'mode-log')
     if (name) document.body.classList.add('mode-' + name)
   }
+
+  // 设置分四类，切一次记住下次进来还在这一页。
+  var settingsTabs = byId('settings-tabs')
+  function setPane(name) {
+    if (!settingsTabs) return
+    Array.prototype.forEach.call(settingsTabs.querySelectorAll('button[data-pane]'), function (button) {
+      var on = button.getAttribute('data-pane') === name
+      button.classList.toggle('on', on)
+      button.setAttribute('aria-selected', String(on))
+    })
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-pane'), function (pane) {
+      pane.hidden = pane.getAttribute('data-pane') !== name
+    })
+    try { localStorage.setItem('settingsPane', name) } catch (e) {}
+  }
+  if (settingsTabs) {
+    settingsTabs.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-pane]')
+      if (button) setPane(button.getAttribute('data-pane'))
+    })
+    var savedPane = 'card'
+    try { savedPane = localStorage.getItem('settingsPane') || 'card' } catch (e) {}
+    setPane(savedPane)
+  }
+  if (byId('open-repo')) byId('open-repo').addEventListener('click', function () { notify('openRepo', {}) })
+  if (byId('open-folder')) byId('open-folder').addEventListener('click', function () { notify('openDataFolder', {}) })
+
   byId('gear').addEventListener('click', function () {
     if (!byId('searchrow').hidden) byId('search-toggle').click()
     var box = byId('settings')

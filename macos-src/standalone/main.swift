@@ -42,6 +42,13 @@ func lunarLabel(_ date: Date) -> String {
     return (parts.leap ? "闰" : "") + lunarMonths[parts.month - 1] + lunarDays[parts.day - 1]
 }
 func parseMonthDay(_ text: String) -> Date? { dayFormatter.date(from: text) }
+/// 卡片右侧那一列：今年只写 12/24，跨年补上年份。
+func compactDate(_ date: Date, now: Date = Date()) -> String {
+    let c = Calendar.current
+    let y = c.component(.year, from: date), ny = c.component(.year, from: now)
+    let m = c.component(.month, from: date), d = c.component(.day, from: date)
+    return y == ny ? "\(m)/\(d)" : "\(y)/\(m)/\(d)"
+}
 func todoDueDate(_ todo: [String: Any]) -> Date? {
     let due = todo["due"] as? String ?? ""
     guard !due.isEmpty else { return nil }
@@ -733,6 +740,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         case "openDataFolder":
             NSWorkspace.shared.open(dataDirectory)
             return nil
+        case "openRepo":
+            if let url = URL(string: "https://github.com/cykx-ok/calendar_helper") { NSWorkspace.shared.open(url) }
+            return nil
         default:
             return "未知操作"
         }
@@ -1176,6 +1186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             let title: String
             let detail: String
             let trailing: String
+            let date: String
             let order: Int
         }
         var specials: [Special] = []
@@ -1187,6 +1198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                                     title: age > 0 ? "\(name) \(age) 岁" : name,
                                     detail: days == 0 ? "今天生日" : "\(days) 天后生日",
                                     trailing: days == 0 ? "今天" : "\(days) 天后",
+                                    date: birthdayNext(item, from: now).map { compactDate($0, now: now) } ?? "",
                                     order: days))
         }
         for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
@@ -1213,12 +1225,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 }
             }
             if let best {
+                let when = Calendar.current.date(byAdding: .day, value: best.0, to: now) ?? now
                 specials.append(Special(kind: "event", title: best.1, detail: best.2,
-                                        trailing: best.0 == 0 ? "今天" : "还有 \(best.0) 天",
+                                        trailing: best.0 == 0 ? "今天" : (best.0 >= 365 ? "\(best.0) 天后" : "还有 \(best.0) 天"),
+                                        date: compactDate(when, now: now),
                                         order: best.0))
             } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
                 specials.append(Special(kind: "event", title: title, detail: "已经 \(since) 天",
-                                        trailing: "已 \(since) 天", order: 100000))
+                                        trailing: "已 \(since) 天",
+                                        date: parseMonthDay(item["date"] as? String ?? "").map { compactDate($0, now: now) } ?? "",
+                                        order: 100000))
             }
         }
         specials.sort {
@@ -1252,6 +1268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             item.kind = special.kind
             item.title = special.title
             item.trailing = special.trailing
+            item.date = special.date
             item.order = special.order
             all.append(item)
         }
@@ -1265,6 +1282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             var trailing = todo["label"] as? String ?? ""
             if trailing.isEmpty { trailing = "无日期" }
             item.trailing = trailing
+            item.date = todoDueDate(todo).map { compactDate($0, now: now) } ?? ""
             item.order = todoDueDate(todo).map { days(now, $0) } ?? 9997
             if item.late && item.order >= 0 { item.order = -1 }
             all.append(item)
