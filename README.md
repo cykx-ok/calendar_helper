@@ -43,23 +43,35 @@
 
 ## 桌面组件
 
-<p align="center"><img src="screenshots/mac-card-specials.png" width="356" alt="macOS 宽卡：生日与纪念日按距离今天排序，放不下的折成一行"></p>
+<p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="同一个组件在汇总、待办、生日、纪念日之间切换"></p>
 
-**生日和纪念日现在同处一张卡**。两者合成「特殊节点」，按距离今天的天数升序排列，今天到期的排最上面；设置里能决定显示几个：1 个、2 个（默认）、3 个，或者全部。卡片放不下的部分折成一行「共 6 个 · 还有 4 个」，点一下进应用看全部。
+**一张卡只讲一件事**。每个组件自己挑内容，桌面上可以同时摆几张，各看各的：
 
-| Android · 宽卡 | Android · 大卡 | Android · 月历 |
-|:---:|:---:|:---:|
-| <img src="screenshots/android-card-wide.png" width="240" alt="安卓宽卡：小满今天生日、在一起今天第 2557 天"> | <img src="screenshots/android-card-large.png" width="240" alt="安卓大卡：特殊节点与待办混排，底部还有 4 个"> | <img src="screenshots/android-card-month.png" width="240" alt="安卓月历：生日、纪念日、待办三种颜色的小点"> |
+| 汇总 | 待办 | 生日 | 纪念日 |
+|:---:|:---:|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="176" alt="汇总卡：生日、纪念日、待办混排，今天排最上面"> | <img src="screenshots/android-cards-todo.png" width="176" alt="待办卡：只有清单，逾期那行标红"> | <img src="screenshots/android-cards-birthday.png" width="176" alt="生日卡：姓名、岁数、剩余天数"> | <img src="screenshots/android-cards-event.png" width="176" alt="纪念日卡：已经多少天、还有多少天"> |
 
-打开 **设置 → 桌面组件**，先看预览再摆上桌面。组件和应用可以用不同颜色；纯色、通透、磨砂三种材质可选，Android 通过透明度模拟玻璃效果。
+- **汇总**　生日、纪念日、待办混排，今天到期的最上面；放不下的折成一行「共 7 个特殊节点 · 还有 5 个」。
+- **待办**　只有清单。以前生日多了会把待办挤掉，现在各占一张，逾期那行单独标红。
+- **生日 / 纪念日**　各占一张，右边是剩余天数：「今天」「3 天」「已 1016 天」。
+
+添加组件时先翻页挑内容——每页都是真卡片预览，左右滑或点两侧箭头，挑好再摆上桌面。放上去之后右键 →「显示内容」，随时在四种之间换。
+
+尺寸四档：小卡 2×2、横条 4×2、概览 4×4、月历 4×4。月历把待办、生日、纪念日画成三种颜色的小点，一眼看出这个月哪天有事。
+
+| 概览 4×4 | 月历 4×4 |
+|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="240" alt="概览卡：日期、标签、五行内容、底部统计"> | <img src="screenshots/android-cards-month.png" width="240" alt="月历卡：整月格子，三种颜色的小点"> |
+
+组件和应用可以用不同颜色；纯色、通透、磨砂三种材质可选，Android 通过透明度模拟玻璃效果。打开 **设置 → 桌面组件** 可以先看预览再摆上桌面。
 
 | macOS · 组件预览 | Android · 晴海首页 |
 |:---:|:---:|
 | <img src="screenshots/mac-studio.png" width="432" alt="月历组件预览、七种配色、材质和隐私模式"> | <img src="screenshots/android-day.png" width="312" alt="安卓窄屏周历、快速新增待办和生日表单"> |
 
-<sub>页面截图来自两端的界面模板，使用模拟数据桥；桌面卡片由 macOS 原生绘制。</sub>
+<sub>卡片截图来自真实运行的 Android 端，数据是演示数据；macOS 卡片由 AppKit 原生绘制。</sub>
 
-**macOS**　按住卡片拖动，松手时靠近屏幕边缘会吸附，按住 `Option` 松开可跳过。右键锁定位置或移到四角。用「添加当前款式」再放一张卡，单独换色或专门显示生日、纪念日倒计时。宽卡上点圆圈即可完成待办。卡片由 AppKit 绘制，不在 WidgetKit 组件库中。
+**macOS**　按住卡片拖动，松手时靠近屏幕边缘会吸附，按住 `Option` 松开可跳过。右键锁定位置或移到四角，也在这里切「显示内容」：汇总、待办、生日、纪念日。用「新增组件」再放一张卡，单独换色或专门显示生日、纪念日。宽卡上点圆圈即可完成待办。卡片由 AppKit 绘制，不在 WidgetKit 组件库中。
 
 **Android**　可选小卡、宽卡、大卡和月历。轻点组件上的小鱼或 `◐` 单独切换配色，循环后恢复全局设置。部分桌面不支持第三方组件，可改用浮窗或壁纸卡片。浮窗需要悬浮权限，「总在最后」还需要使用情况访问权限。
 
@@ -67,11 +79,11 @@
 
 ## 下载
 
-| 稳定版 v3.1 | 系统要求 | 说明 |
+| 稳定版 v3.2 | 系统要求 | 说明 |
 |---|---|---|
-| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-macos-v3.1.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
-| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-android-v3.1.apk) | Android 8.0+ | 覆盖安装不掉数据 |
-| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-ios-v3.1.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
+| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-macos-v3.2.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
+| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-android-v3.2.apk) | Android 8.0+ | 覆盖安装不掉数据 |
+| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-ios-v3.2.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
 首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。iOS 版把未来 45 天的提醒提前排进系统通知队列。
 
@@ -164,23 +176,35 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-<p align="center"><img src="screenshots/mac-card-specials.png" width="356" alt="macOS wide card with birthdays and anniversaries sorted by how soon they are"></p>
+<p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="One widget switching between overview, todos, birthdays and anniversaries"></p>
 
-**Birthdays and anniversaries now share one card.** Both become "special dates", sorted by days from today, with whatever lands today on top. Settings decides how many to show — 1, 2 (default), 3 or all. Anything that no longer fits folds into one line such as "共 6 个 · 还有 4 个"; tap it to see the full list in the app.
+**One card, one job.** Each widget picks its own content, so a desktop can hold several cards side by side:
 
-| Android · wide | Android · large | Android · month |
-|:---:|:---:|:---:|
-| <img src="screenshots/android-card-wide.png" width="240" alt="Android wide card: a birthday today and an anniversary on day 2557"> | <img src="screenshots/android-card-large.png" width="240" alt="Android large card mixing special dates with tasks"> | <img src="screenshots/android-card-month.png" width="240" alt="Android month widget with three dot colours for tasks, birthdays and anniversaries"> |
+| Overview | Todos | Birthdays | Anniversaries |
+|:---:|:---:|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="176" alt="Overview card mixing birthdays, anniversaries and tasks, today first"> | <img src="screenshots/android-cards-todo.png" width="176" alt="Todo card: a plain list, overdue row in red"> | <img src="screenshots/android-cards-birthday.png" width="176" alt="Birthday card with name, age and days left"> | <img src="screenshots/android-cards-event.png" width="176" alt="Anniversary card showing days passed and days left"> |
 
-Open **Settings → Desktop card** to preview a card before putting it on the desktop. The card and the app can use different colours, and solid, translucent or frosted materials are all available; Android simulates glass with opacity.
+- **Overview** — birthdays, anniversaries and tasks in one list, whatever lands today on top; the rest folds into "共 7 个特殊节点 · 还有 5 个".
+- **Todos** — the list only. Birthdays used to push tasks out of the card; now they get their own card, and overdue rows are marked in accent colour.
+- **Birthdays / Anniversaries** — one card each, with the days left on the right: "今天", "3 天", "已 1016 天".
+
+When you add a widget you first page through the contents — every page is a real card preview, swipe sideways or tap the arrows — then drop it on the desktop. Later, right-click the widget → "显示内容" to switch at any time.
+
+Four sizes: small 2×2, wide 4×2, large 4×4 and month 4×4. The month card paints tasks, birthdays and anniversaries as three dot colours, so a busy day is visible at a glance.
+
+| Large 4×4 | Month 4×4 |
+|:---:|:---:|
+| <img src="screenshots/android-cards-all.png" width="240" alt="Large card: date, label, five rows and a footer summary"> | <img src="screenshots/android-cards-month.png" width="240" alt="Month card with the whole grid and three dot colours"> |
+
+The card and the app can use different colours, and solid, translucent or frosted materials are all available; Android simulates glass with opacity. Open **Settings → Desktop card** to preview a card before putting it on the desktop.
 
 | macOS · card preview | Android · daylight home |
 |:---:|:---:|
 | <img src="screenshots/mac-studio.png" width="432" alt="Month widget preview, seven colour schemes, materials and privacy mode"> | <img src="screenshots/android-day.png" width="312" alt="Android narrow layout with week strip, quick add and birthday form"> |
 
-<sub>Screenshots come from both UI templates with sample data; desktop cards are drawn natively by macOS.</sub>
+<sub>Card screenshots come from the real Android build running on a device, with sample data; macOS cards are drawn natively with AppKit.</sub>
 
-**macOS** — drag the card to move it; release near a screen edge to snap, or hold `Option` while releasing to skip the snap. Right-click to lock the position or jump to a corner. "Add this style" places a second card that can use another colour or show only birthdays and anniversaries. Tap the circle on a wide card to complete a task. Cards are drawn with AppKit and do not appear in the WidgetKit gallery.
+**macOS** — drag the card to move it; release near a screen edge to snap, or hold `Option` while releasing to skip the snap. Right-click to lock the position, jump to a corner, or pick what the card shows: overview, todos, birthdays or anniversaries. "Add widget" places a second card that can use another colour or focus on one content type. Tap the circle on a wide card to complete a task. Cards are drawn with AppKit and do not appear in the WidgetKit gallery.
 
 **Android** — small, wide, large and month widgets. Tap the fish or `◐` on a widget to cycle its own colour scheme, then fall back to the global setting. Some launchers refuse third-party widgets; the floating card or the wallpaper card are the fallbacks. The floating card needs the overlay permission, and "always at the back" also needs usage access.
 
@@ -188,11 +212,11 @@ Open **Settings → Desktop card** to preview a card before putting it on the de
 
 ### Downloads
 
-| Stable v3.1 | Requirements | Notes |
+| Stable v3.2 | Requirements | Notes |
 |---|---|---|
-| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-macos-v3.1.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
-| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-android-v3.1.apk) | Android 8.0+ | Installs over the old build, data kept |
-| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-ios-v3.1.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
+| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-macos-v3.2.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
+| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-android-v3.2.apk) | Android 8.0+ | Installs over the old build, data kept |
+| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.2/calendar-helper-ios-v3.2.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
 Allow notifications on first launch. Android also needs exact-alarm permission, and some devices limit background work. The Mac build reminds you only while the menu bar app runs. The iOS build queues the next 45 days of reminders into the system notification centre.
 

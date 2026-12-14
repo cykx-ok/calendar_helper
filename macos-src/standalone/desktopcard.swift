@@ -306,7 +306,7 @@ final class DesktopCard: NSObject {
             let modes = NSMenu()
             menu.addItem(withTitle: "显示内容", action: nil, keyEquivalent: "").submenu = modes
             let selected = defaults.string(forKey: focusKey) ?? "all"
-            for (value, name) in [("all", "综合"), ("birthday", "生日倒计时"), ("event", "纪念日倒计时")] {
+            for (value, name) in [("all", "汇总"), ("todo", "待办"), ("birthday", "生日"), ("event", "纪念日")] {
                 add(name, "focus:" + value, checked: value == selected, to: modes)
             }
         }
@@ -379,12 +379,40 @@ final class DesktopCard: NSObject {
                 content.theme = theme
             }
             if card.id != nil, let focus = defaults.string(forKey: card.focusKey), focus != "all" {
-                let birthday = focus == "birthday"
-                content.items = []
-                content.canAdd = false
-                content.summary = birthday ? "生日倒计时" : "纪念日倒计时"
-                content.next = content.privateMode ? "隐私模式" : (birthday ? content.birthdayLine : content.eventLine)
-                content.marks = content.marks.mapValues { $0.intersection([birthday ? .birthday : .event]) }
+                let all: [CardItem]
+                let title: String
+                switch focus {
+                case "todo":
+                    all = content.todoItems
+                    title = all.isEmpty ? "待办 · 空" : "待办 · \(all.count) 项"
+                case "birthday":
+                    all = content.birthdayItems
+                    title = "生日 · \(all.count) 位"
+                default:
+                    all = content.eventItems
+                    title = "纪念日 · \(all.count) 个"
+                }
+                content.canAdd = focus == "todo"
+                content.summary = content.privateMode ? "内容已隐藏" : title
+                content.items = content.privateMode ? [] : all
+                let shown = min(all.count, 3)
+                if all.count > shown {
+                    content.overflow = "共 \(all.count) 个 · 还有 \(all.count - shown) 个"
+                } else {
+                    content.overflow = ""
+                }
+                if content.privateMode {
+                    content.next = "隐私模式"
+                } else if focus == "todo" {
+                    content.next = all.isEmpty ? "没有待办，点 + 添加" : (all.first.map { $0.label.isEmpty ? $0.title : "\($0.title) · \($0.label)" } ?? "")
+                } else if focus == "birthday" {
+                    content.next = all.isEmpty ? "还没有记生日" : content.birthdayLine
+                } else {
+                    content.next = all.isEmpty ? "还没有记纪念日" : content.eventLine
+                }
+                content.marks = content.marks.mapValues {
+                    $0.intersection(focus == "birthday" ? [.birthday] : focus == "event" ? [.event] : [.todo])
+                }
             }
             card.view?.content = content
         }
@@ -458,6 +486,10 @@ struct CardContent {
     /// 一共几个生日/纪念日，以及放不下的那句「还有 N 个」。
     var specialTotal = 0
     var overflow = ""
+    /// 单内容卡（待办 / 生日 / 纪念日）用的完整清单，切换显示内容时直接换上去。
+    var todoItems: [CardItem] = []
+    var birthdayItems: [CardItem] = []
+    var eventItems: [CardItem] = []
 }
 
 final class CardView: NSView {

@@ -1252,8 +1252,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             return item
         }
         let rest = specials.count - visible
+        let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
         if rest == 0 {
-            let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
             rows += ordered.prefix(3 - rows.count).map { todo in
                 var item = CardItem()
                 item.id = todo["id"] as? String ?? ""
@@ -1267,6 +1267,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         content.specialTotal = specials.count
         content.overflow = rest > 0 ? "共 \(specials.count) 个 · 还有 \(rest) 个" : ""
         content.items = rows
+
+        // 单内容卡要的整份清单：待办按逾期优先，生日/纪念日按距离今天排。
+        content.todoItems = ordered.map { todo in
+            var item = CardItem()
+            item.id = todo["id"] as? String ?? ""
+            item.title = todo["title"] as? String ?? ""
+            item.label = todo["label"] as? String ?? ""
+            item.late = (todo["tone"] as? String ?? "") == "late"
+            item.done = todo["done"] as? Bool ?? false
+            return item
+        }
+        func specialItems(_ kind: String) -> [CardItem] {
+            specials.filter { $0.kind == kind }.map { special in
+                var item = CardItem()
+                item.kind = special.kind
+                item.title = special.title
+                item.label = special.detail
+                return item
+            }
+        }
+        content.birthdayItems = specialItems("birthday")
+        content.eventItems = specialItems("event")
         return content
     }
 

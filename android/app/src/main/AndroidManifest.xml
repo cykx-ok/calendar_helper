@@ -47,6 +47,18 @@
             android:configChanges="uiMode"
             android:screenOrientation="portrait" />
 
+        <activity
+            android:name=".CardGalleryActivity"
+            android:exported="false"
+            android:configChanges="uiMode"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".WidgetConfigureActivity"
+            android:exported="true"
+            android:configChanges="uiMode"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+
         <service
             android:name=".OverlayService"
             android:exported="false"
@@ -76,6 +88,7 @@
         <receiver
             android:name=".SmallWidget"
             android:exported="false"
+            android:configure="com.local.todobirthday.WidgetConfigureActivity"
             android:label="@string/widget_small_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -88,6 +101,7 @@
         <receiver
             android:name=".WideWidget"
             android:exported="false"
+            android:configure="com.local.todobirthday.WidgetConfigureActivity"
             android:label="@string/widget_wide_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -100,6 +114,7 @@
         <receiver
             android:name=".LargeWidget"
             android:exported="false"
+            android:configure="com.local.todobirthday.WidgetConfigureActivity"
             android:label="@string/widget_large_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -112,6 +127,7 @@
         <receiver
             android:name=".MonthWidget"
             android:exported="false"
+            android:configure="com.local.todobirthday.WidgetConfigureActivity"
             android:label="@string/widget_month_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

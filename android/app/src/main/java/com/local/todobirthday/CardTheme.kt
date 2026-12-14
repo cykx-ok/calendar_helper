@@ -59,22 +59,21 @@ internal class CardTheme(context: Context, name: String?, material: String = "so
         views.setTextColor(R.id.w_day, ink)
         views.setTextColor(R.id.w_month, secondary)
         views.setTextColor(R.id.w_lunar, secondary)
-        if (layout != R.layout.widget_wide) {
-            views.setTextColor(R.id.w_summary, ink)
-        }
-        if (layout != R.layout.widget_large) views.setInt(R.id.w_mark, "setBackgroundColor", accent)
-        if (layout == R.layout.widget_small) {
-            views.setTextColor(R.id.w_line, secondary)
-        } else {
+        views.setTextColor(R.id.w_label, accent)
+        if (layout != R.layout.widget_small) {
             views.setInt(R.id.w_divider, "setBackgroundColor", line)
             views.setTextColor(R.id.w_footer, secondary)
+            views.setTextColor(R.id.w_footer_left, secondary)
         }
-        if (layout == R.layout.widget_large) {
-            views.setInt(R.id.w_separator, "setBackgroundColor", line)
-            views.setTextColor(R.id.w_birthday_title, secondary)
-            views.setTextColor(R.id.w_event_title, secondary)
-            views.setTextColor(R.id.w_birthday, ink)
-            views.setTextColor(R.id.w_event, ink)
+        views.setTextColor(R.id.w_empty, secondary)
+        val rows = if (layout == R.layout.widget_large) 5 else if (layout == R.layout.widget_wide) 3 else 2
+        val rowIds = intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3, R.id.w_row4, R.id.w_row5)
+        val checkIds = intArrayOf(R.id.w_ck1, R.id.w_ck2, R.id.w_ck3, R.id.w_ck4, R.id.w_ck5)
+        val sideIds = intArrayOf(R.id.w_side1, R.id.w_side2, R.id.w_side3, R.id.w_side4, R.id.w_side5)
+        for (i in 0 until rows) {
+            views.setTextColor(rowIds[i], ink)
+            views.setTextColor(checkIds[i], secondary)
+            views.setTextColor(sideIds[i], secondary)
         }
         return views
     }

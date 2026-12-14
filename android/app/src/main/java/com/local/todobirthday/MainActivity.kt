@@ -119,6 +119,17 @@ class MainActivity : Activity() {
 
         highlight = intent?.getStringExtra("highlight") ?: ""
         focusInput = intent?.getBooleanExtra("focusInput", false) == true
+        // 从外部带着 openGuide 进来，直接打开卡片引导页（自测与截屏用，也可以在快捷方式里用）。
+        intent?.getStringExtra("openGuide")?.let { size ->
+            main.postDelayed({
+                startActivity(Intent(this, WidgetGuideActivity::class.java).putExtra("size", size))
+            }, 60)
+        }
+        intent?.getStringExtra("openGallery")?.let { mode ->
+            main.postDelayed({
+                startActivity(Intent(this, CardGalleryActivity::class.java).putExtra("openGallery", mode))
+            }, 60)
+        }
         WebView.setWebContentsDebuggingEnabled(true)
         web.loadUrl("file:///android_asset/ui.html")
 
@@ -149,6 +160,12 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         highlight = intent.getStringExtra("highlight") ?: ""
+        intent.getStringExtra("openGuide")?.let { size ->
+            startActivity(Intent(this, WidgetGuideActivity::class.java).putExtra("size", size))
+        }
+        intent.getStringExtra("openGallery")?.let {
+            startActivity(Intent(this, CardGalleryActivity::class.java))
+        }
         if (intent.getBooleanExtra("focusInput", false)) {
             web.evaluateJavascript("window.__focusInput && window.__focusInput()", null)
         }

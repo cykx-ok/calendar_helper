@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#F5F0E8</color>
+    <color name="paper_dark">#161210</color>
     <color name="terra">#B4562F</color>
     <color name="ink">#221E19</color>
     <color name="light_bg">#FFFCF7</color>

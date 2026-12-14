@@ -1,8 +1,30 @@
 # 更新记录 · Changelog
 
-版本号三端统一：Android `versionName` / `versionCode`（3.1 / 31）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.1（build 31）。
+版本号三端统一：Android `versionName` / `versionCode`（3.2 / 32）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.2（build 32）。
 
-Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.1 / 31), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.1 (build 31).
+Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.2 / 32), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.2 (build 32).
+
+## 3.2 · 2026-12-15
+
+主题：把「一张卡讲什么」交给你选。
+
+**中文**
+
+- 组件拆成四种内容：**汇总 / 待办 / 生日 / 纪念日**，每个组件实例自己记一种，桌面上可以同时放几张、各看各的。待办再也不会被生日挤掉：以前混排时生日一多，待办直接被推出卡片，现在它有自己的卡。
+- 添加组件时先翻页挑内容：每一页都是真卡片预览（和桌面上同一份布局），左右滑或点两侧箭头，选好再放进桌面；桌面上的组件右键 →「显示内容」随时改。
+- 版式重排成「一行标签 + 两列行」：顶部小字说明这张卡在讲什么（「待办 · 5 项 · 逾期 1」「生日 · 4 位」「纪念日 · 3 个」「生日 4 · 纪念日 3 · 待办 5」），每行左边标记（生日实心 ●、纪念日空心 ◦、待办 ○）、中间标题、右边右对齐的天数；底部只放一句统计，且没内容时整行隐藏。
+- 四种尺寸重画：小卡 2×2、横条 4×2、概览 4×4、月历 4×4，小卡从「一行挤」改成两行完整显示。
+- 修掉三处细节：逾期天数算成负数（显示「逾期 -2 天」）、纪念日超过三个月只写「N 个月后」、月历卡底部一行被裁。
+- macOS 卡片的右键菜单同步提供「汇总 / 待办 / 生日 / 纪念日」，切换后清单、配色圆点、底部统计一起换。
+
+**English**
+
+- Widgets now come in four contents — **overview, todos, birthdays, anniversaries** — stored per widget instance, so a desktop can hold several cards that each show one thing. Todos can no longer be pushed out by birthdays: in the old mixed layout a busy birthday list simply displaced them, and now they have their own card.
+- Adding a widget pages through the contents first: every page is a real card preview (the same layout the desktop gets), swipe sideways or tap the arrows, then place it. Later, right-click a widget → "显示内容" to change it.
+- The layout is rebuilt as "one label line + two-column rows": a small label states what the card is about ("待办 · 5 项 · 逾期 1", "生日 · 4 位", "纪念日 · 3 个"), each row has a marker (filled dot for birthdays, hollow ring for anniversaries, open circle for todos), a title and a right-aligned day count. The footer only carries one summary line and disappears when there is nothing to say.
+- All four sizes redrawn — small 2×2, wide 4×2, large 4×4, month 4×4 — and the small card now shows two complete rows instead of one cramped line.
+- Three fixes: overdue days were computed with the wrong sign ("逾期 -2 天"), anniversaries beyond a quarter only said "N 个月后", and the month card lost its last row.
+- The macOS card menu offers the same four contents, switching the list, the dot colours and the footer summary together.
 
 ## 3.1 · 2026-12-14
 
