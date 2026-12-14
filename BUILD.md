@@ -126,7 +126,21 @@ The page distinguishes platforms through `state.android`: Android gets native da
 
 1. Update `versionName` and `versionCode` in `android/app/build.gradle.kts`.
 2. Update `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `ios/CaiyuCalendar.xcodeproj/project.pbxproj`.
-3. The macOS version comes from the `VERSION` / `BUILD` variables in `build.sh` (3.0 / 30 by default); change the defaults or pass them on the command line.
+3. The macOS version comes from the `VERSION` / `BUILD` variables in `build.sh` (3.1 / 31 by default); change the defaults or pass them on the command line.
 4. Refresh `docs/CHANGELOG.md` and the download table in `README.md`.
 5. Produce all three artifacts: `bash macos-src/make-dmg.sh`, `bash android/build.sh && cp android/app/build/outputs/apk/debug/app-debug.apk dist/calendar-helper-android-v<version>.apk`, `bash ios/build.sh`.
 6. `git tag v<version>`, then create a Release with assets named `calendar-helper-macos-v<version>.dmg`, `calendar-helper-android-v<version>.apk` and `calendar-helper-ios-v<version>.ipa`.
+
+## 博客项目页 = README / The blog project page is the README
+
+`README.md` 是项目介绍的唯一版本。博客的项目详情页由它生成，改完 README 重新导入一次即可（博客仓库里跑）：
+
+```bash
+node tools/import-readme.mjs --repo cykx-ok/calendar_helper \
+  --readme ../calendar_helper/README.md --id 13 --title "菜鱼日历小助手" --write
+node tools/build.mjs
+```
+
+`README.md` is the single source for the project introduction. The blog project page is generated from it; after editing the README, re-run the importer in the blog repo (above) and rebuild. Relative image paths are rewritten to `raw.githubusercontent.com` links or copied into `assets/posts/`.
+
+功能类文章（`posts/14`、`posts/15`）是另外写的图文，不参与这次同步；改了功能再各自更新。

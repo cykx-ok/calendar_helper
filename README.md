@@ -124,7 +124,7 @@ bash ios/build.sh
 
 [构建与签名](BUILD.md) · [Mac 快捷键与组件操作](macos-src/README.md) · [iOS 端说明](ios/README.md) · [MIT 许可](LICENSE)
 
-[项目文章：把农历生日和没做完的事放回桌面](https://cykx-ok.github.io/posts/5/) · [博客项目页](https://cykx-ok.github.io/#projects)
+[功能速览：提醒、生日、组件](https://cykx-ok.github.io/posts/14/) · [多端说明](https://cykx-ok.github.io/posts/15/) · [博客项目页](https://cykx-ok.github.io/#project-calendar_helper)
 
 ---
 
