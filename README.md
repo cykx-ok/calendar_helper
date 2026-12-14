@@ -4,11 +4,11 @@
 
 # 菜鱼日历小助手
 
-**macOS 原生菜单栏日历 · Android 桌面小组件**
+**macOS 原生菜单栏日历 · Android 桌面小组件 · iPhone 应用**
 
 待办、农历生日和纪念日，保存在本机，无需账号。
 
-[下载稳定版](#下载) · [桌面组件](#桌面组件) · [从源码运行](#从源码运行) · [English](#english)
+[下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
 ### 不用打开主窗口，点一下菜单栏里的日历图标
 
@@ -27,7 +27,7 @@
 
 </div>
 
-> **截图展示的是 `main` 开发版**，使用示例日程。当前下载版仍是「日历小帮手」v2.5，尚不包含新主题和月历组件。
+> v3.0 起，三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
 
 ## 一眼看清今天
 
@@ -51,7 +51,7 @@
 |:---:|:---:|
 | <img src="screenshots/mac-studio.png" width="432" alt="月历组件预览、七种配色、材质和隐私模式"> | <img src="screenshots/android-day.png" width="312" alt="安卓窄屏周历、快速新增待办和生日表单"> |
 
-<sub>页面截图来自两端的界面模板，使用模拟数据桥；桌面卡片由 macOS 原生绘制。Android 图是窄屏预览，并非真机截图。</sub>
+<sub>页面截图来自两端的界面模板，使用模拟数据桥；桌面卡片由 macOS 原生绘制。</sub>
 
 **macOS**　按住卡片拖动，松手时靠近屏幕边缘会吸附，按住 `Option` 松开可跳过。右键锁定位置或移到四角。用「添加当前款式」再放一张卡，单独换色或专门显示生日、纪念日倒计时。宽卡上点圆圈即可完成待办。卡片由 AppKit 绘制，不在 WidgetKit 组件库中。
 
@@ -61,14 +61,28 @@
 
 ## 下载
 
-| 稳定版 v2.5 | 系统要求 |
-|---|---|
-| [下载 macOS ZIP](https://github.com/cykx-ok/calendar_helper/releases/download/v2.5/calendar-helper-macos-v2.5.zip) | macOS 14+ · Apple Silicon |
-| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v2.5/calendar-helper-android-v2.5.apk) | Android 8.0+ |
+| 稳定版 v3.0 | 系统要求 | 说明 |
+|---|---|---|
+| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-macos-v3.0.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
+| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-android-v3.0.apk) | Android 8.0+ | 覆盖安装不掉数据 |
+| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-ios-v3.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
-首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。
+首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。iOS 版把未来 45 天的提醒提前排进系统通知队列。
 
-[全部版本](../../releases) · [v2.5 界面和使用说明](https://github.com/cykx-ok/calendar_helper/blob/v2.5/README.md) · [更新记录](docs/CHANGELOG.md)
+[全部版本](../../releases) · [更新记录](docs/CHANGELOG.md) · [v2.5 界面说明](https://github.com/cykx-ok/calendar_helper/blob/v2.5/README.md)
+
+## iPhone 端
+
+| 首页 | 日期滚轮 |
+|:---:|:---:|
+| <img src="screenshots/ios-home.png" width="300" alt="iPhone 首页：深海主题的周历、待办分组和生日表单"> | <img src="screenshots/ios-picker.png" width="300" alt="iPhone 底部日期滚轮，深色底、薄荷绿「完成」按钮"> |
+
+iPhone 版和 Android 一样是「网页界面 + 原生外壳」，界面文件与 macOS 共用一份，所以三端的观感、文案和交互顺序一致。原生这一侧负责数据、提醒、日期时间滚轮和 JSON 导入导出。
+
+- **提醒**：iOS 不允许常驻后台轮询，数据一变就把未来 45 天该响的时刻排进系统通知；逾期每日汇总排成重复通知。
+- **日期**：点「日期」「时间」弹出系统滚轮，确认后直接填进待办。
+- **数据**：存在沙盒 `Documents/data/data.json`，「文件」App 里能看到；也可以在设置里导出、导入。
+- **暂缺**：首版没有主屏组件和灵动岛活动，设置里的「桌面组件」整组已隐藏，不会留下点不动的开关。
 
 ## 数据放在哪
 
@@ -78,28 +92,145 @@
 |---|---|
 | macOS | `~/Library/Application Support/日历小帮手/data.json`，更名后仍沿用旧目录 |
 | Android | 应用私有目录 `files/data/data.json`，卸载前请先导出 |
+| iOS | 沙盒 `Documents/data/data.json`，可在「文件」App 中拷贝 |
 
 ## 从源码运行
 
-Mac 需要 Xcode 命令行工具，Android 需要 JDK 17 和 Android SDK 35。按目标平台选择命令。Mac 上请先退出旧版，避免两个进程同时写入日程。
+Mac 需要 Xcode 命令行工具，Android 需要 JDK 17 和 Android SDK 35，iOS 需要 Xcode 16 以上。按目标平台选择命令。Mac 上请先退出旧版，避免两个进程同时写入日程。
 
 ```bash
-# macOS
+# macOS（默认装到 ~/Applications/菜鱼日历小助手.app）
 bash macos-src/standalone/build.sh
 open ~/Applications/菜鱼日历小助手.app --args --open-window
 
+# macOS 安装包
+bash macos-src/make-dmg.sh
+
 # Android
 bash android/build.sh
+
+# iOS（模拟器 / 未签名 IPA）
+bash ios/build.sh --sim
+bash ios/build.sh
 ```
 
-两端共享 `macos-src/standalone/` 下的 `ui.html`、`ocean.css` 和 `Fish.svg`。Android 构建脚本会同步这三份资源。原生组件分别使用 Swift 和 Kotlin 实现。
+三端共享 `macos-src/standalone/` 下的 `ui.html`、`ocean.css` 和 `Fish.svg`。Android 构建脚本会把它们同步进 assets，iOS 工程直接引用同一份文件。原生部分分别是 Swift、Kotlin、Swift。
 
-[构建与签名](BUILD.md) · [Mac 快捷键与组件操作](macos-src/README.md) · [MIT 许可](LICENSE)
+[构建与签名](BUILD.md) · [Mac 快捷键与组件操作](macos-src/README.md) · [iOS 端说明](ios/README.md) · [MIT 许可](LICENSE)
 
 [项目文章：把农历生日和没做完的事放回桌面](https://cykx-ok.github.io/posts/5/) · [博客项目页](https://cykx-ok.github.io/#projects)
 
+---
+
 ## English
 
-**Caiyu Calendar Helper** lives in the native macOS menu bar. Click the calendar icon to check the lunar date, complete tasks or change desktop cards without opening the main window. Android users can add home screen widgets. No account or cloud sync. Move your data between macOS and Android using JSON export and import.
+**Caiyu Calendar Helper** is a native macOS menu bar calendar, plus Android home screen widgets and an iPhone app. Todos, lunar birthdays and anniversaries stay on the device — no account, no cloud sync.
 
-The demo shows the development branch with sample data. It includes Ocean and Day themes, week and month views, and customizable widgets. The [v2.5 downloads](../../releases/tag/v2.5) still use the previous design. On macOS, desktop cards use AppKit rather than WidgetKit.
+[Download](#downloads) · [Desktop widgets](#desktop-widgets) · [iPhone](#iphone-app) · [Build from source](#build-from-source)
+
+### Check today without opening a window
+
+Click the calendar icon in the menu bar to see the date, the lunar date and today's tasks; click a task to complete it. The same menu can show or hide the desktop card, switch its style, or start the app at login.
+
+<img src="screenshots/mac-menubar.svg" width="336" alt="macOS menu bar: date, lunar date, tasks and desktop card menu">
+
+<sub>Native macOS menu bar · illustration</sub>
+
+### From week to month, from deep sea to daylight
+
+<img src="screenshots/caiyu.gif" width="540" alt="Deep sea theme with a swimming fish and twinkling stars, expanding to the month view, then switching to daylight">
+
+<sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
+
+> Since v3.0 all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
+
+### Today at a glance
+
+Click the month title to expand the whole month; click a day to filter. A new task inherits the selected day, and clicking the title again returns to everything. The sun and moon in the header switch appearance; with Reduce Motion enabled, the fish, stars and waves hold still.
+
+| Deep sea · today | Daylight · month |
+|:---:|:---:|
+| ![Week view with tasks and birthday countdown](screenshots/mac-ocean.png) | ![Month view with colour-coded tasks, birthdays and anniversaries](screenshots/mac-month.png) |
+
+- **Todos** — one-off, weekly or monthly. Unfinished work can remind you again after an interval, and overdue items get their own group.
+- **Birthdays** — enter a solar or lunar date and see the next birthday with the days left. Lunar conversion uses the system Chinese calendar.
+- **Anniversaries** — yearly dates, plus day 100, day 520 or your own milestones.
+
+### Desktop widgets
+
+<p align="center"><img src="screenshots/mac-wide.png" width="356" alt="Daylight wide card with date, lunar date and two tappable tasks"></p>
+
+Open **Settings → Desktop card** to preview a card before putting it on the desktop. The card and the app can use different colours, and solid, translucent or frosted materials are all available; Android simulates glass with opacity.
+
+| macOS · card preview | Android · daylight home |
+|:---:|:---:|
+| <img src="screenshots/mac-studio.png" width="432" alt="Month widget preview, seven colour schemes, materials and privacy mode"> | <img src="screenshots/android-day.png" width="312" alt="Android narrow layout with week strip, quick add and birthday form"> |
+
+<sub>Screenshots come from both UI templates with sample data; desktop cards are drawn natively by macOS.</sub>
+
+**macOS** — drag the card to move it; release near a screen edge to snap, or hold `Option` while releasing to skip the snap. Right-click to lock the position or jump to a corner. "Add this style" places a second card that can use another colour or show only birthdays and anniversaries. Tap the circle on a wide card to complete a task. Cards are drawn with AppKit and do not appear in the WidgetKit gallery.
+
+**Android** — small, wide, large and month widgets. Tap the fish or `◐` on a widget to cycle its own colour scheme, then fall back to the global setting. Some launchers refuse third-party widgets; the floating card or the wallpaper card are the fallbacks. The floating card needs the overlay permission, and "always at the back" also needs usage access.
+
+**When sharing your screen** — turn on privacy mode to hide names, titles and schedule markers inside the widgets. It does not hide the main window or system notifications, and lunar date, todos, birthdays and anniversaries can each be turned off separately.
+
+### Downloads
+
+| Stable v3.0 | Requirements | Notes |
+|---|---|---|
+| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-macos-v3.0.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
+| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-android-v3.0.apk) | Android 8.0+ | Installs over the old build, data kept |
+| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-ios-v3.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
+
+Allow notifications on first launch. Android also needs exact-alarm permission, and some devices limit background work. The Mac build reminds you only while the menu bar app runs. The iOS build queues the next 45 days of reminders into the system notification centre.
+
+[All releases](../../releases) · [Changelog](docs/CHANGELOG.md) · [v2.5 interface notes](https://github.com/cykx-ok/calendar_helper/blob/v2.5/README.md)
+
+### iPhone app
+
+| Home | Date wheel |
+|:---:|:---:|
+| <img src="screenshots/ios-home.png" width="300" alt="iPhone home: deep sea week view, grouped tasks and birthday form"> | <img src="screenshots/ios-picker.png" width="300" alt="iPhone bottom date wheel in dark navy with a mint Done button"> |
+
+The iPhone build uses the same "web UI + native shell" approach as Android, and shares the interface files with macOS, so wording, layout order and visual language stay identical across the three platforms. The native side owns storage, reminders, the date and time wheels, and JSON import/export.
+
+- **Reminders** — iOS does not allow a background timer, so every time the data changes the next 45 days of reminder times are queued as local notifications; the overdue daily summary is a repeating notification.
+- **Dates** — tapping "Date" or "Time" opens the system wheel and fills the value straight into the form.
+- **Data** — `Documents/data/data.json` inside the app sandbox, visible in the Files app, and exportable/importable from Settings.
+- **Not included yet** — no home screen widget or Dynamic Island activity in the first release; the whole "Desktop card" group is hidden in Settings instead of showing dead switches.
+
+### Where the data lives
+
+Schedules stay on each device and are not synced. Export JSON before switching devices and import it on the new one; backups contain plain-text schedules, so keep them safe.
+
+| Platform | Location |
+|---|---|
+| macOS | `~/Library/Application Support/日历小帮手/data.json` (the old folder is kept after the rename) |
+| Android | App-private `files/data/data.json` — export before uninstalling |
+| iOS | Sandbox `Documents/data/data.json` — copy it from the Files app |
+
+### Build from source
+
+macOS needs the Xcode command line tools, Android needs JDK 17 and Android SDK 35, iOS needs Xcode 16 or later. Quit the old Mac build first so two processes do not write the same file.
+
+```bash
+# macOS app (installs to ~/Applications/菜鱼日历小助手.app)
+bash macos-src/standalone/build.sh
+open ~/Applications/菜鱼日历小助手.app --args --open-window
+
+# macOS disk image
+bash macos-src/make-dmg.sh
+
+# Android
+bash android/build.sh
+
+# iOS (simulator / unsigned IPA)
+bash ios/build.sh --sim
+bash ios/build.sh
+```
+
+All three platforms share `ui.html`, `ocean.css` and `Fish.svg` from `macos-src/standalone/`. The Android build copies them into assets; the iOS target references the same files directly. Native layers are Swift, Kotlin and Swift.
+
+[Build and signing](BUILD.md) · [Mac shortcuts and card controls](macos-src/README.md) · [iOS notes](ios/README.md) · [MIT licence](LICENSE)
+
+[Blog post (Chinese): putting lunar birthdays and unfinished tasks back on the desktop](https://cykx-ok.github.io/posts/5/) · [Project page](https://cykx-ok.github.io/#projects)

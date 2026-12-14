@@ -4,3 +4,8 @@ local.properties
 *.iml
 .idea/
 .DS_Store
+dist/
+ios/build/
+*.xcuserdata
+xcuserdata/
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist

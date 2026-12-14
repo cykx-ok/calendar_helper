@@ -7,6 +7,8 @@ target="${1:-$HOME/Applications/菜鱼日历小助手.app}"
 staging="${target}.new"
 name="菜鱼日历小助手"
 bundle_id="com.local.todobirthday.app"
+version="${VERSION:-3.0}"
+build="${BUILD:-30}"
 
 mkdir -p "$(dirname "$target")"
 rm -rf "$staging"
@@ -33,8 +35,8 @@ cat > "$staging/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>$name</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>2.5</string>
-  <key>CFBundleVersion</key><string>25</string>
+  <key>CFBundleShortVersionString</key><string>${version}</string>
+  <key>CFBundleVersion</key><string>${build}</string>
   <key>LSUIElement</key><true/>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>

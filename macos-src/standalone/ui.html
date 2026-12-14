@@ -133,7 +133,8 @@ form input[type=text] { flex:1 1 100%; height:32px; }
 .android .chip { min-height:32px; }
 #leap-row[hidden] { display:none; }
 /* 安卓用原生选择器，网页里这两个输入框只负责存值 */
-.android #todo-date, .android #todo-time { display:none; }
+.android #todo-date, .android #todo-time,
+body.ios #todo-date, body.ios #todo-time { display:none; }
 #todo-when[hidden] { display:none; }
 button { height:30px; padding:0 14px; border:0; border-radius:9px; background:var(--terra);
   color:var(--terra-ink); font:inherit; font-size:12px; font-weight:500; cursor:pointer;
@@ -203,6 +204,7 @@ section > .field:last-of-type { border-bottom:0; }
 #event-ms-custom::placeholder { color:var(--ink3); }
 body.android #event-date { display:none; }
 body.android #event-date-chip { display:inline-flex; }
+
 
 #log-section ul { list-style:none; margin:0; padding:0; }
 #log-section li.log { display:flex; gap:10px; padding:8px 2px; border-bottom:1px solid var(--line);
@@ -329,7 +331,7 @@ section, li { contain:layout style; }
 
     <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
 
-    <p class="group-title">桌面组件</p>
+    <p class="group-title" id="card-group-title">桌面组件</p>
     <div id="card-studio">
       <div id="card-stage">
         <img id="card-preview" alt="桌面组件预览" hidden>
@@ -1225,19 +1227,27 @@ section, li { contain:layout style; }
     byId('show-events').checked = setting('widgetShowEvents', true) !== false
     byId('overdue-daily').checked = setting('overdueDaily', true) !== false
     var android = state.android || null
-    byId('android-notify-row').hidden = !android || android.notifications === true
-    byId('android-exact-row').hidden = !android || android.exactAlarm === true
-    byId('android-test-row').hidden = !android || android.notifications !== true
+    // iOS 复用安卓那套手机排版和触控尺寸，但不该出现安卓专属的设置项。
+    var ios = !!(android && android.platform === 'ios')
+    byId('android-notify-row').hidden = ios || !android || android.notifications === true
+    byId('android-exact-row').hidden = ios || !android || android.exactAlarm === true
+    byId('android-test-row').hidden = ios || !android || android.notifications !== true
     document.body.classList.toggle('android', !!android)
+    document.body.classList.toggle('ios', ios)
     byId('todo-when').hidden = !android
     byId('tooltip-field').hidden = !!android
-    byId('data-hint').textContent = android
-      ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
-      : '数据存在本机，导出后可以带到别的设备'
-    byId('widget-row').hidden = !android
+    byId('data-hint').textContent = ios
+      ? '数据保存在本机应用内，导出后可带到其他设备'
+      : android
+        ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
+        : '数据存在本机，导出后可以带到别的设备'
+    byId('widget-row').hidden = ios || !android
+    // iOS 首版没有主屏组件，整组「桌面组件」先收起来，免得点开全是死设置。
+    byId('card-group-title').hidden = ios
+    byId('card-studio').hidden = ios
     syncCardPreview(false)
-  byId('wp-row').hidden = !android
-  byId('wp-size-row').hidden = !android || !(android && android.wallpaper === true)
+  byId('wp-row').hidden = ios || !android
+  byId('wp-size-row').hidden = ios || !android || !(android && android.wallpaper === true)
   if (android) byId('wp-toggle').checked = android.wallpaper === true
   if (android) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-wpsize]'), function (chip) {
@@ -1245,8 +1255,8 @@ section, li { contain:layout style; }
       chip.setAttribute('aria-pressed', on ? 'true' : 'false')
     })
   }
-  byId('overlay-row').hidden = !android
-  byId('overlay-scope-row').hidden = !android
+  byId('overlay-row').hidden = ios || !android
+  byId('overlay-scope-row').hidden = ios || !android
   if (android) byId('overlay-toggle').checked = android.overlay === true
   if (android) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-scope]'), function (chip) {
@@ -1254,7 +1264,7 @@ section, li { contain:layout style; }
       chip.setAttribute('aria-pressed', on ? 'true' : 'false')
     })
   }
-    byId('android-version-row').hidden = !android
+    byId('android-version-row').hidden = ios || !android
     byId('android-version').textContent = android && android.version ? android.version + ' · 提醒由系统闹钟触发' : ''
     syncWhenChips()
     syncSettingChips()

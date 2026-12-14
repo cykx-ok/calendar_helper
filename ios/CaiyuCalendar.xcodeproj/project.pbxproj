@@ -1,0 +1,280 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AAAA00000000000000000020 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA00000000000000000008 /* App.swift */; };
+		AAAA00000000000000000021 /* WebShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA00000000000000000009 /* WebShell.swift */; };
+		AAAA00000000000000000022 /* CalendarLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000A /* CalendarLogic.swift */; };
+		AAAA00000000000000000023 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000B /* Store.swift */; };
+		AAAA00000000000000000024 /* CalendarActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000C /* CalendarActions.swift */; };
+		AAAA00000000000000000025 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000D /* Reminders.swift */; };
+		AAAA0000000000000000002A /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAA00000000000000000012 /* SceneDelegate.swift */; };
+		AAAA00000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000E /* Assets.xcassets */; };
+		AAAA00000000000000000027 /* ui.html in Resources */ = {isa = PBXBuildFile; fileRef = AAAA0000000000000000000F /* ui.html */; };
+		AAAA00000000000000000028 /* ocean.css in Resources */ = {isa = PBXBuildFile; fileRef = AAAA00000000000000000010 /* ocean.css */; };
+		AAAA00000000000000000029 /* Fish.svg in Resources */ = {isa = PBXBuildFile; fileRef = AAAA00000000000000000011 /* Fish.svg */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AAAA00000000000000000005 /* 菜鱼日历小助手.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "菜鱼日历小助手.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAAA00000000000000000008 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		AAAA00000000000000000009 /* WebShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebShell.swift; sourceTree = "<group>"; };
+		AAAA0000000000000000000A /* CalendarLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarLogic.swift; sourceTree = "<group>"; };
+		AAAA0000000000000000000B /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		AAAA0000000000000000000C /* CalendarActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarActions.swift; sourceTree = "<group>"; };
+		AAAA0000000000000000000D /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
+		AAAA0000000000000000000E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AAAA0000000000000000000F /* ui.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = ui.html; path = "../macos-src/standalone/ui.html"; sourceTree = "<group>"; };
+		AAAA00000000000000000010 /* ocean.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = ocean.css; path = "../macos-src/standalone/ocean.css"; sourceTree = "<group>"; };
+		AAAA00000000000000000012 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		AAAA00000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AAAA00000000000000000011 /* Fish.svg */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = "Fish.svg"; path = "../macos-src/standalone/Fish.svg"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AAAA00000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AAAA00000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				AAAA00000000000000000006 /* CaiyuCalendar */,
+				AAAA00000000000000000007 /* Shared */,
+				AAAA00000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AAAA00000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AAAA00000000000000000005 /* 菜鱼日历小助手.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AAAA00000000000000000006 /* CaiyuCalendar */ = {
+			isa = PBXGroup;
+			children = (
+				AAAA00000000000000000008 /* App.swift */,
+				AAAA00000000000000000009 /* WebShell.swift */,
+				AAAA0000000000000000000A /* CalendarLogic.swift */,
+				AAAA0000000000000000000B /* Store.swift */,
+				AAAA0000000000000000000C /* CalendarActions.swift */,
+				AAAA0000000000000000000D /* Reminders.swift */,
+				AAAA00000000000000000012 /* SceneDelegate.swift */,
+				AAAA0000000000000000000E /* Assets.xcassets */,
+				AAAA00000000000000000013 /* Info.plist */,
+			);
+			path = CaiyuCalendar;
+			sourceTree = "<group>";
+		};
+		AAAA00000000000000000007 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				AAAA0000000000000000000F /* ui.html */,
+				AAAA00000000000000000010 /* ocean.css */,
+				AAAA00000000000000000011 /* Fish.svg */,
+			);
+			name = "共用界面（macos-src/standalone）";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AAAA00000000000000000004 /* CaiyuCalendar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAA00000000000000000041 /* Build configuration list for PBXNativeTarget "CaiyuCalendar" */;
+			buildPhases = (
+				AAAA00000000000000000030 /* Sources */,
+				AAAA00000000000000000031 /* Frameworks */,
+				AAAA00000000000000000032 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CaiyuCalendar;
+			productName = CaiyuCalendar;
+			productReference = AAAA00000000000000000005 /* 菜鱼日历小助手.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AAAA00000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					AAAA00000000000000000004 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = AAAA00000000000000000040 /* Build configuration list for PBXProject "CaiyuCalendar" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = AAAA00000000000000000002;
+			productRefGroup = AAAA00000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AAAA00000000000000000004 /* CaiyuCalendar */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AAAA00000000000000000032 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAA00000000000000000026 /* Assets.xcassets in Resources */,
+				AAAA00000000000000000027 /* ui.html in Resources */,
+				AAAA00000000000000000028 /* ocean.css in Resources */,
+				AAAA00000000000000000029 /* Fish.svg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AAAA00000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAA00000000000000000020 /* App.swift in Sources */,
+				AAAA00000000000000000021 /* WebShell.swift in Sources */,
+				AAAA00000000000000000022 /* CalendarLogic.swift in Sources */,
+				AAAA00000000000000000023 /* Store.swift in Sources */,
+				AAAA00000000000000000024 /* CalendarActions.swift in Sources */,
+				AAAA00000000000000000025 /* Reminders.swift in Sources */,
+				AAAA0000000000000000002A /* SceneDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AAAA00000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AAAA00000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AAAA00000000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 30;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaiyuCalendar/Info.plist;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.todobirthday.ios;
+				PRODUCT_NAME = "菜鱼日历小助手";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAAA00000000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 30;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CaiyuCalendar/Info.plist;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.todobirthday.ios;
+				PRODUCT_NAME = "菜鱼日历小助手";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AAAA00000000000000000040 /* Build configuration list for PBXProject "CaiyuCalendar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAA00000000000000000042 /* Debug */,
+				AAAA00000000000000000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAA00000000000000000041 /* Build configuration list for PBXNativeTarget "CaiyuCalendar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAA00000000000000000044 /* Debug */,
+				AAAA00000000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AAAA00000000000000000001 /* Project object */;
+}

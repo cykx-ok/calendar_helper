@@ -1,13 +1,36 @@
 # 更新记录 · Changelog
 
-版本号跟着 Android `versionName`（`versionCode = 25`）。macOS 的 app 包与它同号。
+版本号三端统一：Android `versionName` / `versionCode`（3.0 / 30）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.0（build 30）。
 
-## 开发中 · 未发布
+## 3.0 · 2026-12-14
+
+三端一起发版：macOS 出 DMG，Android 出 APK，iOS 首次上线出 IPA。
+
+**中文**
 
 - 更名为「菜鱼日历小助手」，保留原有应用标识和数据位置。
 - 新增深海、晴海主题与减少动态效果支持；周历和月历可切换，选择日期后新建待办会自动填入日期。
 - 新增组件预览、月历、独立配色、材质、内容开关和隐私模式。
 - macOS 可拖动、吸附、锁定多张卡片，宽卡可直接完成待办；Android 系统组件可单独切换配色。
+- **新增 iOS 端**：`ios/` 是一个完整的 Xcode 工程，复用同一份 `ui.html` / `ocean.css` / `Fish.svg`，Swift 侧实现数据、提醒、日期时间滚轮和 JSON 导入导出。
+- iOS 提醒按「未来 45 天排队」实现：数据一变就重排 `UNUserNotificationCenter`，逾期每日汇总用重复通知；点通知会高亮对应条目。
+- iOS 首版没有主屏组件，设置里的「桌面组件」整组隐藏；未签名 IPA 需要自签安装。
+- `ui.html` 增加 iOS 分支：沿用手机排版和 38px 触控高度，收起安卓专属设置项（浮窗、壁纸卡片、精准闹钟），日期时间改用原生滚轮。
+- 新增 `macos-src/make-dmg.sh`、`ios/build.sh`；版本号从脚本参数读取，不用再改两处。
+- README 全文中英双语，下载表覆盖三端。
+
+**English**
+
+- Renamed to **Caiyu Calendar Helper**; the bundle identifier and data location are unchanged.
+- New deep-sea and daylight themes with Reduce Motion support; week and month views, and a new task inherits the selected day.
+- Card preview, month widget, per-widget colour schemes, materials, content switches and privacy mode.
+- macOS cards can be dragged, snapped, locked and stacked; a wide card completes tasks directly. Android widgets can switch their own colour scheme.
+- **New iOS app**: `ios/` is a full Xcode project that reuses the same `ui.html` / `ocean.css` / `Fish.svg`, with Swift handling storage, reminders, the date/time wheels and JSON import/export.
+- iOS reminders are queued 45 days ahead into `UNUserNotificationCenter` whenever the data changes; the overdue daily summary is a repeating notification, and tapping one highlights the matching row.
+- The first iOS release has no home screen widget, so the whole desktop-card group is hidden in Settings. The IPA is unsigned and needs self-signing.
+- `ui.html` gained an iOS branch: phone layout and 38px touch targets are kept, Android-only settings (floating card, wallpaper card, exact alarms) are hidden, and dates use the native wheels.
+- New scripts `macos-src/make-dmg.sh` and `ios/build.sh`; the version now comes from script arguments.
+- README is fully bilingual, and the download table covers all three platforms.
 
 ## 2.5 · 2026-12-10
 
