@@ -2,6 +2,10 @@
 # iOS 打包：默认出未签名 IPA（本机没有开发者证书，装到手机需要用 AltStore / Sideloadly 自签）。
 #   bash ios/build.sh          打包 IPA 到 dist/
 #   bash ios/build.sh --sim    编译到模拟器并安装启动，方便看界面
+# iOS packaging: produces an unsigned IPA by default (no developer certificate here; self-sign with
+# AltStore / Sideloadly before installing on a phone).
+#   bash ios/build.sh          build the IPA into dist/
+#   bash ios/build.sh --sim    build, install and launch in the simulator to check the UI
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"

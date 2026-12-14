@@ -1,6 +1,8 @@
 #!/bin/bash
 # 打 DMG：先编 .app，再把它和「应用程序」快捷方式一起塞进压缩镜像。
 # 用法：bash macos-src/make-dmg.sh [输出 .dmg 路径]
+# Build a DMG: compile the .app, then pack it into a compressed image together with an /Applications link.
+# Usage: bash macos-src/make-dmg.sh [output .dmg path]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"

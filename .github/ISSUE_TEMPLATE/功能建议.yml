@@ -1,29 +1,30 @@
-name: 想要什么功能
-description: 缺什么、哪里还能更省事，写在这儿。
-title: "[想法] "
+name: 想要什么功能 / Feature request
+description: 缺什么、哪里还能更省事，写在这儿。/ What is missing, what could be easier.
+title: "[想法 / Idea] "
 labels: ["enhancement"]
 body:
   - type: dropdown
     id: platform
     attributes:
-      label: 平台
+      label: 平台 / Platform
       options:
         - Android
         - macOS
-        - 两个都是
+        - iOS
+        - 多个都是 / More than one
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: 想要的功能
-      description: 一句话说清想要什么，再说说你现在的做法为什么别扭。
+      label: 想要的功能 / What you want
+      description: 一句话说清想要什么，再说说你现在的做法为什么别扭。/ One sentence on the wish, then why your current workaround feels awkward.
     validations:
       required: true
   - type: textarea
     id: more
     attributes:
-      label: 补充（可选）
-      description: 参考的截图、别的应用怎么做的、你愿意接受的代价（权限、耗电、包大小）。
+      label: 补充（可选）/ Anything else (optional)
+      description: 参考的截图、别的应用怎么做的、你愿意接受的代价（权限、耗电、包大小）。/ Reference screenshots, how other apps do it, and the cost you would accept (permissions, battery, package size).
     validations:
       required: false

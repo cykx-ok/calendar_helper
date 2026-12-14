@@ -1,8 +1,8 @@
 {
   "name": "@local/todo-birthday-reminders",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "本地待办、农历/公历生日、纪念日；共用 ui.html 的菜单栏程序，安卓版见 android/",
+  "description": "本地待办、农历/公历生日、纪念日；共用 ui.html 的菜单栏程序，安卓版见 android/，iOS 版见 ios/ — Local todos, lunar and Gregorian birthdays and anniversaries; a menu bar app sharing ui.html, with Android in android/ and iOS in ios/",
   "type": "module",
   "exports": {
     "./icon": "./icon.svg"

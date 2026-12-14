@@ -1,5 +1,6 @@
 #!/bin/bash
 # 一行出安卓包：同步共用 UI → Gradle 构建 → 打印产物路径
+# One command for the Android build: sync the shared UI → Gradle → print the artifact path.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"

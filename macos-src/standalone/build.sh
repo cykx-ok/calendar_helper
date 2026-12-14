@@ -48,14 +48,18 @@ PLIST
 # 但本机没有任何开发者签名证书（security find-identity 返回 0 valid identities），
 # pkd 拒绝注册（-10814 / -10811），pluginkit 里始终看不到该项。所以改走 NSPanel 桌面卡片。
 # 详细证据见 README 的「已知限制」与 BUILD.md。
+# Note: a WidgetKit .appex used to live in Contents/PlugIns to get a system desktop widget, but this
+# machine has no signing certificate (security find-identity returns 0 valid identities), pkd refuses to
+# register it (-10814 / -10811) and pluginkit never lists it, so the card is drawn in an NSPanel instead.
+# See “Known limits” in the README and BUILD.md for the details.
 
-# ad-hoc 签名（本机无证书，只能用 -）
+# ad-hoc 签名（本机无证书，只能用 -）/ ad-hoc signing (no certificate here, so "-" only)
 /usr/bin/codesign --force --sign - --timestamp=none "$staging" >/dev/null 2>&1 || true
 
 rm -rf "$target"
 mv "$staging" "$target"
 
-# 让 LaunchServices 立刻发现新版本
+# 让 LaunchServices 立刻发现新版本 / let LaunchServices see the new build right away
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
   -f "$target" >/dev/null 2>&1 || true
 

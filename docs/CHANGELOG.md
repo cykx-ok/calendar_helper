@@ -2,6 +2,8 @@
 
 版本号三端统一：Android `versionName` / `versionCode`（3.0 / 30）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.0（build 30）。
 
+Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.0 / 30), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.0 (build 30).
+
 ## 3.0 · 2026-12-14
 
 三端一起发版：macOS 出 DMG，Android 出 APK，iOS 首次上线出 IPA。
@@ -43,7 +45,16 @@
 - 修一个关键误判：最初用 `queryIntentActivities(CATEGORY_HOME)` 查 launcher，把系统设置里的 `FallbackHome` 也查出来了，导致「打开设置」被当成在桌面、卡片不收起；改用 `resolveActivity(MATCH_DEFAULT_ONLY)` 后正常。
 - 版本 2.5（versionCode 25）。
 
-## 2.4 · 2026-12-10（可选功能）
+**English** — you decide which layer the card lives on:
+
+- `OverlayService` gained `KEY_SCOPE` (`SCOPE_TOP` by default, `SCOPE_DESKTOP`), and the “Desktop” group in Settings gained two chips: **always on top / always at the bottom**.
+- “Always at the bottom” reads the foreground package from `UsageStatsManager.queryEvents` over the last 15 seconds and resolves the real launcher with `resolveActivity(CATEGORY_HOME)` (cached for 60 seconds); the card hides the moment the foreground app is neither the app nor the launcher, and comes back within a second of returning home.
+- The first switch to “always at the bottom” asks for **Usage Access** (`Settings.ACTION_USAGE_ACCESS_SETTINGS`); the manifest now declares the HOME intent in `<queries>` (Android 11+ package visibility, otherwise the launcher cannot be found).
+- The macOS menu split “card always on top” into **card always on top / card always at the bottom**, the latter using `desktopLevel + 1` so it sticks to the desktop and sits under windows.
+- Fixed a real misdetection: the first version used `queryIntentActivities(CATEGORY_HOME)`, which also returned the system Settings `FallbackHome` and made “open Settings” look like the home screen, so the card never collapsed. `resolveActivity(MATCH_DEFAULT_ONLY)` fixed it.
+- Version 2.5 (versionCode 25).
+
+## 2.4 · 2026-12-10（可选功能 / optional feature）
 
 桌面卡片改成「画进壁纸」：
 
@@ -51,6 +62,13 @@
 - 把「当前壁纸 + 卡片」一起画到桌面最底层，图标浮在它上面，翻页也在原位；小卡 160 × 126 dp、宽卡 322 dp，宽卡高度随待办条数变化，横线只画到竖线为止。
 - 壁纸读得到就按居中裁切原样铺，读不到退成深色渐变；接管壁纸渲染，所以做成设置里可开关的选项，默认关闭。
 - 真机没验完（USB 中途掉线），渲染与两档尺寸均在模拟器（Android 14 · 1080×2400）验证。
+
+**English** — the desktop card can now be painted into the wallpaper:
+
+- New `CardWallpaperService` (a `WallpaperService`) plus `CardPainter`, `res/xml/wallpaper_card.xml`, and `BIND_WALLPAPER` / `uses-feature live_wallpaper` in the manifest.
+- The current wallpaper and the card are drawn together at the bottom layer of the home screen, icons float above them and paging keeps the card in place. The small card is 160 × 126 dp and the wide card 322 dp wide; the wide card grows with the number of todos and its rules stop at the divider.
+- If the wallpaper can be read it is centre-cropped as-is, otherwise it falls back to a dark gradient. Because it takes over wallpaper rendering it is an opt-in switch in Settings, off by default.
+- Not fully verified on a physical device (USB dropped mid-test); rendering and both sizes were checked in the emulator (Android 14, 1080×2400).
 
 ## 2.3 · 2026-12-10
 
@@ -62,12 +80,27 @@
 - 引导页不再写不成立的步骤（realme 的「长按桌面空白 → 卡片」进去没有本应用），改成三句真话；`pin()` 先把引导页退到后台，让系统的添加对话框有机会浮出来，2.6 秒后核对 `getAppWidgetIds` 再说结果。
 - macOS：放弃 WidgetKit extension（本机 0 个代码签名证书，appex 不被 pkd 注册），改为无边框 `NSPanel` 桌面卡片（`desktopcard.swift`），小卡 172 × 176 / 宽卡 356 × 176，位置可拖并 clamp 进 `visibleFrame`。
 
-## 2.2 · 2026-12-10（真机实测）
+**English** — chased the whole desktop-card chain on a physical device (realme RMX3800, Android 16):
+
+- `requestPinAppWidget` returned `true` and the system did launch `CONFIRM_PIN_APPWIDGET` → the launcher's `AddItemActivity`, but that activity finished itself within 15 ms, nothing appeared on screen and the success callback never fired. The desktop “cards” hub (`com.coloros.assistantscreen`) listed no third-party card from “小布建议” down to “附近共享骑行”, and long-pressing the app icon offered no widget entry. Conclusion: the widget code is fine, the ROM whitelist is not.
+- So `OverlayService` adds a floating card: draggable with a remembered position, tap to open the app, round × at the top right to close, live data, auto-hidden while the app is in front, restored on boot and on returning to the home screen.
+- The persistent notification gained a one-tap switch: `ReminderReceiver.ACTION_OVERLAY_TOGGLE` with `Reminders.overlayAction()`, attached to both the “todos left” and the “birthday countdown only” variants; without permission it opens the app to grant it.
+- The guide no longer describes steps that do not exist (realme's “long-press empty home screen → cards” does not list this app) and now says three true things. `pin()` sends the guide to the background first so the system dialog has a chance to appear, then checks `getAppWidgetIds` after 2.6 seconds before reporting a result.
+- macOS: dropped the WidgetKit extension (no code signing certificate on this machine, so pkd never registers the appex) in favour of a borderless `NSPanel` card (`desktopcard.swift`), 172 × 176 for the small card and 356 × 176 for the wide one, draggable and clamped into `visibleFrame`.
+
+## 2.2 · 2026-12-10（真机实测 / on-device test）
 
 - 真机首屏被状态栏压住：Android 15+ 强制 edge-to-edge，WebView 的 `setPadding` 不挪内容。改为 WebView 套 `FrameLayout` 容器，按 systemBars + displayCutout + ime 的 inset 给容器留白（`MainActivity.applyInsetPadding`），布局完成与回前台各重算一次。
 - 新增 `WidgetGuideActivity`：点尺寸先进引导页，用同一份 RemoteViews 真实渲染 2×2 / 4×2 / 4×4，配三步手动添加说明与「一键放进桌面」。
 - 窄屏（360 dp）排版：生日数字框带「月 / 日 / 年」后缀，新增 `@media (max-width:380px)` 收紧留白。
 - 2×2 小卡内容溢出修复：字号与行距重排，月份只显示「12 月 · 星期四」；4×2 同样去掉年份。
+
+**English**
+
+- The first screen was pushed under the status bar on a real device: Android 15+ enforces edge-to-edge and WebView's `setPadding` does not move content. The WebView now sits in a `FrameLayout` whose padding comes from the systemBars + displayCutout + ime insets (`MainActivity.applyInsetPadding`), recomputed after layout and on returning to the foreground.
+- New `WidgetGuideActivity`: tapping a size opens a guide that renders the real 2×2 / 4×2 / 4×4 with the same RemoteViews, plus three manual steps and a “pin it for me” button.
+- Narrow-screen (360 dp) layout: the birthday fields carry month / day / year suffixes, and a new `@media (max-width:380px)` tightens the spacing.
+- Fixed the 2×2 content overflow: type size and line height adjusted, the month line reads “12 月 · 星期四” only; the 4×2 drops the year too.
 
 ## 2.1 · 2026-12-10
 
@@ -76,6 +109,14 @@
 - 修 WebView 里 `alert()` / `confirm()` 静默（没实现 `onJsAlert` / `onJsConfirm`），改为页面内 toast + 原生对话框，pin 失败也会给出提示。
 - 常驻条在 `onCreate` / `onResume` 都会刷新（此前只在动作后刷新，冷启动会缺）。
 - 小组件默认隐藏多余行，`<View>` 位置的可见性改挂到行容器上。
+
+**English**
+
+- Persistent reminder: the notification shade keeps “how many todos are left / how many are overdue”, silent. Once todos are cleared it switches to the nearest birthday or anniversary within 30 days, and disappears if there is none. Toggleable in Settings, on by default.
+- Adding a widget got simple: the entry moved to the top “Desktop” group in Settings, the buttons are named 2×2 small / 4×2 wide / 4×4 board, and `previewLayout` makes the system dialog show a real thumbnail.
+- Fixed silent `alert()` / `confirm()` in the WebView (no `onJsAlert` / `onJsConfirm` were implemented); they now become in-page toasts and native dialogs, including pin failures.
+- The persistent notification refreshes in `onCreate` and `onResume` as well (it used to refresh only after an action, so a cold start missed it).
+- Widgets hide redundant rows by default, and visibility moved from the `<View>` spacer to the row container.
 
 ## 2.0 · 2026-12-10
 
@@ -88,6 +129,17 @@
 - 修首屏空白（页面未加载完时状态被丢弃）、设置页点击失效、小组件 `<View>` 不被 RemoteViews 支持、行容器可见性。
 - 删除 DSH 插件（`index.js` / `client.js` / `cordis.patch.yml` / `native` / `locale`），macOS 数据目录迁出 `~/.dsh`。
 
+**English**
+
+- Reminder model rewritten: todos get lead time + due time + “keep reminding every N days while overdue, up to 30 times, until ticked”; birthdays get several lead steps plus the day itself; anniversaries get lead steps, the day itself and the Nth day after.
+- Settings are grouped into Reminders / Display / Data: master notification switch, todo due time, lead-time radio, overdue interval (1 / 2 / 3 / 7 days), birthday lead multi-select, anniversary lead and after multi-select, and the daily hour (native TimePicker).
+- Anniversaries: yearly or once-only, with milestones on any day; birthdays and anniversaries are de-duplicated.
+- Desktop widgets 2×2 / 4×2 / 4×4: `CalendarWidget.kt` plus three layouts, serif numerals with clay rules, dark-mode aware, tick a todo or add one from the home screen, one-tap pin in Settings.
+- Reminder log: `Store.log` (last 200 entries) with an in-app log page and logcat mirroring.
+- Performance: data `revision` counter, fast-skip scheduling, two-level caches for reminder points and the lunar calendar, and 800 ms debounce; measured 160 ms from editing a todo to the updated UI and 265 ms to reschedule 159 alarms.
+- Fixed the blank first screen (state dropped before the page finished loading), dead taps in Settings, RemoteViews rejecting `<View>` in widgets, and row visibility.
+- Removed the DSH plugin (`index.js` / `client.js` / `cordis.patch.yml` / `native` / `locale`) and moved the macOS data directory out of `~/.dsh`.
+
 ## 1.0 · 2026-12-10
 
 - 安卓版从零搭起：Kotlin 壳 + WebView 复用 `macos-src/standalone/ui.html`（唯一 UI 源）。
@@ -99,19 +151,31 @@
 - 全局 `[hidden] { display:none !important }`，修掉条件行藏不住的样式冲突。
 - 模拟器（Pixel 6 / Android 14）验证：闹钟偏差 10~13 ms、通知 `actions=2`、点完成写回 `data.json` 并重排。
 
-## 路线
+**English**
 
-- [x] 安卓版：全量 UI、通知、精确闹钟、开机补发
-- [x] 通知上的完成 / 推迟
-- [x] 原生日期时间选择器（chip 触发系统 DatePicker / TimePicker）
-- [x] 深色模式（含状态栏、导航栏底色）
-- [x] 设置页安卓适配（隐藏悬停项、数据文案、版本号）
-- [x] 长期提醒（逾期每 N 天一直提醒，直到打勾）
-- [x] 纪念日自由新增 + 任意天数里程碑
-- [x] 桌面小组件 2×2 / 4×2 / 4×4
-- [x] 浮窗卡片（总在最前 / 总在最后）+ 常驻通知上一键开关
-- [x] 壁纸卡片（可选）
-- [x] macOS 桌面卡片（NSPanel，小卡 / 宽卡）
-- [ ] 接系统日历（EventKit / CalendarContract）双向同步
-- [ ] 重复规则补全（每天 / 工作日 / 每 N 周）
-- [ ] 两端共用一份提醒引擎（现在各写一遍）
+- The Android app was built from scratch: a Kotlin shell plus a WebView reusing `macos-src/standalone/ui.html` as the single UI source.
+- Notifications: exact alarms for the next 60 days, three actions (complete / snooze 10 minutes / snooze 1 hour), tapping one highlights the matching row, and everything is re-armed after a reboot.
+- Two reminder-logic fixes: `catchUp` no longer treats “lead time passed but the event has not arrived” as a missed reminder, and `points()` clamps that case to `now + 10s` so it can never stay silent forever.
+- Native date and time pickers (Android WebView's `<input type=date>` opens blank and is unusable).
+- Dark mode follows the system, including the status and navigation bars.
+- Settings adapted to Android: hover-only rows hidden, data location text, version number.
+- Global `[hidden] { display:none !important }` to stop conditional rows from showing when they should not.
+- Verified in the emulator (Pixel 6, Android 14): alarm drift 10–13 ms, notifications carry `actions=2`, completing one writes back to `data.json` and reschedules.
+
+## 路线 / Roadmap
+
+- [x] 安卓版：全量 UI、通知、精确闹钟、开机补发 / Android app: full UI, notifications, exact alarms, reboot re-arm
+- [x] 通知上的完成 / 推迟 / complete and snooze from the notification
+- [x] 原生日期时间选择器（chip 触发系统 DatePicker / TimePicker）/ native date and time pickers driven by the chips
+- [x] 深色模式（含状态栏、导航栏底色）/ dark mode including the bars
+- [x] 设置页安卓适配（隐藏悬停项、数据文案、版本号）/ Android-specific Settings
+- [x] 长期提醒（逾期每 N 天一直提醒，直到打勾）/ long-running reminders until ticked
+- [x] 纪念日自由新增 + 任意天数里程碑 / anniversaries with milestones on any day
+- [x] 桌面小组件 2×2 / 4×2 / 4×4 / home screen widgets
+- [x] 浮窗卡片（总在最前 / 总在最后）+ 常驻通知上一键开关 / floating card with layering and a one-tap switch
+- [x] 壁纸卡片（可选）/ wallpaper card (optional)
+- [x] macOS 桌面卡片（NSPanel，小卡 / 宽卡）/ macOS desktop card
+- [x] iOS 端（网页界面 + Swift 外壳，未签名 IPA）/ iOS app
+- [ ] 接系统日历（EventKit / CalendarContract）双向同步 / two-way system calendar sync
+- [ ] 重复规则补全（每天 / 工作日 / 每 N 周）/ more repeat rules
+- [ ] 三端共用一份提醒引擎（现在各写一遍）/ one shared reminder engine instead of three

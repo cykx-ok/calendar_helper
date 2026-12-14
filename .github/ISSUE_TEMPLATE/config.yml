@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 下载与更新说明 / Downloads
+  - name: 下载与更新说明 / Downloads & changelog
     url: https://github.com/cykx-ok/calendar_helper/releases
-    about: 最新安装包和每个版本的改动都在这里。
+    about: 最新安装包和每个版本的改动都在这里。/ Latest installers and what changed in every release.
+  - name: 更新记录 / Changelog
+    url: https://github.com/cykx-ok/calendar_helper/blob/main/docs/CHANGELOG.md
+    about: 每个版本改了什么，中英双语。/ What changed in each version, in Chinese and English.
