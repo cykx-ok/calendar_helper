@@ -625,7 +625,8 @@ internal fun android.view.Window.applyCardBars(paper: Int, night: Boolean) {
     navigationBarColor = paper
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+        // 窗口还没挂上 decor 时取不到 controller，先跳过，等视图挂好再调一次
+        runCatching { insetsController }?.getOrNull()?.setSystemBarsAppearance(if (night) 0 else light, light)
     } else {
         val light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val flags = decorView.systemUiVisibility

@@ -433,6 +433,8 @@ struct CardItem {
     var label = ""
     var late = false
     var done = false
+    /// todo / birthday / event：生日与纪念日没有勾选圈，换成一颗小圆点。
+    var kind = "todo"
 }
 
 struct CardContent {
@@ -453,6 +455,9 @@ struct CardContent {
     var summary = ""
     var next = ""
     var items: [CardItem] = []
+    /// 一共几个生日/纪念日，以及放不下的那句「还有 N 个」。
+    var specialTotal = 0
+    var overflow = ""
 }
 
 final class CardView: NSView {
@@ -645,16 +650,37 @@ final class CardView: NSView {
             return
         }
 
+        let overflowing = !content.overflow.isEmpty
+        let step: CGFloat = overflowing ? 37 : 41
         for (index, item) in content.items.prefix(3).enumerated() {
-            let row = 42 + CGFloat(index) * 41 + (item.label.isEmpty ? 8 : 0)
-            let circle = NSBezierPath(ovalIn: checkRect(index).insetBy(dx: 7, dy: 7))
-            (item.late ? accent : secondary).setStroke()
-            circle.lineWidth = 1.5
-            circle.stroke()
+            let row = 40 + CGFloat(index) * step + (item.label.isEmpty ? 8 : 0)
+            if item.kind == "todo" {
+                let circle = NSBezierPath(ovalIn: checkRect(index).insetBy(dx: 7, dy: 7))
+                (item.late ? accent : secondary).setStroke()
+                circle.lineWidth = 1.5
+                circle.stroke()
+            } else {
+                let dot = NSRect(x: left + 4, y: row + (item.label.isEmpty ? 8 : 9), width: 7, height: 7)
+                if item.kind == "birthday" {
+                    accent.setFill()
+                    NSBezierPath(ovalIn: dot).fill()
+                } else {
+                    secondary.setStroke()
+                    let ring = NSBezierPath(ovalIn: dot.insetBy(dx: 0.75, dy: 0.75))
+                    ring.lineWidth = 1.5
+                    ring.stroke()
+                }
+            }
+            let tint = item.kind == "birthday" ? accent : (item.late ? accent : secondary)
             draw(item.title, font: rounded(13, .medium), color: ink,
                  at: NSPoint(x: left + 23, y: row), width: width - 23)
-            draw(item.label, font: rounded(11), color: item.late ? accent : secondary,
+            draw(item.label, font: rounded(11), color: tint,
                  at: NSPoint(x: left + 23, y: row + 18), width: width - 23)
+        }
+        if overflowing {
+            let last = 40 + CGFloat(min(content.items.count, 2)) * step + 2
+            draw(content.overflow, font: rounded(11, .medium), color: accent,
+                 at: NSPoint(x: left, y: last), width: width)
         }
     }
 

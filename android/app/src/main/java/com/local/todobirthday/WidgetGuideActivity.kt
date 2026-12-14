@@ -230,6 +230,7 @@ class WidgetGuideActivity : Activity() {
         ).apply { topMargin = dp(8) })
 
         setContentView(root)
+        window.decorView.post { window.applyCardBars(paper, night) }
         renderPreview()
         applyInsets(root)
         val filter = android.content.IntentFilter(ACTION_PIN_RESULT)

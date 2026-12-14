@@ -547,6 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             for key in ["cardPrivacy", "cardLunar", "cardTodos", "cardBirthdays", "cardEvents"] {
                 if let flag = payload[key] as? Bool { next[key] = flag }
             }
+            if let count = payload["cardSpecialCount"] as? Int { next["cardSpecialCount"] = min(6, max(0, count)) }
             if let theme = payload["cardTheme"] as? String, CardTheme(rawValue: theme) != nil {
                 next["cardTheme"] = theme
             }
@@ -1170,50 +1171,102 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             content.summary = "\(open.count) 项待办"
         }
 
+        struct Special {
+            let kind: String
+            let title: String
+            let detail: String
+            let order: Int
+        }
+        var specials: [Special] = []
+        for item in (raw["birthdays"] as? [[String: Any]]) ?? [] where showBirthdays {
+            guard let days = item["nextDays"] as? Int, days >= 0,
+                  let name = item["name"] as? String, !name.isEmpty else { continue }
+            let age = item["nextAge"] as? Int ?? 0
+            specials.append(Special(kind: "birthday",
+                                    title: age > 0 ? "\(name) \(age) 岁" : name,
+                                    detail: days == 0 ? "今天生日" : "\(days) 天后生日",
+                                    order: days))
+        }
+        for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
+            guard let title = item["title"] as? String, !title.isEmpty else { continue }
+            var best: (Int, String, String)?
+            func consider(_ left: Int, _ name: String) {
+                guard left >= 0 else { return }
+                if let current = best, current.0 <= left { return }
+                best = (left, name, left == 0 ? "就是今天" : "还有 \(left) 天")
+            }
+            if let days = item["nextDays"] as? Int, item["next"] as? String != "" {
+                consider(days, title)
+            }
+            if let base = parseMonthDay(item["date"] as? String ?? "") {
+                for offset in normalizedMilestones(item["milestones"]) {
+                    consider(offset - days(base, now), "\(title) 第 \(offset) 天")
+                }
+                // 今天正好是纪念日的日子：就算下一年还有很远，也把它排到最前面
+                let calendar = Calendar.current
+                if calendar.component(.month, from: base) == calendar.component(.month, from: now),
+                   calendar.component(.day, from: base) == calendar.component(.day, from: now),
+                   let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
+                    best = (0, title, "今天 · 已经 \(since) 天")
+                }
+            }
+            if let best {
+                specials.append(Special(kind: "event", title: best.1, detail: best.2, order: best.0))
+            } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
+                specials.append(Special(kind: "event", title: title, detail: "已经 \(since) 天", order: 100000))
+            }
+        }
+        specials.sort {
+            ($0.order, $0.kind == "birthday" ? 0 : 1, $0.title) < ($1.order, $1.kind == "birthday" ? 0 : 1, $1.title)
+        }
+        if let first = specials.first(where: { $0.kind == "birthday" }) {
+            content.birthdayLine = "\(first.title) · \(first.detail)"
+        }
+        if let first = specials.first(where: { $0.kind == "event" }) {
+            content.eventLine = "\(first.title) · \(first.detail)"
+        }
+
         var next = ""
         if let first = (late.first ?? open.first) {
             let title = first["title"] as? String ?? ""
             let label = first["label"] as? String ?? ""
             next = label.isEmpty ? title : "\(title) · \(label)"
         }
-        var birthdayDays = Int.max
-        var eventDays = Int.max
-        for item in (raw["birthdays"] as? [[String: Any]]) ?? [] where showBirthdays {
-            guard let days = item["nextDays"] as? Int, days >= 0, days < birthdayDays,
-                  let name = item["name"] as? String, item["next"] as? String != "" else { continue }
-            birthdayDays = days
-            content.birthdayLine = days == 0 ? "\(name) 今天生日" : "\(name) · \(days) 天后生日"
-        }
-        for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
-            guard let title = item["title"] as? String else { continue }
-            func consider(_ days: Int, _ label: String) {
-                guard days >= 0, days < eventDays else { return }
-                eventDays = days
-                content.eventLine = days == 0 ? "\(label) · 今天" : "\(label) · 还有 \(days) 天"
-            }
-            if let days = item["nextDays"] as? Int, item["next"] as? String != "" { consider(days, title) }
-            if let base = parseMonthDay(item["date"] as? String ?? "") {
-                for offset in normalizedMilestones(item["milestones"]) {
-                    consider(offset - days(base, now), "\(title) 第 \(offset) 天")
-                }
-            }
-        }
-        if open.isEmpty && min(birthdayDays, eventDays) < Int.max {
-            next = birthdayDays <= eventDays ? content.birthdayLine : content.eventLine
+        // 生日/纪念日在今天或这两天，就让它盖过待办先露脸
+        if let nearest = specials.first, nearest.order <= 2 {
+            next = "\(nearest.title) · \(nearest.detail)"
         }
         content.next = next.isEmpty ? (showTodos ? "点 + 添加待办" : "愿你今天愉快") : next
 
-        // 宽卡右边那一列：逾期的排前面，最多三条
-        let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
-        content.items = ordered.prefix(3).map { todo in
+        // 宽卡右边那一列：特殊节点按距离今天排序在前，待办补足剩余行。
+        let rawCap = options["cardSpecialCount"] as? Int ?? 2
+        let cap = rawCap <= 0 ? max(specials.count, 1) : min(max(rawCap, 1), 6)
+        var visible = min(min(cap, specials.count), 3)
+        // 放不下就退一格，把第三行让给「还有 N 个」
+        if specials.count > visible, visible == 3 { visible = 2 }
+        var rows: [CardItem] = specials.prefix(visible).map { special in
             var item = CardItem()
-            item.id = todo["id"] as? String ?? ""
-            item.title = todo["title"] as? String ?? ""
-            item.label = todo["label"] as? String ?? ""
-            item.late = (todo["tone"] as? String ?? "") == "late"
-            item.done = todo["done"] as? Bool ?? false
+            item.kind = special.kind
+            item.title = special.title
+            item.label = special.detail
             return item
         }
+        let rest = specials.count - visible
+        if rest == 0 {
+            let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
+            rows += ordered.prefix(3 - rows.count).map { todo in
+                var item = CardItem()
+                item.id = todo["id"] as? String ?? ""
+                item.title = todo["title"] as? String ?? ""
+                item.label = todo["label"] as? String ?? ""
+                item.late = (todo["tone"] as? String ?? "") == "late"
+                item.done = todo["done"] as? Bool ?? false
+                return item
+            }
+        }
+        content.specialTotal = specials.count
+        content.overflow = rest > 0 ? "共 \(specials.count) 个 · 还有 \(rest) 个" : ""
+        content.items = rows
         return content
     }
 

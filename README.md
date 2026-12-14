@@ -27,7 +27,7 @@
 
 </div>
 
-> v3.0 起，三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
+> v3.0 起（当前 v3.1），三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
 
 ## 一眼看清今天
 
@@ -43,7 +43,13 @@
 
 ## 桌面组件
 
-<p align="center"><img src="screenshots/mac-wide.png" width="356" alt="晴海宽卡：日期、农历和两项可直接勾选的待办"></p>
+<p align="center"><img src="screenshots/mac-card-specials.png" width="356" alt="macOS 宽卡：生日与纪念日按距离今天排序，放不下的折成一行"></p>
+
+**生日和纪念日现在同处一张卡**。两者合成「特殊节点」，按距离今天的天数升序排列，今天到期的排最上面；设置里能决定显示几个：1 个、2 个（默认）、3 个，或者全部。卡片放不下的部分折成一行「共 6 个 · 还有 4 个」，点一下进应用看全部。
+
+| Android · 宽卡 | Android · 大卡 | Android · 月历 |
+|:---:|:---:|:---:|
+| <img src="screenshots/android-card-wide.png" width="240" alt="安卓宽卡：小满今天生日、在一起今天第 2557 天"> | <img src="screenshots/android-card-large.png" width="240" alt="安卓大卡：特殊节点与待办混排，底部还有 4 个"> | <img src="screenshots/android-card-month.png" width="240" alt="安卓月历：生日、纪念日、待办三种颜色的小点"> |
 
 打开 **设置 → 桌面组件**，先看预览再摆上桌面。组件和应用可以用不同颜色；纯色、通透、磨砂三种材质可选，Android 通过透明度模拟玻璃效果。
 
@@ -61,11 +67,11 @@
 
 ## 下载
 
-| 稳定版 v3.0 | 系统要求 | 说明 |
+| 稳定版 v3.1 | 系统要求 | 说明 |
 |---|---|---|
-| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-macos-v3.0.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
-| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-android-v3.0.apk) | Android 8.0+ | 覆盖安装不掉数据 |
-| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-ios-v3.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
+| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-macos-v3.1.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
+| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-android-v3.1.apk) | Android 8.0+ | 覆盖安装不掉数据 |
+| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-ios-v3.1.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
 首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。iOS 版把未来 45 天的提醒提前排进系统通知队列。
 
@@ -142,7 +148,7 @@ Click the calendar icon in the menu bar to see the date, the lunar date and toda
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> Since v3.0 all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
+> Since v3.0 (now v3.1) all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
 
 ### Today at a glance
 
@@ -158,7 +164,13 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-<p align="center"><img src="screenshots/mac-wide.png" width="356" alt="Daylight wide card with date, lunar date and two tappable tasks"></p>
+<p align="center"><img src="screenshots/mac-card-specials.png" width="356" alt="macOS wide card with birthdays and anniversaries sorted by how soon they are"></p>
+
+**Birthdays and anniversaries now share one card.** Both become "special dates", sorted by days from today, with whatever lands today on top. Settings decides how many to show — 1, 2 (default), 3 or all. Anything that no longer fits folds into one line such as "共 6 个 · 还有 4 个"; tap it to see the full list in the app.
+
+| Android · wide | Android · large | Android · month |
+|:---:|:---:|:---:|
+| <img src="screenshots/android-card-wide.png" width="240" alt="Android wide card: a birthday today and an anniversary on day 2557"> | <img src="screenshots/android-card-large.png" width="240" alt="Android large card mixing special dates with tasks"> | <img src="screenshots/android-card-month.png" width="240" alt="Android month widget with three dot colours for tasks, birthdays and anniversaries"> |
 
 Open **Settings → Desktop card** to preview a card before putting it on the desktop. The card and the app can use different colours, and solid, translucent or frosted materials are all available; Android simulates glass with opacity.
 
@@ -176,11 +188,11 @@ Open **Settings → Desktop card** to preview a card before putting it on the de
 
 ### Downloads
 
-| Stable v3.0 | Requirements | Notes |
+| Stable v3.1 | Requirements | Notes |
 |---|---|---|
-| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-macos-v3.0.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
-| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-android-v3.0.apk) | Android 8.0+ | Installs over the old build, data kept |
-| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.0/calendar-helper-ios-v3.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
+| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-macos-v3.1.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
+| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-android-v3.1.apk) | Android 8.0+ | Installs over the old build, data kept |
+| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.1/calendar-helper-ios-v3.1.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
 Allow notifications on first launch. Android also needs exact-alarm permission, and some devices limit background work. The Mac build reminds you only while the menu bar app runs. The iOS build queues the next 45 days of reminders into the system notification centre.
 

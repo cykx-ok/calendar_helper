@@ -72,6 +72,7 @@ object Store {
         put("cardTodos", true)
         put("cardBirthdays", true)
         put("cardEvents", true)
+        put("cardSpecialCount", 2) // 0 = 全部
     }
 
     fun load(): JSONObject = synchronized(lock) { loadLocked() }

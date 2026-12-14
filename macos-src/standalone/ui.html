@@ -221,6 +221,10 @@ body.android #event-date-chip { display:inline-flex; }
 body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .pin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#card-special-row { display: block; }
+#card-special-row .hint { display: block; }
+#card-special-row .pin-chips { margin-top: 8px; flex-wrap: nowrap; justify-content: stretch; }
+#card-special-row .chip { flex: 1; }
 #card-studio { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:6px 0 4px; min-width:0; }
 #card-stage { min-height:202px; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:14px; overflow:hidden;
   background:radial-gradient(ellipse at 12% 108%,#9cb8ad 0%,transparent 56%),
@@ -360,6 +364,18 @@ section, li { contain:layout style; }
         <label><input type="checkbox" data-option="cardBirthdays">生日</label>
         <label><input type="checkbox" data-option="cardEvents">纪念日</label>
       </details>
+      <div class="field" id="card-special-row">
+        <span>
+          <span class="label">生日与纪念日</span>
+          <span class="hint">越近越靠上，放不下的折成「还有 N 个」</span>
+        </span>
+        <span class="pin-chips" id="card-special-count" role="group" aria-label="显示几个生日与纪念日">
+          <button class="chip" type="button" data-count="1">1 个</button>
+          <button class="chip" type="button" data-count="2">2 个</button>
+          <button class="chip" type="button" data-count="3">3 个</button>
+          <button class="chip" type="button" data-count="0">全部</button>
+        </span>
+      </div>
       <button type="button" id="widget-row" hidden>添加到桌面</button>
     </div>
 
@@ -745,6 +761,10 @@ section, li { contain:layout style; }
     byId('card-material').querySelectorAll('button').forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.material === material))
     })
+    var specialCount = Number(setting('cardSpecialCount', 2))
+    byId('card-special-count').querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.count) === specialCount))
+    })
     var themes = byId('card-themes').querySelectorAll('button')
     if (!Array.from(themes).some(function (button) { return button.dataset.theme === theme })) theme = 'system'
     themes.forEach(function (button) {
@@ -792,6 +812,11 @@ section, li { contain:layout style; }
   byId('card-themes').onclick = function (event) {
     var theme = event.target.dataset.theme
     if (theme && theme !== setting('cardTheme', 'ocean')) call('updateSettings', { cardTheme: theme })
+  }
+  byId('card-special-count').onclick = function (event) {
+    var raw = event.target.dataset.count
+    if (raw === undefined) return
+    call('updateSettings', { cardSpecialCount: Number(raw) })
   }
   var passiveRefresh = false
   window.__bridgeReply = function (data) {

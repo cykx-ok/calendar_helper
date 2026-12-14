@@ -72,6 +72,7 @@ object Actions {
         for (key in listOf("cardPrivacy", "cardLunar", "cardTodos", "cardBirthdays", "cardEvents")) {
             if (payload.has(key)) settings.put(key, payload.optBoolean(key, key != "cardPrivacy"))
         }
+        if (payload.has("cardSpecialCount")) settings.put("cardSpecialCount", payload.optInt("cardSpecialCount", 2).coerceIn(0, 6))
         if (payload.has("widgetBirthdayMode")) {
             val mode = payload.optString("widgetBirthdayMode")
             settings.put("widgetBirthdayMode", if (mode in listOf("countdown", "elapsed", "date", "all")) mode else "countdown")

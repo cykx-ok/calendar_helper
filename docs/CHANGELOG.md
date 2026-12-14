@@ -1,8 +1,30 @@
 # 更新记录 · Changelog
 
-版本号三端统一：Android `versionName` / `versionCode`（3.0 / 30）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.0（build 30）。
+版本号三端统一：Android `versionName` / `versionCode`（3.1 / 31）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.1（build 31）。
 
-Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.0 / 30), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.0 (build 30).
+Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.1 / 31), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.1 (build 31).
+
+## 3.1 · 2026-12-14
+
+主题只有一个：把桌面卡片做全。
+
+**中文**
+
+- 生日和纪念日不再各占一栏，合并成「特殊节点」：按距离今天的天数升序，今天到期的排最上面；今天正好是纪念日当天，就算下一个周年还远，也提到第一行。
+- 设置 → 桌面组件新增「生日与纪念日」：1 个 / 2 个（默认）/ 3 个 / 全部。放不下的折成一行「共 N 个 · 还有 M 个」，点这行进应用看全部。
+- 小卡显示最近的生日或纪念日，两天内的事会盖过待办先露脸；宽卡三行内混排特殊节点与待办；大卡五行混排，空位用待办补上。
+- 月历组件改为三色圆点：待办薄荷、生日朱砂、纪念日陶土，同一天可以并排打点。
+- 特殊节点用实心圆点（生日）和空心圆圈（纪念日）区分，不再画勾选圈，避免误点完成。
+- 顺带修掉两处老问题：引导页在部分机型打开即崩（状态栏着色早于窗口挂载），大卡内容只有一两行时上边挤、下边空。
+
+**English**
+
+- Birthdays and anniversaries no longer sit in separate columns. They merge into one "special dates" list sorted by days from today, with anything landing today on top — an anniversary whose date is today jumps ahead even if the next round is a year away.
+- Settings → Desktop card gained **Birthdays & anniversaries**: 1, 2 (default), 3 or all. Leftovers fold into one line, "共 N 个 · 还有 M 个", which opens the full list in the app.
+- The small card shows the nearest special date, and anything within two days outranks todos. The wide card mixes special dates and todos across three rows; the large card uses five rows and fills the rest with todos.
+- The month widget now draws three dot colours — mint for todos, terracotta for birthdays, clay for anniversaries — side by side when a day has several.
+- Special dates use a filled dot for birthdays and a hollow ring for anniversaries instead of the completion circle, so they cannot be completed by accident.
+- Two long-standing bugs fixed: the widget guide crashed on some devices because the status bar was tinted before the window attached, and the large card hugged the top when it only had one or two rows.
 
 ## 3.0 · 2026-12-14
 
