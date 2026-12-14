@@ -35,9 +35,9 @@ bash android/build.sh
 adb install -r -d android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`-d` 允许降级安装，`-r` 覆盖并保留数据。版本号在 `android/app/build.gradle.kts`：`versionName = "3.0"`、`versionCode = 30`（每次发版 `versionCode` 必须 +1，否则安卓会拒绝覆盖）。
+`-d` 允许降级安装，`-r` 覆盖并保留数据。版本号在 `android/app/build.gradle.kts`：`versionName = "3.1"`、`versionCode = 31`（每次发版 `versionCode` 必须 +1，否则安卓会拒绝覆盖）。
 
-`-d` allows a downgrade, `-r` overwrites and keeps the data. The version lives in `android/app/build.gradle.kts`: `versionName = "3.0"` and `versionCode = 30`; `versionCode` must be incremented for every release or Android refuses the update.
+`-d` allows a downgrade, `-r` overwrites and keeps the data. The version lives in `android/app/build.gradle.kts`: `versionName = "3.1"` and `versionCode = 31`; `versionCode` must be incremented for every release or Android refuses the update.
 
 坑 / Traps:
 
@@ -56,9 +56,9 @@ bash macos-src/standalone/build.sh                 # → ~/Applications/菜鱼�
 bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径 / or pick a target path
 ```
 
-DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.0.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。版本号可用 `VERSION=3.1 BUILD=31` 覆盖。
+DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.1.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。版本号可用 `VERSION=3.1 BUILD=31` 覆盖。
 
-The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.0.dmg` by default): it builds the `.app` first, then packs it with an /Applications shortcut into a compressed image. The version can be overridden with `VERSION=3.1 BUILD=31`.
+The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.1.dmg` by default): it builds the `.app` first, then packs it with an /Applications shortcut into a compressed image. The version can be overridden with `VERSION=3.1 BUILD=31`.
 
 脚本用 `swiftc -O` 编译 `main.swift` 和 `desktopcard.swift`，将 Mac 专属 `desktop.css`、`desktop.js` 的引用注入打包后的 `ui.html`，组装应用并做 ad-hoc 签名。脚本不会启动应用；用 `open /tmp/out.app --args --open-window` 打开主窗口。
 
@@ -82,7 +82,7 @@ Data stays at `~/Library/Application Support/日历小帮手/data.json`; the bui
 
 ```bash
 bash ios/build.sh --sim          # 编到模拟器并安装启动（默认 iPhone 17）/ simulator only
-bash ios/build.sh                # → dist/calendar-helper-ios-v3.0.ipa（未签名 / unsigned）
+bash ios/build.sh                # → dist/calendar-helper-ios-v3.1.ipa（未签名 / unsigned）
 ```
 
 工程是 `ios/CaiyuCalendar.xcodeproj`，直接引用 `macos-src/standalone/` 下的 `ui.html`、`ocean.css`、`Fish.svg`，不复制副本——改共享模板后 iOS 重新编译即可。
@@ -119,7 +119,7 @@ The page distinguishes platforms through `state.android`: Android gets native da
 
 1. 改 `android/app/build.gradle.kts`：`versionName` 与 `versionCode`。
 2. 改 `ios/CaiyuCalendar.xcodeproj/project.pbxproj` 里的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`。
-3. macOS 的版本由 `build.sh` 的 `VERSION` / `BUILD` 变量给（默认 3.0 / 30），需要时改默认值或命令行覆盖。
+3. macOS 的版本由 `build.sh` 的 `VERSION` / `BUILD` 变量给（默认 3.1 / 31），需要时改默认值或命令行覆盖。
 4. 更新 `docs/CHANGELOG.md` 与 `README.md` 的下载表。
 5. 出三端产物：`bash macos-src/make-dmg.sh`、`bash android/build.sh && cp android/app/build/outputs/apk/debug/app-debug.apk dist/calendar-helper-android-v<版本>.apk`、`bash ios/build.sh`。
 6. `git tag v<版本>` → 建 Release，资产命名 `calendar-helper-macos-v<版本>.dmg`、`calendar-helper-android-v<版本>.apk`、`calendar-helper-ios-v<版本>.ipa`。
