@@ -4,11 +4,22 @@
 
 # 菜鱼日历小助手
 
-**把今天要做的事、家人的农历生日和下一次纪念日，放在桌面上。**
+**macOS 原生菜单栏日历 · Android 桌面小组件**
 
-macOS · Android　｜　本地存储　｜　无需账号
+待办、农历生日和纪念日，保存在本机，无需账号。
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [从源码运行](#从源码运行) · [English](#english)
+
+### 不用打开主窗口，点一下菜单栏里的日历图标
+
+查看今天的日期、农历和待办，点待办就能标记完成。<br>
+还可以直接显示或隐藏桌面组件、切换组件样式，或开启登录时启动。
+
+<img src="screenshots/mac-menubar.svg" width="336" alt="macOS 菜单栏示意图：点顶部日历图标查看农历、待办和桌面组件菜单">
+
+<sub>macOS 原生菜单栏 · 示意图</sub>
+
+### 从周历到月历，从深海到晴海
 
 <img src="screenshots/caiyu.gif" width="540" alt="深海主题下小鱼轻游、星光闪烁，展开月历后切换至晴海，再返回周历">
 
@@ -89,6 +100,6 @@ bash android/build.sh
 
 ## English
 
-**Caiyu Calendar Helper** keeps tasks, Chinese lunar birthdays and anniversaries on your desktop or home screen. No account or cloud sync. Move your data between macOS and Android using JSON export and import.
+**Caiyu Calendar Helper** lives in the native macOS menu bar. Click the calendar icon to check the lunar date, complete tasks or change desktop cards without opening the main window. Android users can add home screen widgets. No account or cloud sync. Move your data between macOS and Android using JSON export and import.
 
 The demo shows the development branch with sample data. It includes Ocean and Day themes, week and month views, and customizable widgets. The [v2.5 downloads](../../releases/tag/v2.5) still use the previous design. On macOS, desktop cards use AppKit rather than WidgetKit.

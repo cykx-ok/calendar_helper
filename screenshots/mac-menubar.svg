@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="342" viewBox="0 0 336 342" lang="zh-CN">
+  <title>菜鱼日历小助手在 macOS 菜单栏中的日历图标与下拉菜单</title>
+  <defs>
+    <linearGradient id="ocean" x2="1" y2="1">
+      <stop stop-color="#204564"/><stop offset=".52" stop-color="#373869"/><stop offset="1" stop-color="#67b8c5"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#e1e7f0"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0a132d" flood-opacity=".32"/>
+    </filter>
+  </defs>
+  <rect width="336" height="342" rx="16" fill="url(#ocean)"/>
+  <path d="M0 33.5H336" stroke="#182442"/>
+  <rect x="34" y="4" width="39" height="26" rx="12" fill="#fff" opacity=".24"/>
+  <g transform="translate(44.5 8)" fill="none" stroke="#fff" stroke-width="1.35" stroke-linecap="round">
+    <rect x="2.2" y="3.8" width="13.6" height="12.4" rx="2.6"/>
+    <path d="M2.2 7.4H15.8M5.6 2.6V4.6M12.4 2.6V4.6"/>
+  </g>
+  <rect x="26" y="36" width="284" height="289" rx="11" fill="url(#glass)" stroke="#ffffff90" filter="url(#shadow)"/>
+  <g font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#20232a">
+    <text x="301" y="22" text-anchor="end" fill="white" font-size="13">12月14日 周一　10:30</text>
+    <g fill="#626a79">
+      <text x="57" y="58">12 月 14 日 · 农历十一月初六</text>
+      <text x="57" y="82">待办 0 项 · 今天 0 项</text>
+      <text x="57" y="117">没有未完成待办</text>
+    </g>
+    <path d="M57 94H294M57 129H294M57 285H294" stroke="#1d2d47" stroke-opacity=".15"/>
+    <text x="57" y="153">打开菜鱼日历小助手</text>
+    <text x="57" y="177">显示桌面组件</text>
+    <text x="57" y="201">组件样式</text>
+    <text x="57" y="225">打开数据文件夹</text>
+    <text x="57" y="249">刷新</text>
+    <text x="57" y="273">登录时启动</text>
+    <text x="57" y="309">退出</text>
+    <path d="M39 172l3 4 6-9M284 192l4 4-4 4" fill="none" stroke="#20232a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
