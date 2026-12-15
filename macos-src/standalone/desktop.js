@@ -30,13 +30,17 @@ window.createMacUI = function (api) {
   const shortcut = byId('card-shortcut')
   labelButton(shortcut, 'card', '桌面组件')
   shortcut.onclick = () => {
+    byId('tab-card').click()
     if (byId('settings').hidden) gear.click()
     window.scrollTo(0, 0)
     byId('card-visible').focus()
   }
-  gear.addEventListener('click', () => {
+  function updateSettingsButton() {
     const opened = !byId('settings').hidden
     labelButton(gear, opened ? 'close' : 'settings', opened ? '完成' : '设置')
+  }
+  gear.addEventListener('click', () => {
+    updateSettingsButton()
     window.scrollTo(0, 0)
   })
   let hasQuery = false
@@ -94,19 +98,32 @@ window.createMacUI = function (api) {
     if (!byId('settings').hidden) gear.click()
     if (!byId('todo-section').hidden) window.__focusInput()
   })
-  search.addEventListener('click', () => {
+  function updateSearchButton() {
     labelButton(search, byId('searchrow').hidden ? 'search' : 'close', byId('searchrow').hidden ? '搜索  ⌘F' : '关闭搜索')
-  })
+  }
+  search.addEventListener('click', updateSearchButton)
+  byId('card-preview-actions').insertAdjacentHTML('beforeend', `
+    <button type="button" id="apply-card-size">用于主组件</button>
+    <button type="button" id="add-card">添加独立组件</button>`)
   byId('card-studio').insertAdjacentHTML('afterend', `
     <label class="field"><span>显示主组件</span><input id="card-visible" type="checkbox" class="switch"></label>
-    <div class="field"><span>独立组件<span class="hint" id="extra-count"></span></span><div class="segments"><button id="add-card">添加当前款式</button><button id="clear-cards" hidden>移除全部</button></div></div>
+    <div class="field"><span>独立组件<span class="hint" id="extra-count"></span></span><div class="segments" id="clear-cards-wrap" hidden><button id="clear-cards" type="button">移除全部</button></div></div>
     <div id="card-options">
       <div class="field"><span>层级</span><div class="segments"><button data-layer="desktop">桌面</button><button data-layer="top">置顶</button></div></div>
       <div class="field"><span>快速摆放</span><div class="segments" id="corners"><button data-corner="topLeft">左上</button><button data-corner="topRight">右上</button><button data-corner="bottomLeft">左下</button><button data-corner="bottomRight">右下</button></div></div>
       <label class="field"><span>锁定位置<span class="hint">拖动组件调整位置，按住 ⌥ 松开可跳过吸附</span></span><input id="card-locked" type="checkbox" class="switch"></label>
     </div>`)
   const options = byId('card-options')
-  byId('add-card').onclick = () => call('desktopCard', { add: byId('card-sizes').querySelector('[aria-pressed=true]').dataset.size })
+  function updatePreviewActions(size, primary, label) {
+    const apply = byId('apply-card-size')
+    const add = byId('add-card')
+    apply.setAttribute('aria-disabled', String(size === primary))
+    apply.textContent = size === primary ? '与主组件同尺寸' : '用于主组件'
+    apply.setAttribute('aria-label', size === primary ? `${label}与主组件同尺寸` : `将${label}用作主组件尺寸`)
+    add.setAttribute('aria-label', `添加${label}独立组件`)
+    apply.onclick = () => { if (size !== primary) call('desktopCard', { size }) }
+    add.onclick = () => call('desktopCard', { add: size })
+  }
   byId('clear-cards').onclick = () => {
     if (window.confirm('移除所有独立组件？主组件和日程不受影响。')) call('desktopCard', { removeExtras: true })
   }
@@ -145,7 +162,7 @@ window.createMacUI = function (api) {
     byId('card-locked').checked = !!card.locked
     options.hidden = !card.visible
     byId('extra-count').textContent = card.extraCount ? `已添加 ${card.extraCount} 个 · 右键可换色` : '可单独摆放和换色'
-    byId('clear-cards').hidden = !card.extraCount
+    byId('clear-cards-wrap').hidden = !card.extraCount
     for (const button of options.querySelectorAll('button')) {
       const { layer } = button.dataset
       if (layer) button.setAttribute('aria-pressed', String(card.top === (layer === 'top')))
@@ -186,7 +203,7 @@ window.createMacUI = function (api) {
     byId('tip').hidden = true
   }
   return {
-    open, close, update, finish,
+    open, close, update, finish, updatePreviewActions, updateSettingsButton, updateSearchButton,
     delayTip(row, show) {
       clearTimeout(tipTimer)
       if (row) tipTimer = setTimeout(() => { if (row.isConnected && row.matches(':hover')) show() }, 550)

@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp" android:height="24dp" android:viewportWidth="38" android:viewportHeight="30">
+    <path android:strokeColor="#6D9FB2" android:strokeWidth="0.6"
+        android:pathData="M1,24Q8,21 14,23T29,22M2,26Q9,23 15,25T30,24M4,28Q11,25 17,27T31,26" />
+    <group android:rotation="-14" android:pivotX="17" android:pivotY="16">
+        <path android:fillColor="#318AB4" android:pathData="M9,16Q5,12 2,12Q5,16 2,20Q6,19 9,16M13,13Q14,8 19,9L22,12Z" />
+        <path android:fillColor="#4BD2B8" android:pathData="M8,16Q17,5 27,16Q17,25 8,16" />
+        <path android:fillColor="#B4F3E3" android:pathData="M8,16Q17,21 27,16Q17,25 8,16" />
+        <path android:fillColor="#192849" android:pathData="M24,14.5a1.1,1.1 0,1 1,-2.2,0a1.1,1.1 0,1 1,2.2,0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M23.7,14a0.4,0.4 0,1 1,-0.8,0a0.4,0.4 0,1 1,0.8,0" />
+        <path android:fillColor="#B8572D" android:pathData="M30.5,14a1.1,1.1 0,1 1,-2.2,0a1.1,1.1 0,1 1,2.2,0M33,11a0.75,0.75 0,1 1,-1.5,0a0.75,0.75 0,1 1,1.5,0" />
+    </group>
+    <path android:fillColor="#B8572D" android:pathData="M9,2Q9,5 12,5Q9,5 9,8Q9,5 6,5Q9,5 9,2M32,19Q32,21 34,21Q32,21 32,23Q32,21 30,21Q32,21 32,19" />
+</vector>

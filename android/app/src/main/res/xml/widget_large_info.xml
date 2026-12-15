@@ -7,6 +7,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_large"
     android:previewLayout="@layout/widget_large"
+    android:configure="com.local.todobirthday.WidgetConfigureActivity"
     android:widgetFeatures="reconfigurable"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

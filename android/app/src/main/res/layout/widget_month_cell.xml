@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_cell" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+    android:orientation="vertical" android:gravity="center" android:layout_margin="1dp" android:focusable="auto">
+    <TextView android:id="@+id/w_cell_day" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1"
+        android:textSize="13sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="13sp"
+        android:autoSizeStepGranularity="1sp" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/w_cell_marks" android:layout_width="match_parent" android:layout_height="7dp"
+        android:gravity="center" android:textSize="6dp" android:maxLines="1" android:includeFontPadding="false" android:importantForAccessibility="no" />
+</LinearLayout>

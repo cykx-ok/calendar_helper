@@ -89,3 +89,6 @@ input[type=date],input[type=time] { font-family:var(--round); }
   li.snooze { flex-wrap:wrap; }
   .due { padding-inline:4px; }
 }
+@media(min-width:640px) {
+  .mode-settings #card-studio { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+}

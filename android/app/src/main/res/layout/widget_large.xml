@@ -9,7 +9,7 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg" />
+        android:src="@drawable/widget_ocean" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -74,21 +74,19 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
+            <ImageView
                 android:id="@+id/w_theme"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:contentDescription="切换此组件主题"
-                android:gravity="center"
-                android:text="◐"
-                android:textColor="@color/widget_accent"
-                android:textSize="13sp" />
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_fish_night" />
 
             <TextView
                 android:id="@+id/w_add"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:contentDescription="添加"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:contentDescription="新建待办"
                 android:gravity="center"
                 android:text="＋"
                 android:textColor="@color/widget_accent"
@@ -108,7 +106,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:letterSpacing="0.14"
+            android:letterSpacing="0.03"
             android:maxLines="1"
             android:text="生日 4 · 纪念日 3 · 待办 5"
             android:textColor="@color/widget_accent"
@@ -329,14 +327,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <TextView
-            android:id="@+id/w_footer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text=""
-            android:textColor="@color/widget_ink2"
-            android:textSize="9.5sp" />
+        <include layout="@layout/widget_pager" />
     </LinearLayout>
 </FrameLayout>

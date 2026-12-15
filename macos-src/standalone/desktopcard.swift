@@ -36,6 +36,8 @@ final class DesktopCard: NSObject {
     var extraCount: Int { extras.count }
     private var cards: [DesktopCard] { [self] + extras }
     var onMenuChange: (() -> Void)?
+    private var monthPage: Date?
+    private(set) var previewRevision = 0
 
     private var panel: NSPanel?
     private var view: CardView?
@@ -53,10 +55,16 @@ final class DesktopCard: NSObject {
     private var showKey: String { prefix + "show" }
     private var pinKey: String { prefix + "pin" }
     private var rowsKey: String { prefix + "rows" }
-    /// 固定在卡片最上面那一条（待办用 id，生日/纪念日用 title）。
+    /// 固定在卡片最上面那一条。仍兼容旧版保存的待办 ID 与生日、纪念日标题。
     var pinned: String {
         get { defaults.string(forKey: pinKey) ?? "" }
-        set { defaults.set(newValue, forKey: pinKey); DesktopCard.shared.refresh() }
+        set {
+            defaults.set(newValue, forKey: pinKey)
+            previewRevision += 1
+            view?.showFirstRow()
+            DesktopCard.shared.refresh()
+            if id == nil { onMenuChange?() }
+        }
     }
     private let extrasKey = "desktopCard.extras"
     private var timer: Timer?
@@ -79,6 +87,8 @@ final class DesktopCard: NSObject {
             let list = ["todo", "birthday", "event"].filter { newValue.contains($0) }
             defaults.set(list.isEmpty ? ["todo", "birthday", "event"] : list, forKey: showKey)
             defaults.removeObject(forKey: focusKey)
+            previewRevision += 1
+            view?.showFirstRow()
         }
     }
 
@@ -122,6 +132,7 @@ final class DesktopCard: NSObject {
         }
         set {
             defaults.set(min(9, max(3, newValue)), forKey: rowsKey)
+            previewRevision += 1
             view?.maxRows = rows
             reflow()
             refresh()
@@ -187,7 +198,8 @@ final class DesktopCard: NSObject {
             guard target == nil || target === extra else { return false }
             extra.hide()
             for key in [extra.originKeyX, extra.originKeyY, extra.positionKey, extra.themeKey,
-                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey, extra.pinKey] { defaults.removeObject(forKey: key) }
+                        extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey, extra.pinKey,
+                        extra.rowsKey] { defaults.removeObject(forKey: key) }
             return true
         }
         defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
@@ -228,6 +240,7 @@ final class DesktopCard: NSObject {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
+        panel.acceptsMouseMovedEvents = true
         panel.isReleasedWhenClosed = false
 
         let view = CardView(frame: NSRect(origin: .zero, size: frame.size))
@@ -235,6 +248,19 @@ final class DesktopCard: NSObject {
         view.cardSize = size
         view.locked = isLocked
         view.onTap = { [weak self] in self?.openApp() }
+        view.onMonthStep = { [weak self] delta in
+            guard let self else { return }
+            if delta == 0 { self.monthPage = nil }
+            else {
+                let calendar = Calendar.current
+                let start = calendar.dateInterval(of: .month, for: self.monthPage ?? Date())?.start ?? Date()
+                self.monthPage = calendar.date(byAdding: .month, value: delta, to: start)
+            }
+            DesktopCard.shared.refresh()
+        }
+        view.onDay = { value in (NSApp.delegate as? AppDelegate)?.revealCardDate(value) }
+        view.onAdd = { date in (NSApp.delegate as? AppDelegate)?.quickAddFromCard(date) }
+        view.onComplete = { id in (NSApp.delegate as? AppDelegate)?.completeFromCard(id) }
         view.onMoveEnd = { [weak self] point, snap in self?.finishDrag(at: point, snap: snap) }
         view.makeMenu = { [weak self] in self?.cardMenu() }
         view.pinnedID = pinned
@@ -353,10 +379,12 @@ final class DesktopCard: NSObject {
             item.isEnabled = enabled
         }
         for option in CardSize.allCases { add(option.title, option.rawValue, checked: size == option) }
-        let rowsMenu = NSMenu()
-        menu.addItem(withTitle: "显示行数", action: nil, keyEquivalent: "").submenu = rowsMenu
-        for count in [5, 6, 7, 8] {
-            add("\(count) 行", "rows:\(count)", checked: rows == count, enabled: size == .wide, to: rowsMenu)
+        if size == .wide {
+            let rowsMenu = NSMenu()
+            menu.addItem(withTitle: "显示行数", action: nil, keyEquivalent: "").submenu = rowsMenu
+            for count in 3...9 {
+                add("\(count) 行", "rows:\(count)", checked: rows == count, to: rowsMenu)
+            }
         }
         let themes = NSMenu()
         menu.addItem(withTitle: "主题", action: nil, keyEquivalent: "").submenu = themes
@@ -426,7 +454,7 @@ final class DesktopCard: NSObject {
         }
         if value.hasPrefix("add:") {
             let option = String(value.dropFirst(4))
-            if option == "month" { DesktopCard.shared.addCard(.month, kinds: ["birthday"], from: self) }
+            if option == "month" { DesktopCard.shared.addCard(.month, from: self) }
             else if option == "small" { DesktopCard.shared.addCard(.small, from: self) }
             else if option == "all" { DesktopCard.shared.addCard(.wide, kinds: ["todo", "birthday", "event"], from: self) }
             else { DesktopCard.shared.addCard(.wide, kinds: [option], from: self) }
@@ -469,13 +497,17 @@ final class DesktopCard: NSObject {
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.refresh() }
         }
-        guard let snapshot = (NSApp.delegate as? AppDelegate)?.desktopCardSnapshot() else { return }
-        for card in cards {
+        guard let app = NSApp.delegate as? AppDelegate else { return }
+        let snapshot = app.desktopCardSnapshot()
+        for card in cards where card.view != nil {
             var content = snapshot
             if card.id != nil, let theme = defaults.string(forKey: card.themeKey).flatMap(CardTheme.init(rawValue:)) {
                 content.theme = theme
             }
             let kinds = card.showKinds
+            if card.size == .month, let page = card.monthPage {
+                app.populateCardMonth(&content, at: page)
+            }
             content = card.compose(content, kinds: kinds)
             card.view?.pinnedID = card.pinned
             card.view?.content = content
@@ -483,12 +515,26 @@ final class DesktopCard: NSObject {
     }
 
     /// 把「全部内容」按这张卡勾选的那几项切成它要的样子。
+    func previewContent(_ snapshot: CardContent) -> CardContent {
+        compose(snapshot, kinds: showKinds)
+    }
+
     private func compose(_ snapshot: CardContent, kinds: Set<String>) -> CardContent {
         var content = snapshot
+        content.section = kinds.count != 1 ? "汇总" : (kinds.contains("todo") ? "待办" : kinds.contains("birthday") ? "生日" : "纪念日")
+        content.visibleKinds = content.visibleKinds.filter { kinds.contains($0.rawValue) }
+        content.marks = snapshot.marks.compactMapValues { marks in
+            let selected = marks.filter { kinds.contains($0.rawValue) }
+            return selected.isEmpty ? nil : selected
+        }
         guard !content.privateMode else {
             content.summary = "内容已隐藏"
             content.items = []
+            content.all = []
+            content.marks = [:]
+            content.counts = [:]
             content.next = "隐私模式"
+            content.canAdd = false
             return content
         }
         let order = ["birthday", "event", "todo"]
@@ -496,30 +542,25 @@ final class DesktopCard: NSObject {
         var list = content.all.filter { kinds.contains($0.kind) }
         // 固定：被钉住的那条永远在第一行，其他照时间排。
         let pin = pinned
-        if !pin.isEmpty {
-            let key: (CardItem) -> String = { $0.kind == "todo" ? $0.id : $0.title }
-            if let index = list.firstIndex(where: { key($0) == pin }) {
-                list.insert(list.remove(at: index), at: 0)
-            }
+        if let index = list.firstIndex(where: { $0.matchesPin(pin) }) {
+            list.insert(list.remove(at: index), at: 0)
         }
         content.items = list
-        content.canAdd = kinds.contains("todo")
+        content.canAdd = snapshot.canAdd && kinds.contains("todo")
         content.summary = ""
         if picked.count == 1 {
             let kind = picked[0]
             let count = content.counts[kind] ?? 0
             let unit = kind == "birthday" ? "位" : (kind == "event" ? "个" : "项")
-            content.summary = "\(kind == "todo" ? "待办" : kind == "birthday" ? "生日" : "纪念日") · \(count) \(unit)"
-            content.next = count == 0 ? (content.emptyText[kind] ?? "暂无内容")
-                : (kind == "todo" ? (list.first.map { $0.title + ($0.trailing.isEmpty ? "" : " · " + $0.trailing) } ?? "")
-                   : (kind == "birthday" ? content.birthdayLine : content.eventLine))
+            content.summary = "\(count) \(unit)"
+            content.next = kind == "todo" && !content.canAdd ? "待办显示已关闭" : (content.emptyText[kind] ?? "暂无内容")
         } else {
             var parts: [String] = []
             if kinds.contains("birthday") { parts.append("生日 \(content.counts["birthday"] ?? 0)") }
             if kinds.contains("event") { parts.append("纪念日 \(content.counts["event"] ?? 0)") }
             if kinds.contains("todo") { parts.append("待办 \(content.counts["todo"] ?? 0)") }
             content.summary = parts.joined(separator: " · ")
-            content.next = snapshot.next
+            content.next = list.isEmpty ? (content.canAdd ? "点 + 添加待办" : "暂无日程") : ""
         }
         return content
     }
@@ -559,7 +600,7 @@ enum CardTheme: String, CaseIterable {
 
 enum CardMaterial: String { case solid, glass, frost }
 
-enum CardMark: CaseIterable { case todo, birthday, event }
+enum CardMark: String, CaseIterable { case todo, birthday, event }
 
 struct CardItem {
     var id = ""
@@ -569,20 +610,26 @@ struct CardItem {
     /// 右侧那一列日期：12/24，跨年写成 2027/12/24。
     var date = ""
     var late = false
-    var done = false
     var order = 0
     /// todo / birthday / event：生日与纪念日没有勾选圈，换成一颗小圆点。
     var kind = "todo"
+    var pinKey: String { id.isEmpty ? "" : "\(kind):\(id)" }
+
+    func matchesPin(_ key: String) -> Bool {
+        !key.isEmpty && (key == pinKey || key == (kind == "todo" ? id : title))
+    }
 }
 
 struct CardContent {
     var privateMode = false
-    var birthdayLine = "暂无生日"
-    var eventLine = "暂无纪念日"
     var theme: CardTheme = .ocean
     var material: CardMaterial = .solid
     var canAdd = true
     var year = 0
+    var monthNumber = 0
+    var currentMonth = true
+    var visibleKinds = Set(CardMark.allCases)
+    var section = "汇总"
     var firstColumn = 0
     var dayCount = 0
     var marks: [Int: Set<CardMark>] = [:]
@@ -593,9 +640,6 @@ struct CardContent {
     var summary = ""
     var next = ""
     var items: [CardItem] = []
-    /// 一共几个生日/纪念日。
-    var specialTotal = 0
-    var overflow = ""
     /// 三种来源合成的完整时间线，以及各自的总数（卡片按自己勾选的那几项过滤）。
     var all: [CardItem] = []
     var counts: [String: Int] = [:]
@@ -604,15 +648,17 @@ struct CardContent {
 
 final class CardView: NSView {
 
-    static func preview(_ content: CardContent, size: CardSize, appearance: NSAppearance) -> Data? {
-        let view = CardView(frame: NSRect(origin: .zero, size: size.size))
+    static func preview(_ content: CardContent, size: CardSize, appearance: NSAppearance, rows: Int = 5) -> Data? {
+        let dimensions = size == .wide ? NSSize(width: size.size.width, height: 68 + CGFloat(rows) * 24) : size.size
+        let view = CardView(frame: NSRect(origin: .zero, size: dimensions))
         view.appearance = appearance
+        view.maxRows = rows
         view.content = content
         view.cardSize = size
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: Int(size.size.width) * 2, height: Int(size.size.height) * 2,
+              let context = CGContext(data: nil, width: Int(dimensions.width) * 2, height: Int(dimensions.height) * 2,
                 bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.translateBy(x: 0, y: size.size.height * 2)
+        context.translateBy(x: 0, y: dimensions.height * 2)
         context.scaleBy(x: 2, y: -2)
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
@@ -625,8 +671,9 @@ final class CardView: NSView {
     weak var backdrop: NSVisualEffectView?
     var content = CardContent() {
         didSet {
-            let cap = cardSize == .wide ? maxRows : 2
-            rowOffset = max(0, min(rowOffset, max(0, content.items.count - cap)))
+            rowOffset = min(rowOffset, lastOffset)
+            pendingPin = nil
+            hover = nil
             backdrop?.isHidden = content.material != .frost || reduceTransparency
             backdrop?.state = .active
             backdrop?.appearance = NSAppearance(named: darkPaper ? .darkAqua : .aqua)
@@ -634,45 +681,58 @@ final class CardView: NSView {
             window?.invalidateCursorRects(for: self)
         }
     }
-    var cardSize: CardSize = .small { didSet { needsDisplay = true } }
+    var cardSize: CardSize = .small { didSet { showFirstRow() } }
     private var wide: Bool { cardSize == .wide }
     private var reduceTransparency: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency }
     private var darkPaper: Bool {
         content.theme == .system ? dark : [.ocean, .dark, .dusk].contains(content.theme)
     }
     private static let fish = Bundle.main.url(forResource: "Fish", withExtension: "svg").flatMap { NSImage(contentsOf: $0) }
-    private var addRect: NSRect { NSRect(x: bounds.maxX - 40, y: 7, width: 32, height: 32) }
-    private var rowStart: CGFloat = 35
+    private var addRect: NSRect { NSRect(x: bounds.maxX - 39, y: 8, width: 30, height: 30) }
+    private var rowStart: CGFloat { wide ? 40 : 102 }
+    private var rowStep: CGFloat { wide ? 24 : 25 }
+    private var rowLeft: CGFloat { wide ? 132 : 13 }
+    private var rowWidth: CGFloat { bounds.width - rowLeft - 14 }
+    private var capacity: Int { wide ? maxRows : 2 }
+    private var lastOffset: Int { max(0, content.items.count - capacity) }
+    private var visibleRows: ArraySlice<CardItem> { content.items.dropFirst(rowOffset).prefix(capacity) }
     private var rowOffset = 0
-    private var lastShown = 0
-    private var lastStep: CGFloat = 24
     private var scrollAcc: CGFloat = 0
-    /// 被固定的那一条（待办用 id，生日/纪念日用标题）。
     var pinnedID = ""
-    var maxRows = 5
+    var maxRows = 5 { didSet { showFirstRow() } }
     var onPin: ((String, Bool) -> Void)?
+    var onMonthStep: ((Int) -> Void)?
+    var onDay: ((String) -> Void)?
+    var onAdd: ((String?) -> Void)?
+    var onComplete: ((String) -> Void)?
     private var pendingPin: (String, Bool)?
-    private func checkRect(_ index: Int) -> NSRect {
-        NSRect(x: 137, y: rowStart - 4 + CGFloat(index) * 23, width: 28, height: 23)
+
+    private func rowRect(_ index: Int) -> NSRect {
+        NSRect(x: rowLeft, y: rowStart + CGFloat(index) * rowStep, width: rowWidth, height: rowStep)
     }
     private func rowItem(at point: NSPoint) -> CardItem? {
-        guard wide, lastShown > 0 else { return nil }
-        guard point.y >= rowStart - 6, point.y <= rowStart + CGFloat(lastShown) * lastStep else { return nil }
-        let index = Int((point.y - (rowStart - 6)) / lastStep)
-        let target = rowOffset + index
-        guard target >= 0, target < content.items.count else { return nil }
-        return content.items[target]
+        guard cardSize != .month else { return nil }
+        return visibleRows.enumerated().first { rowRect($0.offset).contains(point) }?.element
+    }
+
+    func showFirstRow() { setRowOffset(0) }
+
+    private func setRowOffset(_ value: Int) {
+        rowOffset = max(0, min(value, lastOffset))
+        needsDisplay = true
+        window?.invalidateCursorRects(for: self)
     }
 
     override func scrollWheel(with event: NSEvent) {
-        let cap = wide ? maxRows : 2
-        let total = content.items.count
-        guard wide, total > cap else { return super.scrollWheel(with: event) }
+        guard cardSize != .month, lastOffset > 0 else { return super.scrollWheel(with: event) }
+        if event.phase == .began { scrollAcc = 0 }
         let unit: CGFloat = 24
-        scrollAcc += event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 6)
-        while scrollAcc <= -unit { rowOffset = min(total - cap, rowOffset + 1); scrollAcc += unit }
-        while scrollAcc >= unit { rowOffset = max(0, rowOffset - 1); scrollAcc -= unit }
-        needsDisplay = true
+        scrollAcc += event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 24)
+        let steps = Int(scrollAcc / unit)
+        if steps != 0 {
+            setRowOffset(rowOffset - steps)
+            scrollAcc -= CGFloat(steps) * unit
+        }
     }
 
     @objc private func togglePinItem(_ sender: NSMenuItem) {
@@ -680,11 +740,17 @@ final class CardView: NSView {
         onPin?(pending.0, pending.1)
     }
 
-    private func hitTodo(_ point: NSPoint) -> String? {
-        guard wide else { return nil }
-        return content.items.enumerated().first { checkRect($0.offset).contains(point) }?.element.id
+    @objc private func addForDay(_ sender: NSMenuItem) {
+        guard content.canAdd, let date = sender.representedObject as? String else { return }
+        onAdd?(date)
     }
-    private var pressedTodo: String?
+
+    private enum Target: Equatable {
+        case open, add, complete(String), rowPage(Int), monthStep(Int), date(String)
+    }
+    private var pressed: Target?
+    private var hover: Target?
+    private var tracking: NSTrackingArea?
     var onTap: (() -> Void)?
     var onMoveEnd: ((NSPoint, Bool) -> Void)?
     var makeMenu: (() -> NSMenu?)?
@@ -701,13 +767,42 @@ final class CardView: NSView {
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func updateTrackingAreas() {
+        if let tracking { removeTrackingArea(tracking) }
+        let next = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(next)
+        tracking = next
+        super.updateTrackingAreas()
+    }
+    override func mouseMoved(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let value = hit(point)
+        if hover != value {
+            hover = value
+            toolTip = controls.first { $0.1 == value }?.2 ?? (locked ? "位置已锁定 · 右键解锁" : "拖动摆放 · 按住 Option 松开可取消吸附")
+            needsDisplay = true
+        }
+    }
+    override func mouseExited(with event: NSEvent) {
+        hover = nil
+        toolTip = nil
+        needsDisplay = true
+    }
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = makeMenu?() ?? NSMenu()
         let point = convert(event.locationInWindow, from: nil)
+        if content.canAdd, case .date(let value) = hit(point) {
+            let entry = NSMenuItem(title: "添加 \(value) 的待办", action: #selector(addForDay(_:)), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = value
+            menu.insertItem(entry, at: 0)
+            menu.insertItem(.separator(), at: 1)
+            return menu
+        }
         guard let item = rowItem(at: point) else { return menu }
-        let key = item.kind == "todo" ? item.id : item.title
+        let key = item.pinKey
         guard !key.isEmpty else { return menu }
-        let isPinned = key == pinnedID
+        let isPinned = item.matchesPin(pinnedID)
         pendingPin = (key, !isPinned)
         let entry = NSMenuItem(title: isPinned ? "取消固定「\(item.title)」" : "固定「\(item.title)」在最上面",
                                action: #selector(togglePinItem(_:)), keyEquivalent: "")
@@ -719,9 +814,99 @@ final class CardView: NSView {
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: locked ? .pointingHand : .openHand)
-        if content.canAdd { addCursorRect(addRect, cursor: .pointingHand) }
-        if wide {
-            for index in content.items.indices { addCursorRect(checkRect(index), cursor: .pointingHand) }
+        for (rect, _, _) in controls {
+            addCursorRect(rect, cursor: .pointingHand)
+        }
+    }
+
+    private var monthColumns: CGFloat { (bounds.width - 34) / 7 }
+    private var monthRows: CGFloat { CGFloat(max(5, (content.firstColumn + content.dayCount + 6) / 7)) }
+    private var monthRowHeight: CGFloat { (bounds.height - 115) / monthRows }
+    private func dayRect(_ day: Int) -> NSRect {
+        let slot = content.firstColumn + day - 1
+        return NSRect(x: 17 + CGFloat(slot % 7) * monthColumns, y: 76 + CGFloat(slot / 7) * monthRowHeight,
+                      width: monthColumns, height: monthRowHeight)
+    }
+    private func isoDate(_ day: Int) -> String {
+        String(format: "%04d-%02d-%02d", content.year, content.monthNumber, day)
+    }
+    private func monthButton(_ delta: Int) -> NSRect {
+        let reserve: CGFloat = content.canAdd ? 42 : 0
+        return NSRect(x: bounds.width - reserve - 105 + CGFloat(delta + 1) * 30, y: 10, width: 28, height: 29)
+    }
+    private func pageButton(_ delta: Int) -> NSRect {
+        NSRect(x: delta < 0 ? rowLeft : bounds.maxX - 37, y: bounds.height - 24, width: 23, height: 20)
+    }
+    private var controls: [(NSRect, Target, String)] {
+        var result: [(NSRect, Target, String)] = []
+        if content.canAdd { result.append((addRect, .add, "添加今日待办")) }
+        if cardSize == .month {
+            result += [(-1, "上个月"), (0, "回到本月"), (1, "下个月")].map { (monthButton($0.0), .monthStep($0.0), $0.1) }
+            if content.year > 0, (1...12).contains(content.monthNumber), content.dayCount > 0 {
+                result += (1...content.dayCount).map { day in
+                    var label = "查看 \(content.monthNumber) 月 \(day) 日待办"
+                    if let marks = content.marks[day] {
+                        let names = [(.todo, "待办"), (.birthday, "生日"), (.event, "纪念日")] as [(CardMark, String)]
+                        label += " · 有" + names.filter { marks.contains($0.0) }.map { $0.1 }.joined(separator: "、")
+                    }
+                    return (dayRect(day), .date(isoDate(day)), label)
+                }
+            }
+        } else {
+            result += visibleRows.enumerated().compactMap { index, item in
+                guard item.kind == "todo", !item.id.isEmpty else { return nil }
+                var rect = rowRect(index)
+                rect.size.width = 22
+                return (rect, .complete(item.id), "完成：\(item.title)")
+            }
+            if rowOffset > 0 { result.append((pageButton(-1), .rowPage(-1), "上一页")) }
+            if rowOffset < lastOffset { result.append((pageButton(1), .rowPage(1), "下一页")) }
+        }
+        return result
+    }
+
+    private func hit(_ point: NSPoint) -> Target {
+        controls.first { $0.0.contains(point) }?.1 ?? .open
+    }
+
+    private final class AccessibleButton: NSAccessibilityElement {
+        var perform: (() -> Bool)?
+        override func accessibilityPerformPress() -> Bool { perform?() ?? false }
+    }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? {
+        "菜鱼日历 · \(content.month)\(content.currentMonth ? content.day + " 日" : "") · \(content.summary)"
+    }
+    override func accessibilityChildren() -> [Any]? {
+        guard let window else { return [] }
+        let visible = controls + [(NSRect(x: 13, y: 12, width: 90, height: 25), .open, "打开菜鱼日历小助手")]
+        return visible.map { rect, action, title in
+            let element = AccessibleButton()
+            element.setAccessibilityParent(self)
+            element.setAccessibilityRole(.button)
+            element.setAccessibilityLabel(title)
+            element.setAccessibilityFrame(window.convertToScreen(convert(rect, to: nil)))
+            element.perform = { [weak self] in
+                guard let self, action == .open || self.controls.contains(where: { $0.1 == action }) else { return false }
+                self.activate(action)
+                return true
+            }
+            return element
+        }
+    }
+
+    private func activate(_ target: Target) {
+        switch target {
+        case .open: onTap?()
+        case .add: onAdd?(nil)
+        case .complete(let id): onComplete?(id)
+        case .rowPage(let direction):
+            let page = direction > 0 ? rowOffset / capacity + 1 : max(0, rowOffset - 1) / capacity
+            setRowOffset(page * capacity)
+        case .monthStep(let direction): onMonthStep?(direction)
+        case .date(let value): onDay?(value)
         }
     }
 
@@ -729,7 +914,7 @@ final class CardView: NSView {
         guard let window else { return }
         dragOrigin = window.convertPoint(toScreen: event.locationInWindow)
         windowOrigin = window.frame.origin
-        pressedTodo = hitTodo(convert(event.locationInWindow, from: nil))
+        pressed = hit(convert(event.locationInWindow, from: nil))
         moved = false
     }
 
@@ -745,13 +930,11 @@ final class CardView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        defer { pressed = nil }
         guard moved else {
             let point = convert(event.locationInWindow, from: nil)
-            let app = NSApp.delegate as? AppDelegate
-            if content.canAdd && addRect.contains(point) { app?.quickAddFromCard() }
-            else if let id = pressedTodo, hitTodo(point) == id {
-                if event.clickCount == 1 { app?.completeFromCard(id) }
-            } else { onTap?() }
+            let target = hit(point)
+            if pressed == target, event.clickCount == 1 { activate(target) }
             return
         }
         guard !locked else { return }
@@ -780,167 +963,205 @@ final class CardView: NSView {
         let pixel = 1 / (window?.backingScaleFactor ?? 2)
         let rect = bounds.insetBy(dx: pixel / 2, dy: pixel / 2)
         let surface = NSBezierPath(roundedRect: rect, xRadius: 22, yRadius: 22)
-        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 1 : 0.97)
+        let opacity: CGFloat = reduceTransparency || content.material == .solid ? 1 : (content.material == .glass ? 0.94 : 0.87)
         paper.withAlphaComponent(opacity).setFill()
         surface.fill()
+        let tint = paper.blended(withFraction: darkPaper ? 0.15 : 0.09, of: accent) ?? paper
+        NSGradient(starting: tint.withAlphaComponent(opacity), ending: paper.withAlphaComponent(0))?.draw(in: surface, angle: 75)
         hair.setStroke()
         surface.lineWidth = pixel
         surface.stroke()
 
         if content.canAdd {
-            accent.withAlphaComponent(0.13).setFill()
-            NSBezierPath(ovalIn: addRect.insetBy(dx: 4, dy: 4)).fill()
-            accent.setFill()
-            NSRect(x: addRect.midX - 6, y: addRect.midY - 1, width: 12, height: 2).fill()
-            NSRect(x: addRect.midX - 1, y: addRect.midY - 6, width: 2, height: 12).fill()
+            pill(addRect, tint: accent, strength: hover == .add ? 0.26 : 0.12)
+            let plus = NSBezierPath()
+            plus.move(to: NSPoint(x: addRect.midX - 5, y: addRect.midY))
+            plus.line(to: NSPoint(x: addRect.midX + 5, y: addRect.midY))
+            plus.move(to: NSPoint(x: addRect.midX, y: addRect.midY - 5))
+            plus.line(to: NSPoint(x: addRect.midX, y: addRect.midY + 5))
+            accent.setStroke()
+            plus.lineWidth = 1.6
+            plus.lineCapStyle = .round
+            plus.stroke()
         }
         if content.theme == .ocean || content.theme == .day {
             let fishRect: NSRect
             switch cardSize {
-            case .month: fishRect = NSRect(x: 231, y: 10, width: 70, height: 35)
-            case .wide: fishRect = NSRect(x: 65, y: 5, width: 44, height: 22)
-            case .small: fishRect = NSRect(x: 90, y: 48, width: 62, height: 31)
+            case .month: fishRect = NSRect(x: 292, y: 43, width: 42, height: 21)
+            case .wide: fishRect = NSRect(x: 56, y: 12, width: 49, height: 24)
+            case .small: fishRect = NSRect(x: 95, y: 43, width: 53, height: 26)
             }
-            if let fish = Self.fish {
-                fish.draw(in: fishRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            } else {
-                draw("🐟", font: rounded(18), color: accent, at: fishRect.origin, width: fishRect.width)
-            }
+            Self.fish?.draw(in: fishRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
         if cardSize == .month {
             drawMonth(ink: ink, secondary: secondary, accent: accent, paper: paper)
             return
         }
 
-        let pad: CGFloat = 17
-        let divider: CGFloat = 124
-        let dateWidth = (wide ? divider : bounds.width) - 2 * pad
-        let header = [content.month, content.weekday].filter { !$0.isEmpty }.joined(separator: "  ")
-        draw(header, font: rounded(13, .semibold), color: accent,
-             at: NSPoint(x: pad, y: wide ? 27 : 13), width: dateWidth)
-        draw(content.day, font: rounded(wide ? 62 : 51, .bold), color: ink,
-             at: NSPoint(x: pad - 2, y: wide ? 43 : 27), width: dateWidth + 2)
-        if !content.lunar.isEmpty {
-            draw("农历" + content.lunar, font: rounded(11), color: secondary,
-                 at: NSPoint(x: pad, y: wide ? 124 : 89), width: dateWidth)
-        }
-
+        let dateWidth: CGFloat = wide ? 96 : 107
+        draw(content.month + "  " + content.weekday, font: rounded(12, .semibold), color: accent,
+             at: NSPoint(x: 15, y: wide ? 40 : 14), width: dateWidth)
+        draw(content.day, font: rounded(wide ? 57 : 42, .bold), color: ink,
+             at: NSPoint(x: 13, y: wide ? 57 : 25), width: dateWidth + 2)
+        draw(content.lunar, font: rounded(11), color: secondary,
+             at: NSPoint(x: 15, y: wide ? 123 : 70), width: dateWidth)
         hair.setFill()
         if wide {
-            NSRect(x: divider, y: 20, width: pixel, height: bounds.height - 40).fill()
+            NSRect(x: 116, y: 17, width: pixel, height: bounds.height - 34).fill()
         } else {
-            NSRect(x: pad, y: 111, width: dateWidth, height: pixel).fill()
+            NSRect(x: rowLeft, y: 88, width: rowWidth, height: pixel).fill()
         }
-        let left = wide ? divider + pad : pad
-        let width = bounds.width - left - pad
-        let empty = content.items.isEmpty
-        let titleY: CGFloat = wide ? (empty ? 60 : 14) : 118
-        draw(content.summary, font: rounded(wide ? 13 : 12, .semibold), color: ink,
-             at: NSPoint(x: left, y: titleY), width: width)
-        if empty {
-            draw(content.next, font: rounded(wide ? 13 : 12), color: secondary,
-                 at: NSPoint(x: left, y: titleY + 24), width: width)
+        let title = wide ? (content.section == "汇总" && !content.privateMode ? "日程汇总" : content.section) : content.section
+        if wide {
+            draw(title, font: rounded(14, .bold), color: ink, at: NSPoint(x: rowLeft, y: 15), width: 70)
+            draw(content.summary, font: rounded(10.5, .medium), color: secondary,
+                 at: NSPoint(x: rowLeft + 73, y: 18), width: rowWidth - 101, align: .right)
+        } else {
+            let subtitle = content.section == "汇总" || content.privateMode ? content.summary : content.section + " · " + content.summary
+            draw(subtitle, font: rounded(10.5, .semibold), color: secondary,
+                 at: NSPoint(x: rowLeft, y: 90), width: rowWidth)
+        }
+        if content.items.isEmpty {
+            draw(content.next, font: rounded(wide ? 14 : 12, .medium), color: secondary,
+                 at: NSPoint(x: rowLeft, y: wide ? max(53, bounds.height / 2 - 6) : 113), width: rowWidth, centered: true)
             return
         }
 
-        // 一行一件事：左标记 + 标题 + 具体日期 + 天数（和 Android 的版式对齐）。
-        let capacity = wide ? maxRows : 2
-        let total = content.items.count
-        rowOffset = min(max(0, total - capacity), max(0, rowOffset))
-        let shown = min(capacity, total - rowOffset)
-        let step: CGFloat = wide ? 24 : 21
-        var start: CGFloat = wide ? 36 : 138
+        for (index, item) in visibleRows.enumerated() {
+            drawRow(item, in: rowRect(index), ink: ink, secondary: secondary, accent: accent)
+        }
+        if lastOffset > 0 {
+            let label = "\(rowOffset + 1)–\(rowOffset + visibleRows.count) / \(content.items.count)"
+            draw(label, font: rounded(10, .medium), color: secondary,
+                 at: NSPoint(x: rowLeft, y: bounds.height - 20), width: rowWidth, centered: true)
+            if rowOffset > 0 { chevron(-1, rect: pageButton(-1), color: accent, highlighted: hover == .rowPage(-1)) }
+            if rowOffset < lastOffset { chevron(1, rect: pageButton(1), color: accent, highlighted: hover == .rowPage(1)) }
+        }
+    }
+
+    private func pill(_ rect: NSRect, tint: NSColor, strength: CGFloat = 0.12) {
+        tint.withAlphaComponent(strength).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: min(8, rect.height / 2), yRadius: min(8, rect.height / 2)).fill()
+    }
+
+    private func chevron(_ delta: Int, rect: NSRect, color: NSColor, highlighted: Bool) {
+        pill(rect, tint: color, strength: highlighted ? 0.26 : 0.12)
+        let arrow = NSBezierPath()
+        let direction = CGFloat(delta)
+        arrow.move(to: NSPoint(x: rect.midX - 2 * direction, y: rect.midY - 4))
+        arrow.line(to: NSPoint(x: rect.midX + 2 * direction, y: rect.midY))
+        arrow.line(to: NSPoint(x: rect.midX - 2 * direction, y: rect.midY + 4))
+        color.setStroke()
+        arrow.lineWidth = 1.6
+        arrow.lineCapStyle = .round
+        arrow.lineJoinStyle = .round
+        arrow.stroke()
+    }
+
+    private func itemColor(_ kind: String, accent: NSColor) -> NSColor {
+        switch kind {
+        case "birthday": return darkPaper ? NSColor(srgbRed: 1, green: 0.73, blue: 0.55, alpha: 1) : NSColor(srgbRed: 0.54, green: 0.26, blue: 0.12, alpha: 1)
+        case "event": return darkPaper ? NSColor(srgbRed: 0.80, green: 0.73, blue: 1, alpha: 1) : NSColor(srgbRed: 0.38, green: 0.28, blue: 0.62, alpha: 1)
+        default: return accent
+        }
+    }
+
+    private func marker(_ kind: String, in rect: NSRect, accent: NSColor) {
+        let color = itemColor(kind, accent: accent)
+        if kind == "event" {
+            color.setFill()
+            let diamond = NSBezierPath()
+            diamond.move(to: NSPoint(x: rect.midX, y: rect.minY))
+            diamond.line(to: NSPoint(x: rect.maxX, y: rect.midY))
+            diamond.line(to: NSPoint(x: rect.midX, y: rect.maxY))
+            diamond.line(to: NSPoint(x: rect.minX, y: rect.midY))
+            diamond.close()
+            diamond.fill()
+        } else if kind == "birthday" {
+            color.setFill()
+            NSBezierPath(ovalIn: rect).fill()
+        } else {
+            color.setStroke()
+            let ring = NSBezierPath(ovalIn: rect.insetBy(dx: 0.6, dy: 0.6))
+            ring.lineWidth = 1.25
+            ring.stroke()
+        }
+    }
+
+    private func drawRow(_ item: CardItem, in rect: NSRect, ink: NSColor, secondary: NSColor, accent: NSColor) {
+        let rowTop = rect.minY
+        let lateColor = darkPaper ? NSColor(srgbRed: 1, green: 0.68, blue: 0.59, alpha: 1)
+                                 : NSColor(srgbRed: 0.64, green: 0.18, blue: 0.13, alpha: 1)
+        let tone = item.late ? lateColor : (item.kind == "todo" ? secondary : itemColor(item.kind, accent: accent))
+        if item.matchesPin(pinnedID) { pill(rect.insetBy(dx: -2, dy: 1), tint: accent) }
+        if item.kind == "todo", hover == .complete(item.id) {
+            pill(NSRect(x: rect.minX + 1, y: rect.midY - 8, width: 16, height: 16), tint: accent, strength: 0.26)
+        }
+        marker(item.kind, in: NSRect(x: rect.minX + 4, y: rect.midY - 4.5, width: 9, height: 9), accent: item.late ? lateColor : accent)
         if wide {
-            let body = bounds.height - start - 24
-            start += max(0, (body - CGFloat(shown) * step) / 2)
-        }
-        rowStart = start
-        lastShown = shown
-        lastStep = step
-        let alert = NSColor(srgbRed: 1, green: 0.44, blue: 0.42, alpha: 1)
-        for index in 0..<shown {
-            let item = content.items[rowOffset + index]
-            let row = start + CGFloat(index) * step
-            let marker = NSRect(x: left + 1, y: row + (wide ? 6 : 5), width: 8, height: 8)
-            if item.kind == "todo" {
-                let circle = NSBezierPath(ovalIn: marker)
-                (item.late ? alert : secondary).setStroke()
-                circle.lineWidth = 1.4
-                circle.stroke()
-            } else if item.kind == "birthday" {
-                accent.setFill()
-                NSBezierPath(ovalIn: marker).fill()
-            } else {
-                secondary.setStroke()
-                let ring = NSBezierPath(ovalIn: marker.insetBy(dx: 0.7, dy: 0.7))
-                ring.lineWidth = 1.4
-                ring.stroke()
-            }
-            // 固定住的那条左边有一道细竖条，一眼能认出它不按时间排。
-            let key = item.kind == "todo" ? item.id : item.title
-            if !pinnedID.isEmpty, key == pinnedID {
-                accent.withAlphaComponent(0.9).setFill()
-                NSBezierPath(roundedRect: NSRect(x: left - 7, y: row + 3, width: 2.5, height: 13),
-                             xRadius: 1.2, yRadius: 1.2).fill()
-            }
-            let tint = item.late ? alert : (item.kind == "birthday" ? accent : secondary)
-            let textWidth = wide ? width - 18 - 122 : width - 15
-            draw(item.title, font: rounded(wide ? 13 : 11.5, .medium), color: ink,
-                 at: NSPoint(x: left + 17, y: row), width: textWidth)
-            if wide {
-                if !item.date.isEmpty {
-                    draw(item.date, font: rounded(9.5), color: secondary.withAlphaComponent(0.75),
-                         at: NSPoint(x: left + width - 118, y: row + 2), width: 56, align: .right)
-                }
-                draw(item.trailing, font: rounded(11), color: tint,
-                     at: NSPoint(x: left + width - 58, y: row + 1), width: 58, align: .right)
-            }
-        }
-        // 还有更多就告诉你怎么看：滚轮 / 触控板往下滑。
-        if total > capacity {
-            let label = "\(rowOffset + 1)–\(rowOffset + shown) / \(total)　滚动查看"
-            draw(label, font: rounded(10), color: secondary.withAlphaComponent(0.75),
-                 at: NSPoint(x: left, y: bounds.height - 19), width: width, align: .right)
+            let badge = NSRect(x: rect.maxX - 68, y: rowTop + 3, width: 68, height: 18)
+            if !item.trailing.isEmpty && (item.late || item.order == 0) { pill(badge, tint: tone) }
+            draw(item.title, font: rounded(12, .medium), color: ink, at: NSPoint(x: rect.minX + 22, y: rowTop + 4), width: rect.width - 158)
+            draw(item.date, font: .monospacedDigitSystemFont(ofSize: 10, weight: .regular), color: secondary,
+                 at: NSPoint(x: badge.minX - 62, y: rowTop + 6), width: 56, align: .right)
+            draw(item.trailing, font: rounded(10, .medium), color: tone,
+                 at: NSPoint(x: badge.minX + 3, y: rowTop + 5), width: badge.width - 6, align: .right)
+        } else {
+            let detail = [item.date, item.trailing].filter { !$0.isEmpty }.joined(separator: " · ")
+            draw(item.title, font: rounded(11, .medium), color: ink, at: NSPoint(x: rect.minX + 22, y: rowTop), width: rect.width - 22)
+            draw(detail, font: rounded(9.5), color: tone, at: NSPoint(x: rect.minX + 22, y: rowTop + 12), width: rect.width - 22)
         }
     }
 
     private func drawMonth(ink: NSColor, secondary: NSColor, accent: NSColor, paper: NSColor) {
         draw("\(content.year) 年 \(content.month)", font: rounded(18, .bold), color: ink,
-             at: NSPoint(x: 19, y: 13), width: 122)
-        draw(content.lunar, font: rounded(12), color: secondary, at: NSPoint(x: 144, y: 18), width: 84)
-        let columnWidth: CGFloat = 46
+             at: NSPoint(x: 19, y: 13), width: 170)
+        draw(content.currentMonth ? content.lunar : "点击日期查看待办", font: rounded(11), color: secondary,
+             at: NSPoint(x: 19, y: 39), width: 190)
+        for delta in [-1, 1] { chevron(delta, rect: monthButton(delta), color: accent, highlighted: hover == .monthStep(delta)) }
+        let todayButton = monthButton(0)
+        pill(todayButton, tint: accent, strength: hover == .monthStep(0) ? 0.26 : 0.12)
+        draw("今", font: rounded(11, .semibold), color: accent,
+             at: NSPoint(x: todayButton.minX, y: todayButton.minY + 7), width: todayButton.width, centered: true)
         for (index, name) in ["一", "二", "三", "四", "五", "六", "日"].enumerated() {
             draw(name, font: rounded(12, .medium), color: index > 4 ? accent : secondary,
-                 at: NSPoint(x: 17 + CGFloat(index) * columnWidth, y: 51), width: columnWidth, centered: true)
+                 at: NSPoint(x: 17 + CGFloat(index) * monthColumns, y: 57), width: monthColumns, centered: true)
         }
-        let rows = max(5, (content.firstColumn + content.dayCount + 6) / 7)
-        let rowHeight = CGFloat(244) / CGFloat(rows)
         for offset in 0..<content.dayCount {
             let day = offset + 1
-            let slot = content.firstColumn + offset
-            let left = 17 + CGFloat(slot % 7) * columnWidth
-            let center = 71 + (CGFloat(slot / 7) + 0.5) * rowHeight
-            let today = String(day) == content.day
+            let cell = dayRect(day)
+            let today = content.currentMonth && String(day) == content.day
+            if !today, hover == .date(isoDate(day)) {
+                pill(cell.insetBy(dx: 5, dy: 3), tint: accent, strength: 0.19)
+            }
             if today {
                 accent.setFill()
-                NSBezierPath(ovalIn: NSRect(x: left + 9, y: center - 17, width: 28, height: 28)).fill()
+                NSBezierPath(ovalIn: NSRect(x: cell.midX - 14, y: cell.midY - 16, width: 28, height: 28)).fill()
             }
             draw(String(day), font: rounded(15, today ? .bold : .medium), color: today ? paper : ink,
-                 at: NSPoint(x: left, y: center - 12), width: columnWidth, centered: true)
+                 at: NSPoint(x: cell.minX, y: cell.midY - 11), width: cell.width, centered: true)
             guard let marks = content.marks[day] else { continue }
-            var dotX = left + columnWidth / 2 - CGFloat(marks.count - 1) * 3 - 2
+            var dotX = cell.midX - CGFloat(marks.count - 1) * 3.5 - 2.5
             for kind in CardMark.allCases where marks.contains(kind) {
-                switch kind {
-                case .todo: accent.setFill()
-                case .birthday: NSColor.systemPink.setFill()
-                case .event: NSColor.systemOrange.setFill()
-                }
-                NSBezierPath(ovalIn: NSRect(x: dotX, y: center + 13, width: 4, height: 4)).fill()
-                dotX += 6
+                marker(kind.rawValue, in: NSRect(x: dotX, y: cell.midY + 13, width: 5, height: 5), accent: accent)
+                dotX += 7
             }
         }
-        let footer = [content.summary, content.next].filter { !$0.isEmpty }.joined(separator: "  ·  ")
-        draw(footer, font: rounded(12, .medium), color: secondary, at: NSPoint(x: 18, y: 321), width: 320, centered: true)
+        let footerY = bounds.height - 26
+        if content.privateMode {
+            draw("隐私模式 · 日程已隐藏", font: rounded(11), color: secondary,
+                 at: NSPoint(x: 18, y: footerY), width: bounds.width - 36, centered: true)
+        } else {
+            let groups: [(CardMark, String)] = [(.todo, "待办"), (.birthday, "生日"), (.event, "纪念日")].filter { content.visibleKinds.contains($0.0) }
+            if groups.isEmpty {
+                draw("点击日期查看待办", font: rounded(11), color: secondary, at: NSPoint(x: 18, y: footerY), width: bounds.width - 36, centered: true)
+            }
+            for (index, group) in groups.enumerated() {
+                let left = bounds.midX + CGFloat(index) * 80 - CGFloat(groups.count - 1) * 40 - 19
+                marker(group.0.rawValue, in: NSRect(x: left, y: footerY + 4, width: 7, height: 7), accent: accent)
+                draw(group.1, font: rounded(11), color: secondary, at: NSPoint(x: left + 12, y: footerY), width: 62)
+            }
+        }
     }
 
     private func draw(_ text: String, font: NSFont, color: NSColor, at point: NSPoint, width: CGFloat,

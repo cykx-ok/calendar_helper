@@ -29,14 +29,13 @@ class WidgetConfigureActivity : Activity() {
             finish()
             return
         }
-        val provider = intent?.component?.className.orEmpty()
-        val size = when {
-            provider.endsWith("SmallWidget") -> "small"
-            provider.endsWith("WideWidget") -> "wide"
-            provider.endsWith("LargeWidget") -> "large"
-            provider.endsWith("MonthWidget") -> "month"
-            else -> "wide"
+        val manager = AppWidgetManager.getInstance(this)
+        val provider = CalendarWidget.providerClass(manager.getAppWidgetInfo(widgetId)?.provider)
+        if (provider == null || widgetId !in manager.getAppWidgetIds(android.content.ComponentName(this, provider))) {
+            finish()
+            return
         }
+        val size = CalendarWidget.sizeName(provider)
         val night = Store.load().optJSONObject("settings")?.optString("appTheme") != "day"
         val paper = if (night) Color.parseColor("#0E1630") else Color.parseColor("#F5F0E8")
         val ink = if (night) Color.parseColor("#F6F7FF") else Color.parseColor("#252320")
@@ -70,11 +69,10 @@ class WidgetConfigureActivity : Activity() {
         val scroll = ScrollView(this)
         val initial = CardPicker.pending ?: CalendarWidget.contentOf(this, widgetId)
         val picker = CardPicker(this, listOf(size), size, initial)
-        picker.onConfirm = { pickedSize, pickedContent ->
+        picker.onConfirm = { _, pickedContent ->
             CalendarWidget.setContent(this, widgetId, pickedContent)
             CardPicker.pending = null
-            val manager = AppWidgetManager.getInstance(this)
-            CalendarWidget.update(this, manager, widgetId, CalendarWidget.sizeClass(pickedSize))
+            CalendarWidget.update(this, manager, widgetId, provider)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             finish()
         }

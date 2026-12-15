@@ -1,16 +1,26 @@
 package com.local.todobirthday
 
 import android.content.Context
+import android.graphics.Color
 import android.widget.RemoteViews
 
-internal class CardTheme(context: Context, name: String?, material: String = "solid") {
+internal class CardTheme(context: Context, val name: String?, material: String = "solid") {
     companion object {
         val names = listOf("ocean", "day", "system", "light", "dark", "sage", "dusk")
+        fun label(name: String?) = when (name) {
+            "ocean" -> "深海"
+            "day" -> "日间"
+            "light" -> "浅色"
+            "dark" -> "深色"
+            "sage" -> "青苔"
+            "dusk" -> "暮紫"
+            else -> "跟随系统"
+        }
     }
     val ocean = name == "ocean"
     private val opacity = when (material) {
-        "glass" -> 185
-        "frost" -> 224
+        "glass" -> 234
+        "frost" -> 246
         else -> 255
     }
     private val colors = when (name) {
@@ -29,31 +39,27 @@ internal class CardTheme(context: Context, name: String?, material: String = "so
     val secondary = context.getColor(colors.secondary)
     val accent = context.getColor(colors.accent)
     val line = context.getColor(colors.line)
+    private val dark = Color.luminance(context.getColor(colors.bg)) < 0.35f
+    val warning = if (dark) 0xFFFFBF8E.toInt() else 0xFF9B4025.toInt()
+    val surface = if (dark) 0x157A9EE4 else 0x12096F80
+    val selection = if (dark) 0x3083EDDA else 0x26096F80
 
-    fun bindRow(views: RemoteViews, row: Int, check: Int) {
-        if (colors.drawable == R.drawable.widget_bg) return
-        views.setTextColor(row, ink)
-        views.setTextColor(check, secondary)
+    fun marker(kind: String) = when (kind) {
+        "birthday" -> warning
+        "event" -> if (dark) 0xFFC6B8FD.toInt() else 0xFF624A9C.toInt()
+        else -> accent
     }
 
     fun views(context: Context, layout: Int): RemoteViews {
-        val fixedLayout = when (layout) {
-            R.layout.widget_month -> R.layout.widget_month_fixed
-            R.layout.widget_small -> R.layout.widget_small_fixed
-            R.layout.widget_wide -> R.layout.widget_wide_fixed
-            else -> R.layout.widget_large_fixed
-        }
-        val system = colors.drawable == R.drawable.widget_bg
-        val views = RemoteViews(context.packageName, if (system) layout else fixedLayout)
+        val views = RemoteViews(context.packageName, layout)
         views.setImageViewResource(R.id.w_background, colors.drawable)
         views.setInt(R.id.w_background, "setImageAlpha", opacity)
-        views.setTextViewText(R.id.w_theme, if (ocean) "🐟" else "◐")
-        if (system) return views
-        views.setTextColor(R.id.w_theme, accent)
+        views.setImageViewResource(R.id.w_theme, if (dark) R.drawable.widget_fish_night else R.drawable.widget_fish_day)
         views.setTextColor(R.id.w_add, accent)
+        views.setTextColor(R.id.w_prev, accent)
+        views.setTextColor(R.id.w_next, accent)
         if (layout == R.layout.widget_month) {
             views.setTextColor(R.id.w_month, ink)
-            views.setTextColor(R.id.w_lunar, secondary)
             return views
         }
         views.setTextColor(R.id.w_day, ink)
@@ -62,19 +68,9 @@ internal class CardTheme(context: Context, name: String?, material: String = "so
         views.setTextColor(R.id.w_label, accent)
         if (layout != R.layout.widget_small) {
             views.setInt(R.id.w_divider, "setBackgroundColor", line)
-            views.setTextColor(R.id.w_footer, secondary)
-            views.setTextColor(R.id.w_footer_left, secondary)
         }
+        views.setTextColor(R.id.w_footer, secondary)
         views.setTextColor(R.id.w_empty, secondary)
-        val rows = if (layout == R.layout.widget_large) 5 else if (layout == R.layout.widget_wide) 3 else 2
-        val rowIds = intArrayOf(R.id.w_row1, R.id.w_row2, R.id.w_row3, R.id.w_row4, R.id.w_row5)
-        val checkIds = intArrayOf(R.id.w_ck1, R.id.w_ck2, R.id.w_ck3, R.id.w_ck4, R.id.w_ck5)
-        val sideIds = intArrayOf(R.id.w_side1, R.id.w_side2, R.id.w_side3, R.id.w_side4, R.id.w_side5)
-        for (i in 0 until rows) {
-            views.setTextColor(rowIds[i], ink)
-            views.setTextColor(checkIds[i], secondary)
-            views.setTextColor(sideIds[i], secondary)
-        }
         return views
     }
 }

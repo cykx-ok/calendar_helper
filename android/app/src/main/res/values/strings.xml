@@ -6,12 +6,12 @@
     <string name="widget_small_label">菜鱼日历 · 小卡 2×2</string>
     <string name="widget_wide_label">菜鱼日历 · 横条 4×2</string>
     <string name="widget_large_label">菜鱼日历 · 概览 4×4</string>
-    <string name="widget_small_desc">小卡：日期 + 两行内容，内容类型可自选</string>
-    <string name="widget_wide_desc">横条：左边日期，右边三行，待办/生日/纪念日任选</string>
-    <string name="widget_large_desc">概览：日期 + 五行内容，内容类型可自选</string>
+    <string name="widget_small_desc">日期和精选内容；支持翻页与勾选待办</string>
+    <string name="widget_wide_desc">左侧看日期，右侧看清单；内容类型可自选</string>
+    <string name="widget_large_desc">更多空间查看待办与倒计时；内容类型可自选</string>
     <string name="wallpaper_desc">把日历卡片画在桌面壁纸上：在图标下面、在应用后面，是真正的桌面卡片。</string>
     <string name="widget_month_label">菜鱼日历 · 月历 4×4</string>
-    <string name="widget_month_desc">本月日期与待办、生日、纪念日标记</string>
+    <string name="widget_month_desc">翻月、回到今天，点日期预览当天待办、生日与纪念日</string>
     <string name="widget_summary_label">菜鱼日历 · 汇总卡</string>
     <string name="widget_todo_label">菜鱼日历 · 待办卡</string>
     <string name="widget_birthday_label">菜鱼日历 · 生日卡</string>

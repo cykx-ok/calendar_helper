@@ -1,6 +1,0 @@
-<resources>
-    <item type="layout" name="widget_small_fixed">@layout/widget_small</item>
-    <item type="layout" name="widget_wide_fixed">@layout/widget_wide</item>
-    <item type="layout" name="widget_large_fixed">@layout/widget_large</item>
-    <item type="layout" name="widget_month_fixed">@layout/widget_month</item>
-</resources>

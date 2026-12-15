@@ -221,38 +221,6 @@ body.android #event-date-chip { display:inline-flex; }
 body.dark #toast { background: rgba(245, 238, 228, 0.96); color: #2b2118; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 .pin-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-#card-special-row { display: block; }
-#card-special-row .hint { display: block; }
-#card-special-row .pin-chips { margin-top: 8px; flex-wrap: nowrap; justify-content: stretch; }
-#card-special-row .chip { flex: 1; }
-#card-studio { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin:6px 0 4px; min-width:0; }
-#card-stage { min-height:202px; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:14px; overflow:hidden;
-  background:radial-gradient(ellipse at 12% 108%,#9cb8ad 0%,transparent 56%),
-    radial-gradient(ellipse at 100% 10%,#f5d7b7,transparent 65%),linear-gradient(140deg,#c7d5dd,#e8e3da);
-  border-radius:17px; box-shadow:inset 0 0 0 1px var(--line); }
-@media(prefers-color-scheme:dark) {
-  #card-stage { background:radial-gradient(ellipse at 5% 100%,#355359,transparent 65%),
-    radial-gradient(ellipse at 100% 0%,#684765,transparent 64%),#253046; }
-}
-#card-stage img { display:block; max-width:100%; height:auto; filter:drop-shadow(0 5px 9px #14223226); }
-#card-stage button { background:var(--card); color:var(--ink); }
-#card-sizes { display:flex; background:var(--wash); padding:3px; border-radius:11px; gap:3px; }
-#card-sizes button { flex:1; height:32px; background:none; color:var(--ink2); padding:0 4px; letter-spacing:0; }
-#card-sizes [aria-pressed=true] { background:var(--card); box-shadow:0 1px 5px #0002; color:var(--ink); font-weight:600; }
-#card-themes { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
-#card-themes button { height:auto; display:grid; justify-items:center; gap:7px; padding:6px 0 2px;
-  color:var(--ink2); background:none; font-size:12px; letter-spacing:0; }
-#card-themes button::before { content:''; display:grid; place-items:center; width:34px; height:34px;
-  border-radius:50%; box-shadow:inset 0 0 0 1px #80808040; background:var(--sample); color:var(--mark); font-size:17px; }
-#card-themes button[aria-pressed=true] { color:var(--ink); font-weight:600; }
-#card-themes button[aria-pressed=true]::before { content:'✓'; outline:2px solid var(--terra); outline-offset:2px; }
-#card-themes [data-theme=system] { --sample:linear-gradient(125deg,#fffcf7 49%,#242427 51%); --mark:#ed7660; }
-#card-themes [data-theme=light] { --sample:#fffcf7; --mark:#c54030; }
-#card-themes [data-theme=dark] { --sample:#242427; --mark:#ff8979; }
-#card-themes [data-theme=sage] { --sample:#e5f0e8; --mark:#217460; }
-#card-themes [data-theme=dusk] { --sample:#27243f; --mark:#ffbe93; }
-#widget-row { height:38px; font-size:13px; }
-.android #card-sizes button { height:38px; }
 #log-section .log-body { flex:1; color:var(--ink); line-height:1.5; }
 #log-section .log-body b { font-weight:600; margin-right:6px; color:var(--ink2); }
 #log-section li.fire .log-body b { color:var(--terra); }
@@ -281,6 +249,15 @@ section, li { contain:layout style; }
   *, *::before, *::after { animation:none !important; transition:none !important; }
 }
 ::-webkit-scrollbar { width:0; height:0; }
+
+/* ---------- 设置分类 ---------- */
+#settings-tabs { display:flex; gap:4px; padding:4px; margin:2px 0 12px;
+  background:var(--line); border-radius:12px; position:sticky; top:0; z-index:3; backdrop-filter:blur(8px); }
+#settings-tabs button { flex:1; border:0; background:transparent; border-radius:9px; padding:7px 0;
+  font:inherit; font-size:12px; color:var(--ink2); cursor:pointer; transition:background .16s,color .16s; }
+#settings-tabs button.on { background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.14); }
+.tab-pane[hidden] { display:none; }
+.about-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 </style>
 <link rel="stylesheet" href="ocean.css">
 </head>
@@ -332,51 +309,78 @@ section, li { contain:layout style; }
 
   <section id="settings" hidden>
     <h2>设置</h2>
+    <div class="tabs" id="settings-tabs" role="tablist" aria-label="设置分类">
+      <button type="button" id="tab-card" data-pane="card" class="on" role="tab" aria-controls="pane-card" aria-selected="true">卡片</button>
+      <button type="button" id="tab-alert" data-pane="alert" role="tab" aria-controls="pane-alert" aria-selected="false" tabindex="-1">提醒</button>
+      <button type="button" id="tab-display" data-pane="display" role="tab" aria-controls="pane-display" aria-selected="false" tabindex="-1">显示</button>
+      <button type="button" id="tab-data" data-pane="data" role="tab" aria-controls="pane-data" aria-selected="false" tabindex="-1">数据</button>
+    </div>
 
-    <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
 
+    <div class="tab-pane" id="pane-card" data-pane="card" role="tabpanel" aria-labelledby="tab-card">
     <p class="group-title" id="card-group-title">桌面组件</p>
     <div id="card-studio">
-      <div id="card-stage">
-        <img id="card-preview" alt="桌面组件预览" hidden>
-        <button type="button" id="preview-retry" hidden>重新加载预览</button>
+      <div class="card-preview-pane">
+        <h3>桌面预览</h3>
+        <p class="card-help" id="card-size-help">切换尺寸只改变预览。</p>
+        <div class="card-segments" id="card-sizes" role="group" aria-label="预览尺寸" aria-describedby="card-size-help">
+          <button type="button" data-size="small" aria-pressed="true">小卡</button>
+          <button type="button" data-size="wide" aria-pressed="false">宽卡</button>
+          <button type="button" data-size="large" aria-pressed="false" hidden>大卡</button>
+          <button type="button" data-size="month" aria-pressed="false">月历</button>
+        </div>
+        <div id="card-stage" data-backdrop="dark" aria-busy="false">
+          <img id="card-preview" alt="桌面组件预览" hidden>
+          <button type="button" id="preview-retry" hidden>重试预览</button>
+        </div>
+        <p class="card-help" id="preview-status" role="status" aria-atomic="true"></p>
+        <div class="card-backdrop-row">
+          <span id="card-backdrop-label">预览背景</span>
+          <div class="card-segments" id="card-backdrop" role="group" aria-labelledby="card-backdrop-label">
+            <button type="button" data-backdrop="dark" aria-pressed="true">深色</button>
+            <button type="button" data-backdrop="light" aria-pressed="false">浅色</button>
+          </div>
+        </div>
+        <div id="card-preview-actions">
+          <button type="button" id="widget-row" hidden>添加所选尺寸到桌面</button>
+        </div>
       </div>
-      <div id="card-sizes" role="group" aria-label="组件尺寸">
-        <button type="button" data-size="small">小号</button>
-        <button type="button" data-size="wide">中号</button>
-        <button type="button" data-size="large" hidden>大号</button>
-        <button type="button" data-size="month">月历</button>
+      <div class="card-tuning">
+        <fieldset>
+          <legend>主题与材质</legend>
+          <p class="card-help" id="card-style-help">主题、材质及内容调整会立即保存。</p>
+          <div id="card-themes" role="group" aria-label="组件主题" aria-describedby="card-style-help">
+            <button type="button" data-theme="ocean">深海</button>
+            <button type="button" data-theme="day">晴海</button>
+            <button type="button" data-theme="system" title="跟随系统外观" aria-label="自动，跟随系统外观">自动</button>
+            <button type="button" data-theme="light">晴昼</button>
+            <button type="button" data-theme="dark">夜幕</button>
+            <button type="button" data-theme="sage">松绿</button>
+            <button type="button" data-theme="dusk">暮紫</button>
+          </div>
+          <div class="card-segments" id="card-material" role="group" aria-label="组件材质"><button type="button" data-material="solid">纯色</button><button type="button" data-material="glass">通透</button><button type="button" data-material="frost">磨砂</button></div>
+        </fieldset>
+        <fieldset>
+          <legend>内容与隐私</legend>
+          <label class="field privacy"><span>隐私模式<span class="hint" id="card-privacy-hint">隐藏组件上的姓名、标题和日程标记</span></span><input type="checkbox" class="switch" data-option="cardPrivacy" aria-label="隐私模式" aria-describedby="card-privacy-hint"></label>
+          <div id="card-content" role="group" aria-label="显示内容">
+            <label><input type="checkbox" data-option="cardLunar">农历</label>
+            <label><input type="checkbox" data-option="cardTodos">待办</label>
+            <label><input type="checkbox" data-option="cardBirthdays">生日</label>
+            <label><input type="checkbox" data-option="cardEvents">纪念日</label>
+          </div>
+          <p class="card-help" id="card-content-note" hidden>隐私模式下仅显示日期与已启用的农历；内容选择会保留。</p>
+          <div class="card-limit" id="card-special-row" hidden>
+            <p class="card-help" id="card-special-label">生日与纪念日显示上限</p>
+            <div class="card-segments" id="card-special-count" role="group" aria-labelledby="card-special-label">
+              <button type="button" data-count="1">1 个</button>
+              <button type="button" data-count="2">2 个</button>
+              <button type="button" data-count="3">3 个</button>
+              <button type="button" data-count="0">全部</button>
+            </div>
+          </div>
+        </fieldset>
       </div>
-      <div id="card-themes" role="group" aria-label="组件主题">
-        <button type="button" data-theme="ocean">深海</button>
-        <button type="button" data-theme="day">晴海</button>
-        <button type="button" data-theme="system" title="跟随系统外观">自动</button>
-        <button type="button" data-theme="light">晴昼</button>
-        <button type="button" data-theme="dark">夜幕</button>
-        <button type="button" data-theme="sage">松绿</button>
-        <button type="button" data-theme="dusk">暮紫</button>
-      </div>
-      <div class="choice" id="card-material" role="group" aria-label="组件材质"><button data-material="solid">纯色</button><button data-material="glass">通透</button><button data-material="frost">磨砂</button></div>
-      <label class="field privacy"><span>隐私模式<span class="hint">隐藏组件上的姓名、标题和日程标记</span></span><input type="checkbox" class="switch" data-option="cardPrivacy"></label>
-      <details id="card-content"><summary>显示内容</summary>
-        <label><input type="checkbox" data-option="cardLunar">农历</label>
-        <label><input type="checkbox" data-option="cardTodos">待办</label>
-        <label><input type="checkbox" data-option="cardBirthdays">生日</label>
-        <label><input type="checkbox" data-option="cardEvents">纪念日</label>
-      </details>
-      <div class="field" id="card-special-row">
-        <span>
-          <span class="label">生日与纪念日</span>
-          <span class="hint">越近越靠上，放不下的折成「还有 N 个」</span>
-        </span>
-        <span class="pin-chips" id="card-special-count" role="group" aria-label="显示几个生日与纪念日">
-          <button class="chip" type="button" data-count="1">1 个</button>
-          <button class="chip" type="button" data-count="2">2 个</button>
-          <button class="chip" type="button" data-count="3">3 个</button>
-          <button class="chip" type="button" data-count="0">全部</button>
-        </span>
-      </div>
-      <button type="button" id="widget-row" hidden>添加到桌面</button>
     </div>
 
     <label class="field" id="wp-row" hidden>
@@ -417,7 +421,10 @@ section, li { contain:layout style; }
       </span>
     </div>
 
-    <p class="group-title">提醒</p>
+    </div>
+
+    <div class="tab-pane" id="pane-alert" data-pane="alert" role="tabpanel" aria-labelledby="tab-alert" hidden>
+    <p class="group-title">通知与提前量</p>
     <label class="field">
       <span><span class="label">通知提醒</span><span class="hint">关掉之后一条都不会响</span></span>
       <input type="checkbox" class="switch" id="notify-toggle">
@@ -459,7 +466,12 @@ section, li { contain:layout style; }
       <button class="chip" type="button" id="daily-at">09:00</button>
     </div>
 
-    <p class="group-title">显示</p>
+    </div>
+
+    <div class="tab-pane" id="pane-display" data-pane="display" role="tabpanel" aria-labelledby="tab-display" hidden>
+    <p class="group-title">外观与文字</p>
+    <div class="field"><span>应用外观</span><div class="choice" id="app-themes"><button data-app="ocean">深海</button><button data-app="day">晴海</button></div></div>
+
     <label class="field">
       <span><span class="label">生日右侧显示</span><span class="hint">还有多少天 / 已过多少天 / 哪一天</span></span>
       <select id="birthday-mode">
@@ -482,13 +494,17 @@ section, li { contain:layout style; }
       <input type="checkbox" class="switch" id="show-events">
     </label>
 
-    <p class="group-title">数据</p>
+    </div>
+
+    <div class="tab-pane" id="pane-data" data-pane="data" role="tabpanel" aria-labelledby="tab-data" hidden>
+    <p class="group-title">数据与记录</p>
     <div class="field">
       <span class="stat" id="weekly-stat"></span>
     </div>
     <div class="field">
       <span class="hint" id="data-hint">数据在 ~/Library/Application Support/日历小帮手，每天自动备份保留 14 天</span>
     </div>
+    <div class="field" id="open-folder-row"><span><span class="label">数据文件夹</span><span class="hint">备份、导入导出的文件都在这里</span></span><button class="chip" type="button" id="open-folder">打开</button></div>
     <div class="field">
       <span class="label">备份</span>
       <span style="display:flex;gap:6px">
@@ -514,6 +530,10 @@ section, li { contain:layout style; }
     <div class="field" id="android-test-row" hidden>
       <span><span class="label">测试通知</span><span class="hint">发一条通知，确认能看到</span></span>
       <button class="chip" type="button" id="android-test">发送</button>
+    </div>
+    <p class="group-title">关于</p>
+    <div class="field"><span><span class="label">菜鱼日历小助手</span><span class="hint">桌面卡片 · 待办 · 生日 · 纪念日</span></span><span class="hint">v3.3</span></div>
+    <div class="field" id="open-repo-row"><span><span class="label">源码与反馈</span><span class="hint">github.com/cykx-ok/calendar_helper</span></span><button class="chip" type="button" id="open-repo">打开</button></div>
     </div>
   </section>
 
@@ -708,10 +728,19 @@ section, li { contain:layout style; }
   function notify(action, payload) {
     window.webkit.messageHandlers.api.postMessage({ action: action, payload: payload || {} })
   }
-  var previewSize = 'small'
+  var previewSize = ''
   var previewRequest = 0
   var previewTimer
+  var previewDelay
   var previewKey = ''
+  var previewPhase = ''
+  var waitingForPrivatePreview = false
+  var cardSizes = {
+    small: { label: '小卡', mac: [172, 176], android: [168, 168], grid: '2×2', hint: '日期与近期日程，一眼看清。' },
+    wide: { label: '宽卡', mac: [380, 188], android: [320, 150], grid: '4×2', hint: '横向展开，日期和近期日程分栏。' },
+    large: { label: '大卡', android: [320, 320], grid: '4×4', hint: '保留更多空间给待办和倒计时。' },
+    month: { label: '月历', mac: [356, 356], android: [320, 320], grid: '4×4', hint: '看整月日期和日程标记。' }
+  }
   var nightMode = window.matchMedia('(prefers-color-scheme: dark)')
   function applyAppearance() {
     var value = setting('appTheme', 'ocean') === 'day' ? 'day' : 'ocean'
@@ -735,88 +764,152 @@ section, li { contain:layout style; }
   byId('card-material').onclick = function (event) {
     if (event.target.dataset.material) call('updateSettings', { cardMaterial: event.target.dataset.material })
   }
+  byId('card-special-count').onclick = function (event) {
+    var count = event.target.dataset.count
+    if (count !== undefined && !event.target.disabled) call('updateSettings', { cardSpecialCount: Number(count) })
+  }
   byId('card-studio').addEventListener('change', function (event) {
     var key = event.target.dataset.option
     if (!key) return
-    if (key === 'cardPrivacy' && event.target.checked) {
-      previewRequest += 1
-      byId('card-preview').hidden = true
+    if (key === 'cardPrivacy') {
+      waitingForPrivatePreview = event.target.checked
+      resetCardPreview(waitingForPrivatePreview ? '正在隐藏私人内容…' : '')
     }
     var payload = {}
     payload[key] = event.target.checked
     call('updateSettings', payload)
   })
+  function canPreviewCard() {
+    return state && !byId('settings').hidden && !byId('pane-card').hidden && !byId('card-studio').hidden
+  }
+  function resetCardPreview(message) {
+    previewRequest += 1
+    clearTimeout(previewTimer)
+    clearTimeout(previewDelay)
+    previewPhase = ''
+    previewKey = ''
+    var preview = byId('card-preview')
+    preview.hidden = true
+    preview.removeAttribute('src')
+    byId('preview-retry').hidden = true
+    byId('preview-status').textContent = message || ''
+    byId('card-stage').setAttribute('aria-busy', String(!!message))
+  }
   function syncCardPreview(force) {
-    if (!state || byId('settings').hidden) return
+    if (!canPreviewCard()) {
+      if (previewPhase || previewKey) resetCardPreview()
+      return
+    }
     var android = !!state.android
-    if (!android) previewSize = (state.desktopCard && state.desktopCard.size) || 'small'
+    var desktopCard = state.desktopCard || {}
+    var primary = desktopCard.size || 'small'
+    var rows = Math.min(9, Math.max(3, Math.round(Number(desktopCard.rows) || 5)))
+    if (!Object.prototype.hasOwnProperty.call(cardSizes, previewSize) || (!android && !cardSizes[previewSize].mac)) {
+      previewSize = !android && Object.prototype.hasOwnProperty.call(cardSizes, primary) && cardSizes[primary].mac ? primary : 'small'
+    }
     var theme = setting('cardTheme', 'ocean')
     var material = setting('cardMaterial', 'solid')
+    var privacy = setting('cardPrivacy', false) === true
+    if (privacy) waitingForPrivatePreview = false
+    if (waitingForPrivatePreview) return
     var choices = []
     byId('card-studio').querySelectorAll('[data-option]').forEach(function (option) {
       var flag = option.dataset.option
       option.checked = setting(flag, flag !== 'cardPrivacy') === true
+      option.disabled = privacy && flag !== 'cardPrivacy' && flag !== 'cardLunar'
       choices.push(option.checked)
+    })
+    byId('card-content-note').hidden = !privacy
+    var specialCount = Number(setting('cardSpecialCount', 2))
+    byId('card-special-row').hidden = !android || privacy || previewSize === 'month'
+    byId('card-special-count').querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.count) === specialCount))
     })
     byId('card-material').querySelectorAll('button').forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.material === material))
-    })
-    var specialCount = Number(setting('cardSpecialCount', 2))
-    byId('card-special-count').querySelectorAll('button').forEach(function (button) {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.count) === specialCount))
     })
     var themes = byId('card-themes').querySelectorAll('button')
     if (!Array.from(themes).some(function (button) { return button.dataset.theme === theme })) theme = 'system'
     themes.forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.theme === theme))
     })
-    var sizes = { small: '小号', wide: '中号', large: '大号', month: '月历' }
-    var grids = { small: '2×2', wide: '4×2', large: '4×4', month: '4×4' }
     byId('card-sizes').querySelectorAll('button').forEach(function (button) {
       var size = button.dataset.size
       button.hidden = !android && size === 'large'
-      button.textContent = sizes[size] + (android ? ' ' + grids[size] : '')
+      var label = cardSizes[size].label + (android ? ' ' + cardSizes[size].grid : '')
+      if (button.textContent !== label) button.textContent = label
       button.setAttribute('aria-pressed', String(size === previewSize))
     })
-    var key = [previewSize, theme, material, choices, theme === 'system' && nightMode.matches, state.today, state.rev, String(state.now).slice(0, 16)].join('|')
+    var card = cardSizes[previewSize]
+    var dimensions = android ? card.android : card.mac
+    var height = !android && previewSize === 'wide' ? 68 + 24 * rows : dimensions[1]
+    var stage = byId('card-stage')
+    stage.style.setProperty('--preview-width', dimensions[0] + 'px')
+    stage.style.setProperty('--preview-aspect', dimensions[0] + ' / ' + height)
+    var hint = card.hint + '切换尺寸只影响预览。'
+    if (byId('card-size-help').textContent !== hint) byId('card-size-help').textContent = hint
+    if (desktop) desktop.updatePreviewActions(previewSize, primary, card.label)
+    var key = [previewSize, theme, material, choices, specialCount, rows, desktopCard.previewRevision, theme === 'system' && nightMode.matches, state.today, state.rev, String(state.now).slice(0, 16)].join('|')
     if (!force && key === previewKey) return
+    resetCardPreview('正在生成原生预览…')
     previewKey = key
-    var requestId = ++previewRequest
-    if (setting('cardPrivacy', false)) byId('card-preview').hidden = true
-    clearTimeout(previewTimer)
-    byId('preview-retry').hidden = true
-    byId('card-stage').setAttribute('aria-busy', 'true')
-    previewTimer = setTimeout(function () { window.__cardPreview(requestId, '') }, 4000)
-    notify('previewCard', { size: previewSize, requestId: requestId })
+    var requestId = previewRequest
+    var size = previewSize
+    previewPhase = 'queued'
+    previewDelay = setTimeout(function () {
+      if (requestId !== previewRequest || !canPreviewCard()) return
+      previewPhase = 'requested'
+      previewTimer = setTimeout(function () { finishCardPreview(requestId) }, 4000)
+      try { notify('previewCard', { size: size, requestId: requestId }) }
+      catch (error) { finishCardPreview(requestId) }
+    }, 120)
   }
-  window.__cardPreview = function (requestId, image) {
-    if (requestId !== previewRequest) return
+  function finishCardPreview(requestId, image) {
+    if (requestId !== previewRequest || !canPreviewCard() || (previewPhase !== 'requested' && previewPhase !== 'decoding')) return
     clearTimeout(previewTimer)
+    previewPhase = image ? 'ready' : 'error'
     var preview = byId('card-preview')
     preview.hidden = !image
     byId('preview-retry').hidden = !!image
     byId('card-stage').setAttribute('aria-busy', 'false')
+    byId('preview-status').textContent = image ? '已更新 · 仅预览，无法在这里操作组件' : '暂时无法生成预览，可以重试。'
     if (!image) return
-    preview.width = state.android ? (previewSize === 'small' ? 168 : 320) : (previewSize === 'small' ? 172 : 356)
+    var card = cardSizes[previewSize]
+    preview.width = (state.android ? card.android : card.mac)[0]
+    preview.alt = card.label + '的原生桌面组件预览'
     preview.src = image
   }
-  byId('card-preview').onerror = function () { window.__cardPreview(previewRequest, '') }
-  byId('preview-retry').onclick = function () { syncCardPreview(true) }
+  window.__cardPreview = function (requestId, image) {
+    if (requestId !== previewRequest || !canPreviewCard() || previewPhase !== 'requested') return
+    if (typeof image !== 'string' || !image.startsWith('data:image/png;base64,')) { finishCardPreview(requestId); return }
+    previewPhase = 'decoding'
+    var candidate = new Image()
+    candidate.onload = function () { finishCardPreview(requestId, image) }
+    candidate.onerror = function () { finishCardPreview(requestId) }
+    candidate.src = image
+  }
+  byId('preview-retry').onclick = function () {
+    byId('card-sizes').querySelector('[aria-pressed=true]').focus()
+    syncCardPreview(true)
+  }
   nightMode.addListener(function () { syncCardPreview(false) })
+  byId('card-backdrop').onclick = function (event) {
+    var value = event.target.dataset.backdrop
+    if (!value) return
+    byId('card-stage').dataset.backdrop = value
+    this.querySelectorAll('button').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.backdrop === value))
+    })
+  }
   byId('card-sizes').onclick = function (event) {
     var size = event.target.dataset.size
     if (!size || size === previewSize) return
-    if (state.android) { previewSize = size; syncCardPreview(false) }
-    else call('desktopCard', { size: size })
+    previewSize = size
+    syncCardPreview(false)
   }
   byId('card-themes').onclick = function (event) {
     var theme = event.target.dataset.theme
     if (theme && theme !== setting('cardTheme', 'ocean')) call('updateSettings', { cardTheme: theme })
-  }
-  byId('card-special-count').onclick = function (event) {
-    var raw = event.target.dataset.count
-    if (raw === undefined) return
-    call('updateSettings', { cardSpecialCount: Number(raw) })
   }
   var passiveRefresh = false
   window.__bridgeReply = function (data) {
@@ -825,8 +918,15 @@ section, li { contain:layout style; }
     passiveRefresh = false
     if (resolve) resolve(data)
     if (data && data.ok === true && data.unchanged) return
-    if (data && data.ok === true && data.state) { state = data.state; render(wasPassive) }
-    else if (data && data.error) alert(data.error)
+    if (data && data.ok === true && data.state) {
+      state = data.state
+      if (queuedCardDate) openCardDate(queuedCardDate)
+      else render(wasPassive)
+    } else if (data && data.error) {
+      alert(data.error)
+      waitingForPrivatePreview = false
+      if (canPreviewCard() && !previewKey) syncCardPreview(false)
+    }
   }
 
   function findItem(kind, id) {
@@ -1128,11 +1228,40 @@ section, li { contain:layout style; }
   var selectedDay = ''
   var calendarPage = null
   var monthly = false
-  function selectDay(value) {
-    selectedDay = value === selectedDay ? '' : value
+  var queuedCardDate = ''
+  function openCardDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+    var date = parseDate(value)
+    if (!date || dateValue(date).padStart(10, '0') !== value) return false
+    if (!state) { queuedCardDate = value; return true }
+    queuedCardDate = ''
+    byId('settings').hidden = byId('searchrow').hidden = byId('log-section').hidden = true
+    byId('gear').setAttribute('aria-pressed', 'false')
+    byId('search-toggle').setAttribute('aria-pressed', 'false')
+    if (desktop) {
+      desktop.updateSearchButton()
+      desktop.updateSettingsButton()
+    }
+    byId('search').value = ''
+    query = ''
+    state.highlight = ''
+    setMode('')
+    monthly = true
+    calendarPage = date
+    setSelectedDay(value)
+    render()
+    return true
+  }
+  window.__openCardDate = openCardDate
+  function setSelectedDay(value) {
+    selectedDay = value
     if (!byId('todo-form').hidden && !byId('todo-title').value && editing.kind !== 'todo') {
       byId('todo-date').value = selectedDay
+      previewTodo()
     }
+  }
+  function selectDay(value) {
+    setSelectedDay(value === selectedDay ? '' : value)
     render()
   }
   byId('calendar').onclick = function (event) {
@@ -1267,6 +1396,8 @@ section, li { contain:layout style; }
         ? '数据存在本机应用私有目录，每天自动备份保留 14 天'
         : '数据存在本机，导出后可以带到别的设备'
     byId('widget-row').hidden = ios || !android
+    byId('open-folder-row').hidden = !!android
+    byId('open-repo-row').hidden = !!android
     // iOS 首版没有主屏组件，整组「桌面组件」先收起来，免得点开全是死设置。
     byId('card-group-title').hidden = ios
     byId('card-studio').hidden = ios
@@ -1523,6 +1654,50 @@ section, li { contain:layout style; }
     document.body.classList.remove('mode-settings', 'mode-log')
     if (name) document.body.classList.add('mode-' + name)
   }
+
+  // 设置分四类，切一次记住下次进来还在这一页。
+  var settingsTabs = byId('settings-tabs')
+  function setPane(name) {
+    if (!settingsTabs) return
+    var tabs = Array.from(settingsTabs.querySelectorAll('[role=tab]'))
+    if (!tabs.some(function (tab) { return tab.dataset.pane === name })) name = 'card'
+    tabs.forEach(function (button) {
+      var on = button.getAttribute('data-pane') === name
+      button.classList.toggle('on', on)
+      button.setAttribute('aria-selected', String(on))
+      button.tabIndex = on ? 0 : -1
+    })
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-pane'), function (pane) {
+      pane.hidden = pane.getAttribute('data-pane') !== name
+    })
+    try { localStorage.setItem('settingsPane', name) } catch (e) {}
+    syncCardPreview(false)
+  }
+  if (settingsTabs) {
+    settingsTabs.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-pane]')
+      if (button) setPane(button.getAttribute('data-pane'))
+    })
+    settingsTabs.addEventListener('keydown', function (event) {
+      var tabs = Array.from(this.querySelectorAll('[role=tab]'))
+      var index = tabs.indexOf(event.target)
+      if (index < 0) return
+      if (event.key === 'ArrowRight') index = (index + 1) % tabs.length
+      else if (event.key === 'ArrowLeft') index = (index - 1 + tabs.length) % tabs.length
+      else if (event.key === 'Home') index = 0
+      else if (event.key === 'End') index = tabs.length - 1
+      else return
+      event.preventDefault()
+      setPane(tabs[index].dataset.pane)
+      tabs[index].focus()
+    })
+    var savedPane = 'card'
+    try { savedPane = localStorage.getItem('settingsPane') || 'card' } catch (e) {}
+    setPane(savedPane)
+  }
+  if (byId('open-repo')) byId('open-repo').addEventListener('click', function () { notify('openRepo', {}) })
+  if (byId('open-folder')) byId('open-folder').addEventListener('click', function () { notify('openDataFolder', {}) })
+
   byId('gear').addEventListener('click', function () {
     if (!byId('searchrow').hidden) byId('search-toggle').click()
     var box = byId('settings')
@@ -1530,10 +1705,8 @@ section, li { contain:layout style; }
     byId('log-section').hidden = true
     this.setAttribute('aria-pressed', String(!box.hidden))
     setMode(box.hidden ? '' : 'settings')
-    if (!box.hidden) {
-      syncCardPreview(true)
-      window.scrollTo(0, 0)
-    }
+    syncCardPreview(false)
+    if (!box.hidden) window.scrollTo(0, 0)
   })
   byId('search-toggle').addEventListener('click', function () {
     var row = byId('searchrow')
@@ -1605,6 +1778,7 @@ section, li { contain:layout style; }
     byId('log-section').hidden = false
     byId('settings').hidden = true
     byId('gear').setAttribute('aria-pressed', 'false')
+    syncCardPreview(false)
     byId('log-section').scrollIntoView({ block: 'start', behavior: 'smooth' })
   })
   byId('log-close').addEventListener('click', function () {

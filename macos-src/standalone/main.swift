@@ -186,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
     private var webView: WKWebView?
+    private var pendingCardDate: String?
     private var data: [String: Any] = [:]
     /// Size + mtime of the last version read or written, so an external writer is detected.
     private var diskStamp = ""
@@ -496,6 +497,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 "today": today,
                 "todayLunar": lunarLabel(now),
                 "now": ISO8601DateFormatter().string(from: now),
+                "rev": diskStamp,
                 "settings": settings,
                 "desktopCard": cardSettings(),
                 "highlight": highlightID,
@@ -509,7 +511,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     private func cardSettings() -> [String: Any] {
         let card = DesktopCard.shared
         return ["visible": card.isVisible, "size": card.size.rawValue, "top": card.staysOnTop,
-                "locked": card.isLocked, "extraCount": card.extraCount]
+                "locked": card.isLocked, "extraCount": card.extraCount, "rows": card.rows,
+                "previewRevision": card.previewRevision]
     }
 
     private func syncCardControls() {
@@ -1085,6 +1088,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func revealCardDate(_ value: String) {
+        pendingCardDate = value
+        revealFromDesktopCard()
+        sendCardDate()
+    }
+
+    private func sendCardDate() {
+        guard let value = pendingCardDate, let webView,
+              let encoded = try? JSONEncoder().encode(value), let argument = String(data: encoded, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("typeof window.__openCardDate === 'function' && window.__openCardDate(\(argument))") { [weak self] result, _ in
+            if result as? Bool == true, self?.pendingCardDate == value { self?.pendingCardDate = nil }
+        }
+    }
+
     func setCardTheme(_ theme: CardTheme) {
         _ = apply("updateSettings", ["cardTheme": theme.rawValue])
         reply(state())
@@ -1099,9 +1116,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         reply(state())
     }
 
-    func quickAddFromCard() {
+    func quickAddFromCard(_ value: String? = nil) {
+        reloadIfChanged()
+        guard settings["cardPrivacy"] as? Bool != true, settings["cardTodos"] as? Bool != false else { return }
+        let due = value.flatMap(parseMonthDay) ?? Date()
+        let dueText = dayFormatter.string(from: due)
         let alert = NSAlert()
-        alert.messageText = "添加今日待办"
+        alert.messageText = Calendar.current.isDateInToday(due) ? "添加今日待办" : "添加 \(dueText) 的待办"
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
         field.placeholderString = "想完成什么？"
         alert.accessoryView = field
@@ -1111,9 +1132,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         alert.window.initialFirstResponder = field
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if apply("addTodo", ["title": field.stringValue, "due": dayFormatter.string(from: Date())]) == nil {
+        if apply("addTodo", ["title": field.stringValue, "due": dueText]) == nil {
             statusItem.menu?.update()
             reply(state())
+        }
+    }
+
+    func populateCardMonth(_ content: inout CardContent, at page: Date) {
+        let now = Date()
+        let calendar = Calendar.current
+        let names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+        content.weekday = names[(calendar.component(.weekday, from: now) + 5) % 7]
+        content.day = "\(calendar.component(.day, from: now))"
+        content.monthNumber = calendar.component(.month, from: page)
+        content.month = "\(content.monthNumber) 月"
+        content.currentMonth = calendar.isDate(now, equalTo: page, toGranularity: .month)
+        content.lunar = settings["cardLunar"] as? Bool == false ? "" : lunarLabel(now)
+        content.marks = [:]
+        if let interval = calendar.dateInterval(of: .month, for: page) {
+            content.firstColumn = (calendar.component(.weekday, from: interval.start) + 5) % 7
+            content.dayCount = calendar.range(of: .day, in: .month, for: page)?.count ?? 0
+            content.year = calendar.component(.year, from: page)
+            func mark(_ date: Date?, _ kind: CardMark) {
+                guard let date, date >= interval.start, date < interval.end else { return }
+                content.marks[calendar.component(.day, from: date), default: []].insert(kind)
+            }
+            if !content.privateMode {
+                if settings["cardTodos"] as? Bool != false {
+                    for todo in todos where todo["done"] as? Bool != true { mark(todoDueDate(todo), .todo) }
+                }
+                if settings["cardBirthdays"] as? Bool != false {
+                    for birthday in birthdays { mark(birthdayNext(birthday, from: interval.start), .birthday) }
+                }
+                if settings["cardEvents"] as? Bool != false {
+                    for event in events {
+                        mark(eventNext(event, from: interval.start), .event)
+                        if let base = parseMonthDay(event["date"] as? String ?? "") {
+                            for offset in normalizedMilestones(event["milestones"]) {
+                                mark(calendar.date(byAdding: .day, value: offset, to: base), .event)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1128,43 +1189,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let showTodos = options["cardTodos"] as? Bool != false
         let showBirthdays = options["cardBirthdays"] as? Bool != false
         let showEvents = options["cardEvents"] as? Bool != false
-        content.canAdd = showTodos
+        content.canAdd = showTodos && !privacy
+        content.visibleKinds = Set([showTodos ? CardMark.todo : nil, showBirthdays ? .birthday : nil, showEvents ? .event : nil].compactMap { $0 })
         let now = Date()
-        let names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-        content.weekday = names[(Calendar.current.component(.weekday, from: now) + 5) % 7]
-        content.day = "\(Calendar.current.component(.day, from: now))"
-        content.month = "\(Calendar.current.component(.month, from: now)) 月"
-        if options["cardLunar"] as? Bool != false { content.lunar = lunarLabel(now) }
-        let calendar = Calendar.current
-        if let interval = calendar.dateInterval(of: .month, for: now) {
-            content.firstColumn = (calendar.component(.weekday, from: interval.start) + 5) % 7
-            content.dayCount = calendar.range(of: .day, in: .month, for: now)?.count ?? 0
-            content.year = calendar.component(.year, from: now)
-            func mark(_ date: Date?, _ kind: CardMark) {
-                guard let date, date >= interval.start, date < interval.end else { return }
-                content.marks[calendar.component(.day, from: date), default: []].insert(kind)
-            }
-            if !privacy {
-                if showTodos {
-                    for todo in todos where todo["done"] as? Bool != true { mark(todoDueDate(todo), .todo) }
-                }
-                if showBirthdays {
-                    for birthday in birthdays { mark(birthdayNext(birthday, from: interval.start), .birthday) }
-                }
-                if showEvents {
-                    for event in events {
-                        mark(eventNext(event, from: interval.start), .event)
-                        if let base = parseMonthDay(event["date"] as? String ?? "") {
-                            for offset in normalizedMilestones(event["milestones"]) {
-                                mark(calendar.date(byAdding: .day, value: offset, to: base), .event)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        populateCardMonth(&content, at: now)
         if privacy {
-            content.summary = showTodos ? "\(todos.filter { $0["done"] as? Bool != true }.count) 项待办" : "今日"
+            content.summary = "内容已隐藏"
             content.next = "隐私模式"
             return content
         }
@@ -1173,18 +1203,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let todos = (raw["todos"] as? [[String: Any]]) ?? []
         let open = showTodos ? todos.filter { !($0["done"] as? Bool ?? false) } : []
         let late = open.filter { ($0["tone"] as? String ?? "") == "late" }
-        if open.isEmpty {
-            content.summary = showTodos ? "暂无待办" : "今日"
-        } else if !late.isEmpty {
-            content.summary = "\(open.count) 项待办 · \(late.count) 项逾期"
-        } else {
-            content.summary = "\(open.count) 项待办"
-        }
-
         struct Special {
             let kind: String
+            let id: String
             let title: String
-            let detail: String
             let trailing: String
             let date: String
             let order: Int
@@ -1194,20 +1216,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             guard let days = item["nextDays"] as? Int, days >= 0,
                   let name = item["name"] as? String, !name.isEmpty else { continue }
             let age = item["nextAge"] as? Int ?? 0
-            specials.append(Special(kind: "birthday",
+            specials.append(Special(kind: "birthday", id: item["id"] as? String ?? "",
                                     title: age > 0 ? "\(name) \(age) 岁" : name,
-                                    detail: days == 0 ? "今天生日" : "\(days) 天后生日",
                                     trailing: days == 0 ? "今天" : "\(days) 天后",
                                     date: birthdayNext(item, from: now).map { compactDate($0, now: now) } ?? "",
                                     order: days))
         }
         for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
             guard let title = item["title"] as? String, !title.isEmpty else { continue }
-            var best: (Int, String, String)?
+            var best: (Int, String)?
             func consider(_ left: Int, _ name: String) {
                 guard left >= 0 else { return }
                 if let current = best, current.0 <= left { return }
-                best = (left, name, left == 0 ? "就是今天" : "还有 \(left) 天")
+                best = (left, name)
             }
             if let days = item["nextDays"] as? Int, item["next"] as? String != "" {
                 consider(days, title)
@@ -1221,44 +1242,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 if calendar.component(.month, from: base) == calendar.component(.month, from: now),
                    calendar.component(.day, from: base) == calendar.component(.day, from: now),
                    let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
-                    best = (0, title, "今天 · 已经 \(since) 天")
+                    best = (0, title)
                 }
             }
             if let best {
                 let when = Calendar.current.date(byAdding: .day, value: best.0, to: now) ?? now
-                specials.append(Special(kind: "event", title: best.1, detail: best.2,
-                                        trailing: best.0 == 0 ? "今天" : (best.0 >= 100 ? "\(best.0) 天后" : "还有 \(best.0) 天"),
+                specials.append(Special(kind: "event", id: item["id"] as? String ?? "", title: best.1,
+                                        trailing: best.0 == 0 ? "今天" : "\(best.0) 天后",
                                         date: compactDate(when, now: now),
                                         order: best.0))
             } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
-                specials.append(Special(kind: "event", title: title, detail: "已经 \(since) 天",
+                specials.append(Special(kind: "event", id: item["id"] as? String ?? "", title: title,
                                         trailing: "已 \(since) 天",
                                         date: parseMonthDay(item["date"] as? String ?? "").map { compactDate($0, now: now) } ?? "",
                                         order: 100000))
             }
         }
-        specials.sort {
-            ($0.order, $0.kind == "birthday" ? 0 : 1, $0.title) < ($1.order, $1.kind == "birthday" ? 0 : 1, $1.title)
-        }
-        if let first = specials.first(where: { $0.kind == "birthday" }) {
-            content.birthdayLine = "\(first.title) · \(first.detail)"
-        }
-        if let first = specials.first(where: { $0.kind == "event" }) {
-            content.eventLine = "\(first.title) · \(first.detail)"
-        }
-
-        var next = ""
-        if let first = (late.first ?? open.first) {
-            let title = first["title"] as? String ?? ""
-            let label = first["label"] as? String ?? ""
-            next = label.isEmpty ? title : "\(title) · \(label)"
-        }
-        // 生日/纪念日在今天或这两天，就让它盖过待办先露脸
-        if let nearest = specials.first, nearest.order <= 2 {
-            next = "\(nearest.title) · \(nearest.detail)"
-        }
-        content.next = next.isEmpty ? (showTodos ? "点 + 添加待办" : "愿你今天愉快") : next
-
         // 三种来源统一成一条时间线：离今天越近越靠上，逾期的待办排最前。
         // 每张卡自己勾选「显示哪些」，三个都勾就是汇总卡，只勾一个就是单内容卡。
         let ordered = late + open.filter { ($0["tone"] as? String ?? "") != "late" }
@@ -1266,6 +1265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         for special in specials {
             var item = CardItem()
             item.kind = special.kind
+            item.id = special.id
             item.title = special.title
             item.trailing = special.trailing
             item.date = special.date
@@ -1277,7 +1277,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             item.id = todo["id"] as? String ?? ""
             item.title = todo["title"] as? String ?? ""
             item.kind = "todo"
-            item.done = todo["done"] as? Bool ?? false
             item.late = (todo["tone"] as? String ?? "") == "late"
             var trailing = todo["label"] as? String ?? ""
             if trailing.isEmpty { trailing = "无日期" }
@@ -1290,22 +1289,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         all.sort {
             if $0.order != $1.order { return $0.order < $1.order }
             if ($0.kind == "todo") != ($1.kind == "todo") { return $0.kind != "todo" }
-            return $0.title < $1.title
+            return ($0.title, $0.id) < ($1.title, $1.id)
         }
 
         // 汇总卡先说清这张卡在讲什么，再列内容（和 Android 的标签行对齐）。
         let birthdayCount = specials.filter { $0.kind == "birthday" }.count
         let eventCount = specials.filter { $0.kind == "event" }.count
-        if !specials.isEmpty || !open.isEmpty {
-            content.summary = "生日 \(birthdayCount) · 纪念日 \(eventCount) · 待办 \(open.count)"
-        }
-        content.specialTotal = specials.count
         content.all = all
         content.counts = ["birthday": birthdayCount, "event": eventCount, "todo": open.count]
         content.emptyText = ["todo": "没有待办，点 + 添加",
                              "birthday": "还没有记生日",
                              "event": "还没有记纪念日"]
-        content.items = Array(all.prefix(5))
         return content
     }
 
@@ -1359,6 +1353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         reply(state())
+        sendCardDate()
     }
 
     // MARK: dialogs (WKWebView ignores alert/confirm without a UI delegate)
@@ -1391,7 +1386,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         if action == "previewCard" {
             guard let request = payload["requestId"] as? Int, let webView else { return }
             let size = CardSize(rawValue: payload["size"] as? String ?? "") ?? .small
-            let image = CardView.preview(desktopCardSnapshot(), size: size, appearance: NSApp.effectiveAppearance)
+            let card = DesktopCard.shared
+            let image = CardView.preview(card.previewContent(desktopCardSnapshot()), size: size, appearance: NSApp.effectiveAppearance, rows: card.rows)
             let source = image.map { "data:image/png;base64," + $0.base64EncodedString() } ?? ""
             webView.evaluateJavaScript("window.__cardPreview(\(request), '\(source)')", completionHandler: nil)
             return

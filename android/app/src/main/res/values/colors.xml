@@ -30,14 +30,14 @@
     <color name="widget_ink3">@color/light_ink2</color>
     <color name="widget_accent">@color/light_accent</color>
     <color name="widget_line">@color/light_line</color>
-    <color name="ocean_bg">#182140</color>
+    <color name="ocean_bg">#1A2340</color>
     <color name="ocean_ink">#F6F7FF</color>
-    <color name="ocean_ink2">#C5CBEA</color>
-    <color name="ocean_accent">#83E8D0</color>
+    <color name="ocean_ink2">#B1BDDC</color>
+    <color name="ocean_accent">#83EDDA</color>
     <color name="ocean_line">#38C5CBEA</color>
-    <color name="day_bg">#EEF9FC</color>
-    <color name="day_ink">#183354</color>
-    <color name="day_ink2">#537186</color>
-    <color name="day_accent">#087E80</color>
+    <color name="day_bg">#EAF2F9</color>
+    <color name="day_ink">#192849</color>
+    <color name="day_ink2">#455B7B</color>
+    <color name="day_accent">#096575</color>
     <color name="day_line">#23183354</color>
 </resources>

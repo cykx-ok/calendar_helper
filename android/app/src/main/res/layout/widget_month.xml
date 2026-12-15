@@ -1,29 +1,46 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <ImageView
-        android:id="@+id/w_background"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_bg"
-        android:importantForAccessibility="no" />
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_background" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_ocean" android:importantForAccessibility="no" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="vertical" android:padding="12dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        android:orientation="vertical" android:padding="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:id="@+id/w_month" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:text="本月" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/widget_ink" />
-            <TextView android:id="@+id/w_theme" android:layout_width="28dp" android:layout_height="28dp"
-            android:gravity="center" android:text="◐" android:textColor="@color/widget_accent"
-            android:contentDescription="切换此组件主题" />
-            <TextView android:id="@+id/w_add" android:layout_width="28dp" android:layout_height="28dp"
-            android:gravity="center" android:text="＋" android:textSize="17sp" android:textColor="@color/widget_accent"
-            android:contentDescription="添加待办" />
+                android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end"
+                android:text="月历" android:textSize="16sp" android:textColor="@color/ocean_ink" />
+            <TextView android:id="@+id/w_today" android:layout_width="wrap_content" android:minWidth="38dp" android:layout_height="36dp"
+                android:gravity="center" android:text="今天" android:textSize="11sp" android:textColor="@color/ocean_accent"
+                android:contentDescription="回到今天" android:visibility="gone" />
+            <ImageView android:id="@+id/w_theme" android:layout_width="36dp" android:layout_height="36dp" android:padding="3dp"
+                android:scaleType="fitCenter" android:src="@drawable/widget_fish_night" android:contentDescription="切换此组件主题" />
+            <TextView android:id="@+id/w_add" android:layout_width="36dp" android:layout_height="36dp"
+                android:gravity="center" android:text="＋" android:textSize="19sp" android:textColor="@color/ocean_accent"
+                android:contentDescription="新建待办" />
         </LinearLayout>
-        <TextView android:id="@+id/w_lunar" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="10.5sp" android:textColor="@color/widget_ink2" />
-        <ImageView android:id="@+id/w_grid" android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" android:paddingBottom="2dp" android:scaleType="fitCenter" android:contentDescription="本月日期" />
+        <LinearLayout android:id="@+id/w_weekdays" android:layout_width="match_parent" android:layout_height="20dp"
+            android:layoutDirection="ltr" android:orientation="vertical" />
+        <LinearLayout android:id="@+id/w_grid" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:layoutDirection="ltr" android:orientation="vertical" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/w_prev" android:layout_width="34dp" android:layout_height="42dp" android:gravity="center"
+                android:text="‹" android:textSize="23sp" android:textColor="@color/ocean_accent" android:contentDescription="上个月" />
+            <LinearLayout android:id="@+id/w_agenda_panel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:minHeight="40dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="3dp" android:paddingBottom="3dp"
+                android:gravity="center_vertical" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/w_agenda_label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                        android:textSize="10sp" android:textColor="@color/ocean_ink2" android:maxLines="1" android:ellipsize="end" />
+                    <TextView android:id="@+id/w_agenda_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp" android:textSize="10sp" android:textColor="@color/ocean_ink2" android:maxLines="1" />
+                </LinearLayout>
+                <TextView android:id="@+id/w_agenda" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/ocean_ink"
+                    android:maxLines="1" android:ellipsize="end" android:text="点日期查看当天安排" />
+            </LinearLayout>
+            <TextView android:id="@+id/w_next" android:layout_width="34dp" android:layout_height="42dp" android:gravity="center"
+                android:text="›" android:textSize="23sp" android:textColor="@color/ocean_accent" android:contentDescription="下个月" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

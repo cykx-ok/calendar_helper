@@ -257,8 +257,11 @@ class WidgetGuideActivity : Activity() {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
         val requested = runCatching {
+            val extras = if (size == "month") Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, CalendarWidget.monthPinPreview(this@WidgetGuideActivity))
+            } else null
             manager != null && manager.isRequestPinAppWidgetSupported &&
-                manager.requestPinAppWidget(name, null, callback)
+                manager.requestPinAppWidget(name, extras, callback)
         }.onFailure { logPin("throw ${it.message}") }.getOrDefault(false)
         logPin("pin size=$size content=${CardPicker.pending?.key} requested=$requested supported=${manager?.isRequestPinAppWidgetSupported}")
 
