@@ -10,14 +10,17 @@ header { gap:17px; align-items:center; padding:2px 5px 5px; }
 .lunar { font-size:12px; letter-spacing:.02em; }
 .tools { align-self:center; padding:0; gap:4px; }
 button { letter-spacing:0; }
-button:focus-visible { outline:3px solid var(--terra); outline-offset:2px; }
+:is(button,input,select):focus-visible { outline:2px solid var(--terra); outline-offset:2px; }
 button:disabled { opacity:.42; cursor:default; }
 svg { width:18px; height:18px; display:block; flex:none; }
 .icon,.new-item,.ghost { display:inline-grid; place-items:center; background:transparent; border:none; padding:0; }
 .icon { width:34px; height:34px; color:var(--ink2); border-radius:11px; }
 .icon svg { width:19px; height:19px; }
 #digest { display:flex; align-items:center; margin:2px 5px 0; gap:10px; font-size:12px; color:var(--ink2); letter-spacing:0; }
-#digest button,#digest strong { margin-left:auto; color:var(--terra); font-size:12px; }
+#digest button { margin-left:auto; color:var(--terra); font-size:12px; min-height:28px; padding-inline:8px; border-radius:7px; }
+#digest button:hover { background:var(--wash); }
+#digest strong { color:var(--late); }
+#search-results { margin:0 5px; color:var(--ink2); font-size:13px; }
 .mode-settings #digest,.mode-settings #week,.mode-settings #card-shortcut { display:none; }
 section { padding:15px 18px; border-radius:19px; gap:9px; animation:none; }
 h2 { justify-content:flex-start; gap:8px; font-size:15px; letter-spacing:0; color:var(--ink); line-height:28px; }
@@ -91,4 +94,10 @@ input[type=date],input[type=time] { font-family:var(--round); }
 }
 @media(min-width:640px) {
   .mode-settings #card-studio { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+}
+@media(min-width:780px) {
+  body:not(.mode-settings):not(.mode-log) main { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); align-items:start; }
+  main > :is(.mast,header,#calendar,#digest,#searchrow,#search-results) { grid-column:1 / -1; }
+  #todo-section { grid-column:1; grid-row:span 2; }
+  main > :is(#birthday-section,#event-section) { grid-column:2; }
 }

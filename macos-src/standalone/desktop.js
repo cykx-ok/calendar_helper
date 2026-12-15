@@ -33,7 +33,7 @@ window.createMacUI = function (api) {
     byId('tab-card').click()
     if (byId('settings').hidden) gear.click()
     window.scrollTo(0, 0)
-    byId('card-visible').focus()
+    byId('card-visible').focus({ preventScroll: true })
   }
   function updateSettingsButton() {
     const opened = !byId('settings').hidden
@@ -42,6 +42,8 @@ window.createMacUI = function (api) {
   gear.addEventListener('click', () => {
     updateSettingsButton()
     window.scrollTo(0, 0)
+    if (!byId('settings').hidden) byId('settings-tabs').querySelector('[aria-selected=true]')?.focus({ preventScroll: true })
+    else gear.focus({ preventScroll: true })
   })
   let hasQuery = false
   let tipTimer
@@ -93,7 +95,13 @@ window.createMacUI = function (api) {
     open('todo', api.editing().kind === 'todo')
   }
   document.addEventListener('keydown', event => {
-    if (event.isComposing || !event.metaKey || event.key.toLowerCase() !== 'n') return
+    if (event.isComposing || event.repeat || !event.metaKey || event.ctrlKey || event.altKey) return
+    if (event.code === 'Comma' && !event.shiftKey) {
+      event.preventDefault()
+      if (byId('settings').hidden) gear.click()
+      return
+    }
+    if (event.key.toLowerCase() !== 'n' || event.shiftKey) return
     event.preventDefault()
     if (!byId('settings').hidden) gear.click()
     if (!byId('todo-section').hidden) window.__focusInput()
@@ -101,10 +109,26 @@ window.createMacUI = function (api) {
   function updateSearchButton() {
     labelButton(search, byId('searchrow').hidden ? 'search' : 'close', byId('searchrow').hidden ? '搜索  ⌘F' : '关闭搜索')
   }
-  search.addEventListener('click', updateSearchButton)
+  byId('searchrow').insertAdjacentHTML('afterend', '<p id="search-results" role="status" hidden></p>')
+  search.addEventListener('click', () => {
+    updateSearchButton()
+    if (byId('searchrow').hidden) search.focus({ preventScroll: true })
+  })
+  byId('week').addEventListener('keydown', event => {
+    const source = event.target.closest('button[data-date]')
+    if (!source || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+    const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+    if (!Object.hasOwn(offsets, event.key)) return
+    event.preventDefault()
+    api.focusCalendarDate(source.dataset.date, offsets[event.key])
+  })
   byId('card-preview-actions').insertAdjacentHTML('beforeend', `
     <button type="button" id="apply-card-size">用于主组件</button>
     <button type="button" id="add-card">添加独立组件</button>`)
+  byId('card-preview-actions').insertAdjacentHTML('afterend', `
+    <label class="field" id="card-rows-row" hidden><span>主宽卡行数<span class="hint">先预览，调整时同步更新主宽卡</span></span>
+    <select id="card-rows" aria-label="主宽卡行数">${[3, 4, 5, 6, 7, 8, 9].map(count => `<option value="${count}">${count} 行</option>`).join('')}</select></label>`)
+  byId('card-rows').onchange = event => call('desktopCard', { rows: Number(event.target.value) })
   byId('card-studio').insertAdjacentHTML('afterend', `
     <label class="field"><span>显示主组件</span><input id="card-visible" type="checkbox" class="switch"></label>
     <div class="field"><span>独立组件<span class="hint" id="extra-count"></span></span><div class="segments" id="clear-cards-wrap" hidden><button id="clear-cards" type="button">移除全部</button></div></div>
@@ -114,14 +138,20 @@ window.createMacUI = function (api) {
       <label class="field"><span>锁定位置<span class="hint">拖动组件调整位置，按住 ⌥ 松开可跳过吸附</span></span><input id="card-locked" type="checkbox" class="switch"></label>
     </div>`)
   const options = byId('card-options')
+  const visibility = byId('card-visible').closest('label')
+  byId('card-studio').before(visibility, options)
+  visibility.querySelector('span').insertAdjacentHTML('beforeend', '<span class="hint" id="placement-note"></span>')
   function updatePreviewActions(size, primary, label) {
     const apply = byId('apply-card-size')
     const add = byId('add-card')
-    apply.setAttribute('aria-disabled', String(size === primary))
-    apply.textContent = size === primary ? '与主组件同尺寸' : '用于主组件'
-    apply.setAttribute('aria-label', size === primary ? `${label}与主组件同尺寸` : `将${label}用作主组件尺寸`)
+    const visible = !!currentState?.desktopCard?.visible
+    apply.disabled = visible && size === primary
+    apply.setAttribute('aria-disabled', String(apply.disabled))
+    apply.textContent = !visible ? `显示${label}` : apply.disabled ? '主组件正在使用' : `切换为${label}`
+    apply.setAttribute('aria-label', apply.textContent)
     add.setAttribute('aria-label', `添加${label}独立组件`)
-    apply.onclick = () => { if (size !== primary) call('desktopCard', { size }) }
+    byId('card-rows-row').hidden = size !== 'wide'
+    apply.onclick = () => call('desktopCard', { size, visible: true })
     add.onclick = () => call('desktopCard', { add: size })
   }
   byId('clear-cards').onclick = () => {
@@ -160,7 +190,9 @@ window.createMacUI = function (api) {
     shortcut.setAttribute('aria-pressed', String(!!card.visible))
     byId('card-visible').checked = !!card.visible
     byId('card-locked').checked = !!card.locked
+    byId('card-rows').value = String(card.rows || 5)
     options.hidden = !card.visible
+    byId('placement-note').textContent = !card.visible ? '选好尺寸后，可直接从预览开启' : card.top ? '显示在其他窗口上方' : '贴在桌面，其他窗口可能遮住它'
     byId('extra-count').textContent = card.extraCount ? `已添加 ${card.extraCount} 个 · 右键可换色` : '可单独摆放和换色'
     byId('clear-cards-wrap').hidden = !card.extraCount
     for (const button of options.querySelectorAll('button')) {
@@ -184,15 +216,34 @@ window.createMacUI = function (api) {
   }
   function finish(total, today, late) {
     const digest = byId('digest')
-    digest.hidden = byId('todo-section').hidden
+    digest.hidden = byId('todo-section').hidden || !byId('searchrow').hidden
     digest.textContent = total ? `今天 ${today} 项 · 共 ${total} 项待办` : '今天没有待办'
     if (late) digest.insertAdjacentHTML('beforeend', `　<strong>${late} 项逾期</strong>`)
+    if (!hasQuery && !api.selectedDay()) {
+      const focus = document.createElement('button')
+      focus.className = 'link'
+      focus.textContent = '只看今天'
+      focus.onclick = () => {
+        const now = new Date()
+        const [year, month, day] = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        window.__openCardDate(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, true)
+        byId('week').querySelector('[aria-current=date]')?.focus({ preventScroll: true })
+      }
+      digest.append(focus)
+    }
     const empty = { todo: api.selectedDay() ? '当天没有待办' : '暂无待办', birthday: '暂无生日', event: '暂无纪念日' }
     for (const kind of Object.keys(kinds)) {
       const section = byId(kind + '-section')
       const placeholder = section.querySelector('.empty')
       if (placeholder) placeholder.textContent = hasQuery ? '无匹配结果' : empty[kind]
       if (kind !== 'todo') byId(kind + '-count').textContent = section.querySelectorAll('[data-tip]').length || ''
+    }
+    const results = byId('search-results')
+    results.hidden = !hasQuery || byId('searchrow').hidden
+    if (!results.hidden) {
+      const count = [...document.querySelectorAll('section:not([hidden]) li[data-tip]')].length
+      const message = count ? `找到 ${count} 条结果` : '没有匹配项，试试其他关键词'
+      if (results.textContent !== message) results.textContent = message
     }
     for (const button of document.querySelectorAll('li .ghost')) {
       if (button.hasAttribute('data-more')) labelButton(button, 'more', '延后')
@@ -210,7 +261,11 @@ window.createMacUI = function (api) {
     },
     escape() {
       const active = document.activeElement.closest('form') || document.querySelector('form:not([hidden])')
-      if (active) close(active.id.split('-')[0])
+      if (active) {
+        const kind = active.id.split('-')[0]
+        close(kind)
+        byId('new-' + kind).focus({ preventScroll: true })
+      }
       else return false
       return true
     }

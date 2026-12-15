@@ -538,8 +538,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             return nil
         case "desktopCard":
             let card = DesktopCard.shared
-            if let visible = payload["visible"] as? Bool, visible != card.isVisible { card.toggle() }
             if let raw = payload["size"] as? String, let size = CardSize(rawValue: raw) { card.size = size }
+            if let rows = payload["rows"] as? Int { card.rows = rows }
+            if let visible = payload["visible"] as? Bool, visible != card.isVisible { card.toggle() }
             if let top = payload["top"] as? Bool { card.staysOnTop = top }
             if let locked = payload["locked"] as? Bool { card.isLocked = locked }
             if let corner = payload["corner"] as? String { card.place(corner) }
@@ -936,7 +937,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
 
     // MARK: menu
 
-    func menuNeedsUpdate(_ menu: NSMenu) { rebuild(menu) }
+    func menuNeedsUpdate(_ menu: NSMenu) { reloadIfChanged(); rebuild(menu) }
 
     private func rebuild(_ menu: NSMenu) {
         menu.removeAllItems()
@@ -964,6 +965,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             menu.addItem(item)
         }
         if open.isEmpty { menu.addItem(disabled("没有未完成待办")) }
+        if open.count > 6 { menu.addItem(actionable("查看全部 \(open.count) 项待办…", #selector(openWindow))) }
         let doneCount = todos.filter { $0["done"] as? Bool ?? false }.count
         if doneCount > 0 {
             let clear = actionable("清除已完成（\(doneCount)）", #selector(clearDoneItems))
@@ -1008,6 +1010,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         }
         menu.addItem(NSMenuItem.separator())
         menu.addItem(actionable("打开菜鱼日历小助手", #selector(openWindow)))
+        menu.addItem(actionable("查看今日待办", #selector(openTodayFromMenu)))
+        menu.addItem(actionable("快速添加待办…", #selector(addFromMenu)))
         let card = actionable("显示桌面组件", #selector(toggleDesktopCard))
         card.state = DesktopCard.shared.isVisible ? .on : .off
         card.toolTip = "贴在桌面上的那张日历卡；再点一下收起"
@@ -1117,24 +1121,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     }
 
     func quickAddFromCard(_ value: String? = nil) {
+        addQuickTodo(value, fromCard: true)
+    }
+
+    @objc private func openTodayFromMenu() { revealCardDate(dayFormatter.string(from: Date())) }
+
+    @objc private func addFromMenu() { addQuickTodo(nil, fromCard: false) }
+
+    private func addQuickTodo(_ value: String?, fromCard: Bool) {
         reloadIfChanged()
-        guard settings["cardPrivacy"] as? Bool != true, settings["cardTodos"] as? Bool != false else { return }
+        if fromCard && (settings["cardPrivacy"] as? Bool == true || settings["cardTodos"] as? Bool == false) { return }
         let due = value.flatMap(parseMonthDay) ?? Date()
-        let dueText = dayFormatter.string(from: due)
         let alert = NSAlert()
-        alert.messageText = Calendar.current.isDateInToday(due) ? "添加今日待办" : "添加 \(dueText) 的待办"
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
+        alert.messageText = "快速添加待办"
+        let panel = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 74))
+        let field = NSTextField(frame: NSRect(x: 0, y: 44, width: 320, height: 26))
         field.placeholderString = "想完成什么？"
-        alert.accessoryView = field
+        field.setAccessibilityLabel("待办内容")
+        let picker = NSDatePicker(frame: NSRect(x: 0, y: 4, width: 174, height: 26))
+        picker.datePickerStyle = .textFieldAndStepper
+        picker.datePickerElements = .yearMonthDay
+        picker.dateValue = due
+        picker.setAccessibilityLabel("待办日期")
+        let repeatMenu = NSPopUpButton(frame: NSRect(x: 184, y: 4, width: 136, height: 26), pullsDown: false)
+        repeatMenu.addItems(withTitles: ["单次", "每周重复", "每月重复"])
+        repeatMenu.setAccessibilityLabel("重复周期")
+        panel.addSubview(field)
+        panel.addSubview(picker)
+        panel.addSubview(repeatMenu)
+        alert.accessoryView = panel
         alert.addButton(withTitle: "添加")
         alert.addButton(withTitle: "取消")
         alert.window.appearance = NSAppearance(named: settings["appTheme"] as? String == "day" ? .aqua : .darkAqua)
         alert.window.initialFirstResponder = field
         NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if apply("addTodo", ["title": field.stringValue, "due": dueText]) == nil {
+        while alert.runModal() == .alertFirstButtonReturn {
+            let title = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty, title.count <= 200 else {
+                alert.informativeText = title.isEmpty ? "请填写待办内容" : "内容不能超过 200 个字符"
+                continue
+            }
+            let mode = ["none", "weekly", "monthly"][max(0, repeatMenu.indexOfSelectedItem)]
+            if let error = apply("addTodo", ["title": title, "due": dayFormatter.string(from: picker.dateValue), "repeat": mode]) {
+                alert.informativeText = error
+                continue
+            }
             statusItem.menu?.update()
             reply(state())
+            return
         }
     }
 
@@ -1149,10 +1183,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         content.currentMonth = calendar.isDate(now, equalTo: page, toGranularity: .month)
         content.lunar = settings["cardLunar"] as? Bool == false ? "" : lunarLabel(now)
         content.marks = [:]
+        content.dayLabels = [:]
         if let interval = calendar.dateInterval(of: .month, for: page) {
             content.firstColumn = (calendar.component(.weekday, from: interval.start) + 5) % 7
             content.dayCount = calendar.range(of: .day, in: .month, for: page)?.count ?? 0
             content.year = calendar.component(.year, from: page)
+            if settings["cardLunar"] as? Bool != false {
+                for offset in 0..<content.dayCount {
+                    guard let date = calendar.date(byAdding: .day, value: offset, to: interval.start),
+                          let parts = lunarParts(date) else { continue }
+                    content.dayLabels[offset + 1] = parts.day == 1
+                        ? (parts.leap ? "闰" : "") + lunarMonths[parts.month - 1] : lunarDays[parts.day - 1]
+                }
+            }
             func mark(_ date: Date?, _ kind: CardMark) {
                 guard let date, date >= interval.start, date < interval.end else { return }
                 content.marks[calendar.component(.day, from: date), default: []].insert(kind)
@@ -1308,6 +1351,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     }
 
     @objc private func clearDoneItems() {
+        reloadIfChanged()
+        let count = todos.filter { $0["done"] as? Bool == true }.count
+        guard count > 0 else { return }
+        let alert = NSAlert()
+        alert.messageText = "清除 \(count) 条已完成的待办？"
+        alert.informativeText = "未完成的待办不受影响。"
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "清除")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
         _ = apply("clearDone", [:])
         statusItem.menu?.update()
         reply(state())

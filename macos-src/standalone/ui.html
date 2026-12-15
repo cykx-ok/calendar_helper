@@ -736,7 +736,7 @@ section, li { contain:layout style; }
   var previewPhase = ''
   var waitingForPrivatePreview = false
   var cardSizes = {
-    small: { label: '小卡', mac: [172, 176], android: [168, 168], grid: '2×2', hint: '日期与近期日程，一眼看清。' },
+    small: { label: '小卡', mac: [232, 236], android: [168, 168], grid: '2×2', hint: window.createMacUI ? '每页三条，点圆圈完成，点 ＋ 新增。' : '日期与近期日程，一眼看清。' },
     wide: { label: '宽卡', mac: [380, 188], android: [320, 150], grid: '4×2', hint: '横向展开，日期和近期日程分栏。' },
     large: { label: '大卡', android: [320, 320], grid: '4×4', hint: '保留更多空间给待办和倒计时。' },
     month: { label: '月历', mac: [356, 356], android: [320, 320], grid: '4×4', hint: '看整月日期和日程标记。' }
@@ -1229,7 +1229,7 @@ section, li { contain:layout style; }
   var calendarPage = null
   var monthly = false
   var queuedCardDate = ''
-  function openCardDate(value) {
+  function openCardDate(value, keepCalendarMode) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
     var date = parseDate(value)
     if (!date || dateValue(date).padStart(10, '0') !== value) return false
@@ -1246,7 +1246,7 @@ section, li { contain:layout style; }
     query = ''
     state.highlight = ''
     setMode('')
-    monthly = true
+    if (!keepCalendarMode) monthly = true
     calendarPage = date
     setSelectedDay(value)
     render()
@@ -1981,6 +1981,19 @@ section, li { contain:layout style; }
 
   if (window.createMacUI) desktop = window.createMacUI({
     byId, call, resetForm, previewTodo, syncCardPreview,
+    focusCalendarDate: function (value, offset) {
+      var date = parseDate(value)
+      if (!date) return
+      date.setDate(date.getDate() + offset)
+      var key = dateValue(date).padStart(10, '0')
+      var button = byId('week').querySelector('[data-date="' + key + '"]')
+      if (!button) {
+        calendarPage = date
+        render()
+        button = byId('week').querySelector('[data-date="' + key + '"]')
+      }
+      if (button) button.focus({ preventScroll: true })
+    },
     selectedDay: function () { return selectedDay },
     editing: function () { return editing }
   })
