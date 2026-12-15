@@ -185,9 +185,18 @@ func eventNext(_ event: [String: Any], from now: Date) -> Date? {
     return nil
 }
 
+private final class QuickAddTimeToggle: NSObject {
+    weak var picker: NSDatePicker?
+
+    init(picker: NSDatePicker) { self.picker = picker }
+
+    @objc func toggle(_ sender: NSButton) { picker?.isEnabled = sender.state == .on }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, UNUserNotificationCenterDelegate {
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
+    private var quickAddTimeToggle: QuickAddTimeToggle?
     private var webView: WKWebView?
     private var pendingCardDate: String?
     private var data: [String: Any] = [:]
@@ -1165,20 +1174,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let due = value.flatMap(parseMonthDay) ?? Date()
         let alert = NSAlert()
         alert.messageText = "快速添加待办"
-        let panel = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 74))
-        let field = NSTextField(frame: NSRect(x: 0, y: 44, width: 320, height: 26))
+        let panel = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 104))
+        let field = NSTextField(frame: NSRect(x: 0, y: 74, width: 320, height: 26))
         field.placeholderString = "想完成什么？"
         field.setAccessibilityLabel("待办内容")
-        let picker = NSDatePicker(frame: NSRect(x: 0, y: 4, width: 174, height: 26))
+        let picker = NSDatePicker(frame: NSRect(x: 0, y: 40, width: 174, height: 26))
         picker.datePickerStyle = .textFieldAndStepper
         picker.datePickerElements = .yearMonthDay
         picker.dateValue = due
         picker.setAccessibilityLabel("待办日期")
-        let repeatMenu = NSPopUpButton(frame: NSRect(x: 184, y: 4, width: 136, height: 26), pullsDown: false)
+        let timePicker = NSDatePicker(frame: NSRect(x: 184, y: 6, width: 136, height: 26))
+        timePicker.datePickerStyle = .textFieldAndStepper
+        timePicker.datePickerElements = .hourMinute
+        var defaultTime = Calendar.current.dateComponents([.year, .month, .day], from: due)
+        defaultTime.hour = 9
+        defaultTime.minute = 0
+        timePicker.dateValue = Calendar.current.date(from: defaultTime) ?? due
+        timePicker.isEnabled = false
+        timePicker.setAccessibilityLabel("待办时间")
+        let timeToggle = NSButton(checkboxWithTitle: "指定时间", target: nil, action: nil)
+        timeToggle.frame = NSRect(x: 0, y: 6, width: 112, height: 24)
+        timeToggle.setAccessibilityLabel("指定待办时间")
+        quickAddTimeToggle = QuickAddTimeToggle(picker: timePicker)
+        timeToggle.target = quickAddTimeToggle
+        timeToggle.action = #selector(QuickAddTimeToggle.toggle(_:))
+        let repeatMenu = NSPopUpButton(frame: NSRect(x: 184, y: 40, width: 136, height: 26), pullsDown: false)
         repeatMenu.addItems(withTitles: ["单次", "每周重复", "每月重复"])
         repeatMenu.setAccessibilityLabel("重复周期")
         panel.addSubview(field)
         panel.addSubview(picker)
+        panel.addSubview(timeToggle)
+        panel.addSubview(timePicker)
         panel.addSubview(repeatMenu)
         alert.accessoryView = panel
         alert.addButton(withTitle: "添加")
@@ -1196,7 +1222,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 continue
             }
             let mode = ["none", "weekly", "monthly"][max(0, repeatMenu.indexOfSelectedItem)]
-            if let error = apply("addTodo", ["title": title, "due": dayFormatter.string(from: picker.dateValue), "repeat": mode]) {
+            let dueValue: String
+            if timeToggle.state == .on {
+                var components = Calendar.current.dateComponents([.year, .month, .day], from: picker.dateValue)
+                let time = Calendar.current.dateComponents([.hour, .minute], from: timePicker.dateValue)
+                components.hour = time.hour
+                components.minute = time.minute
+                guard let timedDue = Calendar.current.date(from: components),
+                      Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: timedDue) == components else {
+                    alert.informativeText = "这个日期没有所选时间，请换一个时刻"
+                    continue
+                }
+                dueValue = minuteFormatter.string(from: timedDue)
+            } else {
+                dueValue = dayFormatter.string(from: picker.dateValue)
+            }
+            if let error = apply("addTodo", ["title": title, "due": dueValue, "repeat": mode]) {
                 alert.informativeText = error
                 continue
             }

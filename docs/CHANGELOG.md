@@ -1,5 +1,11 @@
 # 更新记录 · Changelog
 
+## 3.12.0 · 2026-12-16 · macOS
+
+- 菜单栏快速新增可勾选「指定时间」，保存为精确到分钟的截止时刻；默认关闭仍按全天日期处理。
+- 时间和日期分开选择，连续新增时沿用日期、具体时间开关/时刻与重复周期。
+- Menu-bar Quick Add can now save a due time to the minute. The optional time control is off by default, preserving all-day due dates.
+
 ## 3.11.0 · 2026-12-16 · macOS
 
 - 菜单栏「快速添加待办」新增「添加并继续」；成功后清空标题继续捕获下一项，并保留日期与重复设置。普通「添加」仍保存并关闭。

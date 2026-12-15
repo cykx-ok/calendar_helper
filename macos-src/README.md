@@ -17,7 +17,7 @@ open ~/Applications/菜鱼日历小助手.app --args --open-window
 
 Quit the old build before upgrading; both versions share one data file. Click the sun or moon in the title bar to switch between deep sea and daylight. Click a day in the week or month strip to filter that day's todos, then click the same day again to clear the filter. `⌘N` creates a todo, `⌘F` searches, `Esc` steps back one layer.
 
-From the menu bar, choose “快速添加待办” (Quick Add). “添加并继续” (Add and Continue) clears the title after saving while keeping the date and recurrence settings for the next task; “添加” saves and closes.
+From the menu bar, choose “快速添加待办” (Quick Add). The optional “指定时间” control sets a due time to the minute; leave it off for an all-day due date. “添加并继续” (Add and Continue) clears the title after saving while keeping date, time and recurrence settings for the next task; “添加” saves and closes.
 
 ## 桌面组件 / Desktop card
 
@@ -27,7 +27,7 @@ From the menu bar, choose “快速添加待办” (Quick Add). “添加并继�
 
 在设置中预览小号、中号或月历，无需先开启组件。组件配色独立于主窗口，可跟随系统。材质支持实色、玻璃、磨砂；Android 用透明度模拟。农历、待办、生日、纪念日可分别开关。隐私模式作用于所有卡片，不影响通知。
 
-点菜单栏的「快速添加待办」可直接新增；「添加并继续」会清空标题并保留日期、重复周期，适合连续录入。普通「添加」保存后关闭，校验失败会保留输入。
+点菜单栏的「快速添加待办」可直接新增；勾选「指定时间」可精确到分钟，不勾选则保持全天截止。「添加并继续」清空标题并保留日期、时间与重复周期，适合连续录入。普通「添加」保存后关闭，校验失败会保留输入。
 
 点「添加当前款式」摆放独立组件，右键可改配色、筛选内容、固定条目或移除单张卡。小卡现为 232 × 236，每页显示三条；小卡和宽卡都能点圆圈完成待办，内容超出时可点箭头翻页或用触控板滚动。月历可用箭头或触控板横向轻扫切换月份，点「今」回到本月；点日期在主窗口查看当天待办，右键日期直接新增。隐私模式同时隐藏日程标记和快速新增按钮。
 
