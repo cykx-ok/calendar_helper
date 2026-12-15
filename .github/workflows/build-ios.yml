@@ -1,0 +1,25 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify unsigned IPA
+        run: |
+          xcodebuild -version
+          ipa=$(bash ios/build.sh)
+          unzip -tq "$ipa"
+          test -s "$ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caiyu-ios-unsigned
+          path: dist/*.ipa
+          if-no-files-found: error

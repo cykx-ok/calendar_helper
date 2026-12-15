@@ -6,12 +6,12 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-version="${VERSION:-3.3}"
+version="${VERSION:-3.4.0}"
 out="${1:-$root/dist/calendar-helper-macos-v$version.dmg}"
 name="菜鱼日历小助手"
 
 app="$(mktemp -d)/$name.app"
-VERSION="$version" BUILD="${BUILD:-33}" bash "$here/standalone/build.sh" "$app" >/dev/null
+VERSION="$version" bash "$here/standalone/build.sh" "$app" >/dev/null
 
 stage="$(mktemp -d)"
 ditto "$app" "$stage/$name.app"

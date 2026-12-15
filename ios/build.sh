@@ -9,7 +9,6 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-version="${VERSION:-3.3}"
 project="$here/CaiyuCalendar.xcodeproj"
 scheme="CaiyuCalendar"
 derived="$here/build"
@@ -32,6 +31,7 @@ fi
 xcodebuild -project "$project" -scheme "$scheme" -sdk iphoneos -configuration Release \
   -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build >/dev/null
 app="$derived/Build/Products/Release-iphoneos/菜鱼日历小助手.app"
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
 
 work="$(mktemp -d)"
 mkdir -p "$work/Payload"
