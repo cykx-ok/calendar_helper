@@ -6,26 +6,26 @@
 
 **macOS 原生菜单栏日历 · Android 桌面小组件 · iPhone 应用**
 
-待办、农历生日和纪念日，保存在本机，无需账号。
+**先记住生日与纪念日**：公历、农历生日倒数提醒；相遇、周年与自定义里程碑持续计时。<br>
+再把待办放在 macOS 菜单栏与桌面卡片上。数据保存在本机，无需账号。
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
 [macOS v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-macos-v3.5.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
-### 今天的安排，就在桌面
+### 生日、纪念日与待办，抬眼就看见
 
-<img src="screenshots/mac-promo-overview.gif" width="850" alt="菜鱼日历 macOS v3.5.0：小卡显示三条日程，月历显示每日农历与日程标记">
+<img src="screenshots/mac-promo-menubar.gif" width="850" alt="macOS 菜单栏日历演示：3 个待办含 1 个逾期、2 个生日和 3 个纪念日">
 
-<sub>macOS v3.5.0 · 原生卡片 · 示例日程</sub>
+<sub>macOS 原生菜单栏 · 3 项待办（含 1 项逾期）· 2 个生日 · 3 个纪念日 · 虚构示例数据</sub>
 
-### 不用打开主窗口，点一下菜单栏里的日历图标
+### 桌面卡片与月历，也一起看
 
-查看今天的日期、农历和待办，点待办就能标记完成。<br>
-还可以直接显示或隐藏桌面组件、切换组件样式，或开启登录时启动。
+小卡聚焦眼前，宽卡直接勾选，月历浏览农历和日程标记；不用在窗口间来回切换。
 
-<img src="screenshots/mac-menubar.svg" width="336" alt="macOS 菜单栏示意图：点顶部日历图标查看农历、待办和桌面组件菜单">
+<img src="screenshots/mac-promo-overview.gif" width="850" alt="菜鱼日历 macOS：小卡显示三条日程，月历显示每日农历与日程标记">
 
-<sub>macOS 原生菜单栏 · 示意图</sub>
+<sub>macOS v3.5.0 · 原生桌面卡片 · 示例日程</sub>
 
 ### 从周历到月历，从深海到晴海
 
@@ -163,23 +163,29 @@ bash ios/build.sh
 
 [构建与签名](BUILD.md) · [Mac 快捷键与组件操作](macos-src/README.md) · [iOS 端说明](ios/README.md) · [MIT 许可](LICENSE)
 
-[功能速览：提醒、生日、组件](https://cykx-ok.github.io/posts/14/) · [多端说明](https://cykx-ok.github.io/posts/15/) · [博客项目页](https://cykx-ok.github.io/#project-calendar_helper)
+[生日和纪念日，就该抬眼看见：菜鱼日历小助手](https://cykx-ok.github.io/posts/13/) · [博客项目页](https://cykx-ok.github.io/#project-calendar_helper)
 
 ---
 
 ## English
 
-**Caiyu Calendar Helper** is a native macOS menu bar calendar, plus Android home screen widgets and an iPhone app. Todos, lunar birthdays and anniversaries stay on the device — no account, no cloud sync.
+**Remember birthdays and anniversaries first.** Track solar and lunar birthday countdowns, yearly milestones and custom day counts; keep todos one glance away in the macOS menu bar and desktop cards. Data stays on-device — no account or cloud sync. Also available as Android home screen widgets and an iPhone app.
 
 [Download](#downloads) · [Desktop widgets](#desktop-widgets) · [iPhone](#iphone-app) · [Build from source](#build-from-source)
 
-### Check today without opening a window
+### Birthdays, anniversaries and todos at a glance
 
-Click the calendar icon in the menu bar to see the date, the lunar date and today's tasks; click a task to complete it. The same menu can show or hide the desktop card, switch its style, or start the app at login.
+Three todos, one overdue; two birthdays, one solar and one lunar; three anniversaries. Click a todo to complete it, and keep the important dates visible without opening the main window.
 
-<img src="screenshots/mac-menubar.svg" width="336" alt="macOS menu bar: date, lunar date, tasks and desktop card menu">
+<img src="screenshots/mac-promo-menubar.gif" width="850" alt="macOS menu bar calendar with three todos including one overdue, two birthdays and three anniversaries">
 
-<sub>Native macOS menu bar · illustration</sub>
+<sub>Native macOS menu bar · 3 todos · 2 birthdays · 3 anniversaries · fictional demo data</sub>
+
+### Desktop cards and calendar, together
+
+The small card focuses on what is next; the wide card lets you check off tasks; the month card shows lunar dates and schedule markers.
+
+<img src="screenshots/mac-promo-overview.gif" width="850" alt="Caiyu Calendar macOS desktop cards with three tasks and a lunar month calendar">
 
 ### From week to month, from deep sea to daylight
 
@@ -309,4 +315,4 @@ All three platforms share `ui.html`, `ocean.css` and `Fish.svg` from `macos-src/
 
 [Build and signing](BUILD.md) · [Mac shortcuts and card controls](macos-src/README.md) · [iOS notes](ios/README.md) · [MIT licence](LICENSE)
 
-[Blog post (Chinese): putting lunar birthdays and unfinished tasks back on the desktop](https://cykx-ok.github.io/posts/5/) · [Project page](https://cykx-ok.github.io/#projects)
+[Blog post (Chinese): putting lunar birthdays and unfinished tasks back on the desktop](https://cykx-ok.github.io/posts/13/) · [Project page](https://cykx-ok.github.io/#project-calendar_helper)
