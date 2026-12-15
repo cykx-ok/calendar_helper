@@ -2,7 +2,7 @@
 
 调研日期：2026-12-16。仅引用产品官方帮助、产品页和应用商店说明；功能与套餐可能继续变化，最终以各产品页面为准。
 
-截至调研日核对到的近期待更新：Todoist Calendar layout 于 2026-11-30 更新；Morgen 4.5 入门指南发表于 2026-11-30；NotePlan 3.22.1 于 2026-12-02 更新；Fantastical 4.2.5 于 2026-11-30 发布。Structured 5.0 于 2026-12-01 推出时间线/任务协作，5.0.1 于 12-04 更新；该协作仍在候补名单分批开放，官方目标为 2027 年 1 月全面开放，Structured MCP Server 于 12-03 上线。BusyCal 官方 App Store 当前最新列出 2026.4.8（约 12-11），加入子任务与父任务协作并强化拖拽整理/同步。TickTick 官方组件文档当前列出任务、日历、习惯、番茄钟、倒计时及 Mac 桌面交互组件。Calendar 366 与 BusyCal 的当前官方产品说明也列出 Mac/iOS 交互组件、日程和待办的统一视图、自然语言录入与筛选能力。
+截至调研日核对到的近期待更新：Todoist Calendar layout 于 2026-11-30 更新；Morgen 4.5 入门指南发表于 2026-11-30；NotePlan 3.22.1 Beta 于 2026-12-02 更新；Fantastical 4.2.5 于 2026-11-30 发布。Structured 5.0 于 2026-12-01 推出时间线/任务协作，5.0.1 于 12-04 更新；该协作仍在候补名单分批开放，官方目标为 2027 年 1 月全面开放。Structured MCP Server 属其 AI 功能之一，不将其误标为 12 月新发布。BusyCal 官方 App Store 当前最新列出 2026.4.8（约 12-11），加入子任务与父任务协作并强化拖拽整理/同步。TickTick 官方组件文档当前列出任务、日历、习惯、番茄钟、倒计时及 Mac 桌面交互组件。Calendar 366 与 BusyCal 的当前官方产品说明也列出 Mac/iOS 交互组件、日程和待办的统一视图、自然语言录入与筛选能力。
 
 ## 核心观察
 
@@ -13,8 +13,8 @@
 | BusyCal | 最新 2026.4.8 将任务子项跨 iCloud、CalDAV、Google Tasks、Todoist 等同步；拖拽排序/缩进分组，完成父项可同时完成开放子项。此前版本已支持任务时长、自然语言录入、历史项目模板和按截止/优先级/时长的 Smart Filter；保存失败时 Quick Entry 保留输入。 | 这是与菜鱼更接近的 Mac 竞品。可借鉴子任务层级和失败恢复；任务时长与截止时间应分开建模。本轮不改现有数据结构，避免把复杂任务拆解或时间块错误混进简单待办。 |
 | Calendar 366 | 当前商店说明列出 13 种视图、20 款不同尺寸交互组件、日历/待办统一筛选，以及联系人生日和周年。 | 证明组件数量和尺寸本身不是差异。菜鱼更应强调生日、农历和周年这一组独特内容，并提供开箱即用的合理组合。 |
 | TickTick | 官方组件文档按任务、日/周/月日历、习惯、番茄钟、倒计时等不同任务意图分类，并说明 macOS 14+ 桌面组件可交互。 | 不同尺寸应对应不同意图，而非同一内容简单缩放；菜鱼小卡聚焦近期待办，宽卡负责操作，月卡负责浏览。 |
-| Structured | 官方组件支持 Timeline、Inbox、Single Task、Subtasks 等类别；组件可查看任务、勾选 Inbox 任务、从组件添加任务。5.0 加入共享时间线/任务，正在候补分批开放；官方文档另列 MCP Server。 | 将“快速收集”和“逐步整理”分开；让组件库先提供清晰可读的成品方案，再进入编辑。当前本轮交付内容感知推荐、12 个预设与一键添加。家庭共享是生日/纪念日场景的潜在差异化机会，但应另行设计权限与冲突策略。 |
-| NotePlan | 官方 changelog 最新桌面/时间线版本记录为 3.22.1（2026-12-02），新增 Timeline 与 Mac Widgets；将当天/次日日历内容、时间块与 Apple Reminders 放进组件。 | 时间线适合“今天该做什么”；菜鱼尚无带时长的事件模型，不应只为模仿时间轴而伪造排期精度。 |
+| Structured | 官方组件支持 Timeline、Inbox、Single Task、Subtasks 等类别；组件可查看任务、勾选 Inbox 任务、从组件添加任务。5.0 加入共享时间线/任务，正在候补分批开放；另有 MCP Server 能力。 | 将“快速收集”和“逐步整理”分开；让组件库先提供清晰可读的成品方案，再进入编辑。当前本轮交付内容感知推荐、12 个预设与一键添加。家庭共享是生日/纪念日场景的潜在差异化机会，但应另行设计权限与冲突策略。 |
+| NotePlan | 官方 changelog 最新桌面/时间线版本记录为 3.22.1 Beta（2026-12-02），新增 Timeline 与 Mac Widgets；将当天/次日日历内容、时间块与 Apple Reminders 放进组件。 | 时间线适合“今天该做什么”；菜鱼尚无带时长的事件模型，不应只为模仿时间轴而伪造排期精度。 |
 | Morgen | 4.5 指南（2026-11-30）明确区分截止日期与实际 time-block；可从任务列表拖到日历、设置时长并调整工作区块，Planner 也能推荐排期。手动 time-block 作为 Premium 功能。 | 菜鱼先明确待办截止日与实际占用时段的模型区别，再设计周视图；仅有截止时间不能当作任务时长。 |
 | Fantastical | 最新 Mac 发布记录为 4.2.5（2026-11-30）；官方帮助列出 17 款、4 种尺寸的桌面组件，可配置外观、快捷操作与日历集。4.2.0 引入 Siri AI；4.2.2 改进菜单栏的图片/文档事件识别；4.2.5 修正周/月视图、VoiceOver 与同步细节。 | 卡片应明确“看什么、适合多大、点了能做什么”；用真实可用配置预览，而非只给装饰性缩略图。生日、纪念日和待办混排是菜鱼应坚持的差异点。 |
 
@@ -74,7 +74,7 @@
 - TickTick widgets: https://help.ticktick.com/articles/7055780404896202752
 - Structured widgets, edited 2026-09-25: https://help.structured.app/en/articles/330498
 - Structured version history and sharing rollout: https://apps.apple.com/us/app/structured-daily-planner-todo/id1499198946
-- Structured MCP/AI feature index, updated 2026-12-03: https://help.structured.app/en/categories/2075458
+- Structured MCP/AI feature index: https://help.structured.app/en/categories/2075458
 - NotePlan changelog (latest widget entry reviewed: 2026-12-02): https://noteplan.co/changelog
 - Morgen manual time blocking: https://www.morgen.so/guides/manually-time-block-in-morgen
 - Fantastical release notes: https://flexibits.com/fantastical/releasenotes
