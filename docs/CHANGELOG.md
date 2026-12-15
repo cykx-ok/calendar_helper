@@ -1,5 +1,15 @@
 # 更新记录 · Changelog
 
+## 3.9.0 · 2026-12-16 · macOS
+
+- 组件模板库从 8 款扩充到 12 款，新增宽屏待办、家庭总览、生日与纪念日、重要日历等组合方案。
+- 每张模板增加「快速添加」入口，不必先进入编辑器再点保存；点击模板主体仍可预览并微调，添加结果在模板库内即时反馈。
+- 模板库根据本机未完成待办、逾期待办、生日和纪念日数量给出「为你推荐」，仅用类别计数，不读取或展示标题。
+- 模板可按推荐、待办类型、生日、纪念日及小卡/宽卡/月历筛选；搜索提示更明确，结果计数同时展示命中数和总数。
+- 独立组件列表支持按名称/布局搜索和按显示状态过滤，并常驻显示已显示/已隐藏数量；没有匹配时给出明确空态。
+- 竞品复盘覆盖 Apple Reminders、Todoist、TickTick、Structured、NotePlan、Morgen 和 Fantastical；本轮优先吸收模板快捷添加、可筛组件库与按本机内容推荐，不复制并不适合当前数据模型的时长排期。
+- Expanded the macOS gallery from eight to twelve practical presets. Add a preset directly or open it for preview and editing. Content-aware recommendations use local category counts only; filters cover content and card size, with matching-result counts.
+
 ## 3.8.0 · 2026-12-15 · macOS
 
 - 待办输入增加周末、N 天后和本月/下月日期识别，并提供可点选的自然语言示例；日期识别后标题为空时明确提示，不会保存空任务。

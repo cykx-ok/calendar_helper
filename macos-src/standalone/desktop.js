@@ -146,7 +146,7 @@ window.createMacUI = function (api) {
   window.updateCardControls = function (card) {
     if (currentState) currentState.desktopCard = card
     shortcut.setAttribute('aria-pressed', String(!!card.visible))
-    workspace.update(card, currentState?.settings, [currentState?.rev, currentState?.today].join('|'))
+    workspace.update(card, currentState?.settings, [currentState?.rev, currentState?.today].join('|'), currentState)
   }
   function update(state, query) {
     currentState = state
@@ -219,6 +219,28 @@ window.createMacUI = function (api) {
   }
 }
 
+function suggestTemplateIndices(state, now = new Date()) {
+  const todos = (state?.todos || []).filter(todo => !todo.done)
+  const birthdays = state?.birthdays || []
+  const events = state?.events || []
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const hasOverdue = todos.some(todo => todo.due && todo.due.slice(0, 10) < today)
+  const suggested = new Set()
+  if (!todos.length && !birthdays.length && !events.length) return new Set([0, 6])
+  if (todos.length) suggested.add(1)
+  if (hasOverdue) suggested.add(2)
+  if (birthdays.length) suggested.add(3)
+  if (events.length) suggested.add(4)
+  if (birthdays.length && events.length) suggested.add(10)
+  if (todos.length && birthdays.length && events.length) {
+    suggested.add(9)
+    suggested.add(6)
+  }
+  if (birthdays.length && !events.length && !todos.length) suggested.add(7)
+  if (events.length && !birthdays.length && !todos.length) suggested.add(11)
+  return suggested
+}
+
 function createCardWorkspace({ byId, call, notify }, icon) {
   const kinds = { todo: '待办', birthday: '生日', event: '纪念日' }
   const layouts = { small: '小卡', wide: '宽卡', month: '月历' }
@@ -231,7 +253,11 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     ['纪念日', '周年和里程碑计时', 'small', ['event'], 'dusk', 'event'],
     ['重要日子', '生日与纪念日同屏', 'wide', ['birthday', 'event'], 'ocean', 'event'],
     ['农历月览', '整月日程与农历', 'month', ['todo', 'birthday', 'event'], 'system', 'event'],
-    ['生日月历', '只在月历中标记生日', 'month', ['birthday'], 'day', 'birthday']
+    ['生日月历', '只在月历中标记生日', 'month', ['birthday'], 'day', 'birthday'],
+    ['宽屏待办', '宽卡查看待办与截止日期', 'wide', ['todo'], 'sage', 'todo'],
+    ['家庭总览', '待办、生日与纪念日合并查看', 'wide', ['todo', 'birthday', 'event'], 'day', 'card'],
+    ['生日与纪念日', '只看亲友生日和重要周年', 'wide', ['birthday', 'event'], 'sage', 'event'],
+    ['重要日历', '月历标记生日与纪念日', 'month', ['birthday', 'event'], 'dusk', 'event']
   ]
   const examples = [
     ['今天', '设计评审 · 10:00', '小满生日 · 明天'],
@@ -239,7 +265,13 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     ['逾期 · 1 项', '寄出样书', '已延期 2 天'],
     ['农历生日', '阿禾的生日', '还有 5 天'],
     ['周年倒数', '相识五周年', '还有 12 天'],
-    ['重要日子', '小满生日 · 明天', '旅行周年 · 周六']
+    ['重要日子', '小满生日 · 明天', '旅行周年 · 周六'],
+    ['月历 · 生日、纪念日与待办', '整月日期一览', '按日期浏览'],
+    ['生日月历', '标记亲友生日', '整月倒数'],
+    ['待办 · 4 项', '近期 · 提交设计稿', '随后 · 预约体检'],
+    ['家庭总览', '缴纳水电费 · 今天', '阿禾生日 · 周五'],
+    ['生日与周年 · 5 项', '小满生日 · 明天', '旅行周年 · 周六'],
+    ['重要日历', '生日与纪念日', '本月一览']
   ]
   function templateTile([name, desc, size, content, theme, glyph], index) {
     const labels = content.map(key => kinds[key]).join(' ')
@@ -256,24 +288,26 @@ function createCardWorkspace({ byId, call, notify }, icon) {
           return `<i class="${classes}">${day}</i>`
         }).join('')}</span>`
       : examples[index].map(text => `<b>${text}</b>`).join('')
-    return `<button type="button" class="ws-template" data-template="${index}" data-theme="${theme}"
-      data-search="${name} ${desc} ${layouts[size]} ${labels}" data-size="${size}" data-kinds="${content.join(' ')}">
-      <span class="ws-template-art" aria-hidden="true"><span class="ws-art-mark">${icon(glyph)}</span>${sample}</span>
-      <span class="ws-template-info"><strong>${name}</strong><span>${layouts[size]}</span><small>${desc}</small></span>
-    </button>`
+    return `<article class="ws-template-tile" data-template="${index}" data-search="${name} ${desc} ${layouts[size]} ${labels}" data-size="${size}" data-kinds="${content.join(' ')}">
+      <button type="button" class="ws-template" data-theme="${theme}" data-size="${size}" aria-label="预览模板：${name}">
+        <span class="ws-template-art" aria-hidden="true"><span class="ws-art-mark">${icon(glyph)}</span>${sample}</span>
+      <span class="ws-template-info"><strong>${name}</strong><span>${layouts[size]}</span><em data-template-recommended hidden>推荐</em><small>${desc}</small></span>
+      </button>
+      <button type="button" class="ws-template-add" data-template-add="${index}" aria-label="快速添加：${name}">快速添加</button>
+    </article>`
   }
   const root = document.createElement('div')
   root.id = 'card-workspace'
   root.innerHTML = `
     <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle" aria-expanded="false">${icon('add')}<span>探索模板</span></button></div>
     <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库">
-      <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索模板或用途" aria-label="搜索模板或用途"></label><div class="ws-categories" role="group" aria-label="按内容筛选">${[['all','全部'],['todo','待办'],['birthday','生日'],['event','纪念日'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
-      <div class="ws-results"><span id="ws-gallery-count" role="status"></span><button type="button" id="ws-reset" hidden>清除筛选</button></div>
+      <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索用途，如：生日、月历" aria-label="搜索模板或用途"></label><div class="ws-categories" role="group" aria-label="按推荐、内容或布局筛选">${[['all','全部'],['recommended','为你推荐'],['todo','待办'],['birthday','生日'],['event','纪念日'],['small','小卡'],['wide','宽卡'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
+      <div class="ws-results"><span id="ws-gallery-count" aria-live="polite"></span><span id="ws-gallery-feedback" role="status"></span><button type="button" id="ws-reset" hidden>清除筛选</button></div>
       <div class="ws-templates" id="ws-templates">${templates.map(templateTile).join('')}</div>
       <p class="ws-no-templates" id="ws-no-templates" hidden>没有找到匹配的模板，试试其他关键词或分类。</p>
     </section>
     <div class="ws-grid">
-      <aside class="ws-panel ws-library"><h4>我的组件 <span id="ws-count"></span></h4><div id="ws-list" role="group" aria-label="选择组件"></div></aside>
+      <aside class="ws-panel ws-library"><div class="ws-library-head"><h4>我的组件 <span id="ws-count"></span></h4><small id="ws-library-summary"></small></div><label class="ws-list-search"><span aria-hidden="true">⌕</span><input id="ws-card-search" type="search" placeholder="搜索名称或布局" aria-label="搜索我的组件"></label><div class="ws-card-filters" role="group" aria-label="按显示状态筛选">${[['all','全部'],['visible','桌面上'],['hidden','已隐藏']].map(([key,label],index) => `<button type="button" data-card-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div><div id="ws-list" role="group" aria-label="选择组件"></div><p id="ws-card-empty" role="status" hidden></p></aside>
       <section class="ws-panel ws-editor" aria-labelledby="ws-title">
         <div class="ws-editor-head"><div><h4 id="ws-title">编辑组件</h4><p id="ws-mode"></p></div><div class="ws-heading-actions"><button type="button" id="ws-visibility"></button><button type="submit" form="ws-form" class="ws-primary" id="ws-save">保存更改</button></div></div>
         <div class="ws-stage" id="ws-stage"><img id="ws-image" alt="所选组件的原生预览" hidden><span id="ws-preview-status" role="status"></span></div>
@@ -301,11 +335,17 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   const form = get('form')
   let cards = [], selected = 'primary', baseline = null, draft = null, busy = false
   let request = 0, previewKey = '', previewTimer, watchdog, inventoryKey = '', settings = {}, dataRevision = ''
+  let recommendedTemplateIndices = new Set([0, 6])
+  let cardSearch = ''
+  let cardVisibility = 'all'
   const keys = ['name', 'size', 'rows', 'theme', 'material', 'filter', 'kinds', 'top', 'locked']
   const fields = card => Object.fromEntries(keys.map(key => [key, card[key]]))
   const dirty = () => !!draft && (selected === null || draft.corner || JSON.stringify(fields(draft)) !== JSON.stringify(fields(baseline)))
   const open = () => !byId('settings').hidden && !byId('pane-card').hidden
-  const say = message => { get('feedback').textContent = message }
+  const say = message => {
+    get('feedback').textContent = message
+    get('gallery-feedback').textContent = message
+  }
 
   function preview(force) {
     if (!open() || !draft) { previewKey = ''; request++; clearTimeout(previewTimer); clearTimeout(watchdog); get('image').hidden = true; get('image').removeAttribute('src'); return }
@@ -344,11 +384,18 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   }
 
   function renderList() {
-    const signature = JSON.stringify([selected, cards.map(({id, name, size, visible}) => [id, name, size, visible])])
+    const signature = JSON.stringify([selected, cardSearch, cardVisibility, cards.map(({id, name, size, visible}) => [id, name, size, visible])])
     if (signature === inventoryKey) return
     inventoryKey = signature
     get('count').textContent = String(cards.length)
-    get('list').replaceChildren(...cards.map(card => {
+    const visibleCount = cards.filter(card => card.visible).length
+    const query = cardSearch.toLocaleLowerCase()
+    const filtered = cards.filter(card => {
+      const matchesQuery = !query || `${card.name} ${layouts[card.size] || ''}`.toLocaleLowerCase().includes(query)
+      const matchesVisibility = cardVisibility === 'all' || (cardVisibility === 'visible' ? card.visible : !card.visible)
+      return matchesQuery && matchesVisibility
+    })
+    get('list').replaceChildren(...filtered.map(card => {
       const button = document.createElement('button')
       button.type = 'button'; button.dataset.card = card.id
       button.setAttribute('aria-pressed', String(card.id === selected))
@@ -357,6 +404,14 @@ function createCardWorkspace({ byId, call, notify }, icon) {
       button.querySelector('small').textContent = `${layouts[card.size]} · ${card.visible ? '显示中' : '已隐藏'}`
       return button
     }))
+    const empty = get('card-empty')
+    empty.hidden = filtered.length > 0
+    const selectedCard = cards.find(card => card.id === selected)
+    const selectedIsFilteredOut = selectedCard && !filtered.some(card => card.id === selected)
+    get('library-summary').textContent = `${visibleCount} 显示 · ${cards.length - visibleCount} 隐藏${selectedIsFilteredOut ? ' · 当前项不在结果中' : ''}`
+    empty.textContent = selectedIsFilteredOut
+      ? `当前正在编辑「${selectedCard.name}」，但它不符合此筛选。清除筛选可重新找到。`
+      : cards.length ? '没有匹配的组件，试试其他名称或显示状态。' : '还没有独立组件，可从模板库快速添加。'
   }
   function renderActions() {
     if (!draft) return
@@ -392,6 +447,14 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     const id = event.target.closest('[data-card]')?.dataset.card
     if (id && id !== selected && maySwitch()) { choose(id); get('list').querySelector('[aria-pressed=true]')?.focus(); say('') }
   }
+  get('card-search').oninput = event => { cardSearch = event.target.value.trim(); inventoryKey = ''; renderList() }
+  root.querySelector('.ws-card-filters').onclick = event => {
+    const button = event.target.closest('[data-card-filter]')
+    if (!button) return
+    cardVisibility = button.dataset.cardFilter
+    root.querySelectorAll('[data-card-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)))
+    inventoryKey = ''; renderList()
+  }
   get('gallery-toggle').setAttribute('aria-expanded', 'false')
   get('gallery-toggle').setAttribute('aria-controls', 'ws-gallery')
   function gallery(show) {
@@ -408,14 +471,17 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   function filterTemplates() {
     const query = get('template-search').value.trim().toLocaleLowerCase()
     let visible = 0
-    root.querySelectorAll('.ws-template').forEach(button => {
-      const matches = (!query || button.dataset.search.toLocaleLowerCase().includes(query)) &&
-        (activeTemplateFilter === 'all' || button.dataset.kinds.split(' ').includes(activeTemplateFilter) || button.dataset.size === activeTemplateFilter)
-      button.hidden = !matches
+    root.querySelectorAll('.ws-template-tile').forEach(tile => {
+      const matches = (!query || tile.dataset.search.toLocaleLowerCase().includes(query)) &&
+        (activeTemplateFilter === 'all' || (activeTemplateFilter === 'recommended' ? recommendedTemplateIndices.has(Number(tile.dataset.template)) : tile.dataset.kinds.split(' ').includes(activeTemplateFilter) || tile.dataset.size === activeTemplateFilter))
+      tile.hidden = !matches
+      tile.querySelector('[data-template-recommended]').hidden = !recommendedTemplateIndices.has(Number(tile.dataset.template))
       if (matches) visible++
     })
-    get('gallery-count').textContent = `${visible} 张模板`
+    get('gallery-count').textContent = `${visible} / ${templates.length} 个方案`
     get('reset').hidden = !query && activeTemplateFilter === 'all'
+    if (activeTemplateFilter === 'recommended' && visible === 0) get('no-templates').textContent = '暂时没有匹配的建议；切换到「全部」浏览完整模板库。'
+    else get('no-templates').textContent = '没有找到匹配的模板，试试其他关键词或分类。'
     get('no-templates').hidden = visible > 0
   }
   get('template-search').oninput = filterTemplates
@@ -442,11 +508,20 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   function start(config) {
     selected = null; load(config); gallery(false); say(''); get('name').focus()
   }
-  get('gallery').onclick = event => {
-    const index = event.target.closest('[data-template]')?.dataset.template
-    if (index === undefined || !maySwitch()) return
+  function templateConfig(index) {
     const [name, , size, content, theme, , filter = 'all'] = templates[index]
-    start({ name, size, kinds: content, theme, filter, material:'solid', rows:5, top:false, locked:false })
+    return { name, size, kinds: content, theme, filter, material:'solid', rows:5, top:false, locked:false }
+  }
+  get('gallery').onclick = event => {
+    const add = event.target.closest('[data-template-add]')
+    const index = add?.dataset.templateAdd ?? event.target.closest('[data-template]')?.dataset.template
+    if (index === undefined || !maySwitch()) return
+    if (add) {
+      previousIds = new Set(cards.map(card => card.id))
+      mutate('add', templateConfig(index), `已添加「${templates[index][0]}」`)
+      return
+    }
+    start(templateConfig(index))
   }
   get('copy').onclick = () => {
     if (!busy && draft) start({ ...draft, name: `${draft.name.slice(0, 27)} 副本`, locked: false })
@@ -506,9 +581,11 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   }
   return {
     preview,
-    update(inventory, config, revision) {
+    update(inventory, config, revision, state) {
       settings = config || settings
       dataRevision = revision
+      recommendedTemplateIndices = suggestTemplateIndices(state)
+      filterTemplates()
       for (const input of policy) input.checked = settings[input.dataset.policy] ?? input.dataset.policy !== 'cardPrivacy'
       cards = inventory.cards || []
       if (!cards.length) return
