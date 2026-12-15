@@ -35,9 +35,9 @@ bash android/build.sh
 adb install -r -d android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`-d` 允许降级安装，`-r` 覆盖并保留数据。版本号在 `android/app/build.gradle.kts`：`versionName = "3.1"`、`versionCode = 31`（每次发版 `versionCode` 必须 +1，否则安卓会拒绝覆盖）。
+`-d` 仅供本地测试降级，`-r` 在签名一致时覆盖并保留数据。当前源码的 `android/app/build.gradle.kts` 为 `versionName = "3.4.0"`、`versionCode = 34`；公开 APK 仍为 v3.3。发布新版时须递增 `versionCode` 并沿用原签名。
 
-`-d` allows a downgrade, `-r` overwrites and keeps the data. The version lives in `android/app/build.gradle.kts`: `versionName = "3.1"` and `versionCode = 31`; `versionCode` must be incremented for every release or Android refuses the update.
+`-d` is for local downgrade testing. `-r` keeps data when the signing key matches. The source sets `versionName = "3.4.0"` and `versionCode = 34` in `android/app/build.gradle.kts`; the public APK remains v3.3. Increment `versionCode` and keep the original signing key for subsequent APK updates.
 
 坑 / Traps:
 
@@ -56,9 +56,9 @@ bash macos-src/standalone/build.sh                 # → ~/Applications/菜鱼�
 bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径 / or pick a target path
 ```
 
-DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.1.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。版本号可用 `VERSION=3.1 BUILD=31` 覆盖。
+DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.4.0.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。可用 `VERSION` 和 `BUILD` 覆盖默认值。
 
-The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.1.dmg` by default): it builds the `.app` first, then packs it with an /Applications shortcut into a compressed image. The version can be overridden with `VERSION=3.1 BUILD=31`.
+The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.4.0.dmg` by default). It packs the app and a shortcut to Applications; `VERSION` and `BUILD` override the defaults.
 
 脚本用 `swiftc -O` 编译 `main.swift` 和 `desktopcard.swift`，将 Mac 专属 `desktop.css`、`desktop.js` 的引用注入打包后的 `ui.html`，组装应用并做 ad-hoc 签名。脚本不会启动应用；用 `open /tmp/out.app --args --open-window` 打开主窗口。
 
@@ -82,7 +82,7 @@ Data stays at `~/Library/Application Support/日历小帮手/data.json`; the bui
 
 ```bash
 bash ios/build.sh --sim          # 编到模拟器并安装启动（默认 iPhone 17）/ simulator only
-bash ios/build.sh                # → dist/calendar-helper-ios-v3.1.ipa（未签名 / unsigned）
+bash ios/build.sh                # → dist/calendar-helper-ios-v3.4.0.ipa（未签名 / unsigned）
 ```
 
 工程是 `ios/CaiyuCalendar.xcodeproj`，直接引用 `macos-src/standalone/` 下的 `ui.html`、`ocean.css`、`Fish.svg`，不复制副本——改共享模板后 iOS 重新编译即可。
@@ -119,14 +119,14 @@ The page distinguishes platforms through `state.android`: Android gets native da
 
 1. 改 `android/app/build.gradle.kts`：`versionName` 与 `versionCode`。
 2. 改 `ios/CaiyuCalendar.xcodeproj/project.pbxproj` 里的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`。
-3. macOS 的版本由 `build.sh` 的 `VERSION` / `BUILD` 变量给（默认 3.1 / 31），需要时改默认值或命令行覆盖。
+3. macOS 的版本由 `build.sh` 的 `VERSION` / `BUILD` 变量给（默认 3.4.0 / 34），需要时改默认值或命令行覆盖。
 4. 更新 `docs/CHANGELOG.md` 与 `README.md` 的下载表。
 5. 出产物：`bash macos-src/make-dmg.sh`、`bash android/build.sh`、`bash ios/build.sh`（没有 Xcode 时，可手动运行 GitHub Actions 的 `Build unsigned iOS IPA`）。发布 APK 前，用 `apksigner verify --print-certs` 确认它与上一版公开 APK 的证书一致；没有原签名时，保留旧版下载，不用临时签名包替换。
 6. `git tag v<版本>` → 建 Release，资产命名 `calendar-helper-macos-v<版本>.dmg`、`calendar-helper-android-v<版本>.apk`、`calendar-helper-ios-v<版本>.ipa`。
 
 1. Update `versionName` and `versionCode` in `android/app/build.gradle.kts`.
 2. Update `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `ios/CaiyuCalendar.xcodeproj/project.pbxproj`.
-3. The macOS version comes from the `VERSION` / `BUILD` variables in `build.sh` (3.1 / 31 by default); change the defaults or pass them on the command line.
+3. The macOS version comes from the `VERSION` / `BUILD` variables in `build.sh` (3.4.0 / 34 by default); change the defaults or pass them on the command line.
 4. Refresh `docs/CHANGELOG.md` and the download table in `README.md`.
 5. Produce packages with `bash macos-src/make-dmg.sh`, `bash android/build.sh`, and `bash ios/build.sh` (or dispatch `Build unsigned iOS IPA` when Xcode is unavailable). Use `apksigner verify --print-certs` to match the previous public APK's certificate before uploading; keep the previous download if the original signing key is unavailable.
 6. `git tag v<version>`, then create a Release with assets named `calendar-helper-macos-v<version>.dmg`, `calendar-helper-android-v<version>.apk` and `calendar-helper-ios-v<version>.ipa`.

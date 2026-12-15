@@ -10,6 +10,8 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
+[macOS v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+
 ### 不用打开主窗口，点一下菜单栏里的日历图标
 
 查看今天的日期、农历和待办，点待办就能标记完成。<br>
@@ -27,7 +29,7 @@
 
 </div>
 
-> 当前版本 v3.4.0：macOS 桌面组件升级；Android 覆盖安装包暂保留 v3.3。各平台下载状态见下表。
+> macOS 和 iOS 已发布 v3.4.0。Android v3.4.0 的改动已合入源码，但未发布新版 APK；已安装的用户请沿用原签名的 v3.3。换设备前请先导出 JSON，三端不会自动同步。
 
 ## 一眼看清今天
 
@@ -173,7 +175,7 @@ Click the calendar icon in the menu bar to see the date, the lunar date and toda
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> Current release: v3.4.0. macOS desktop cards have been refreshed; the Android in-place upgrade remains on v3.3. See the table for platform-specific downloads.
+> macOS and iOS downloads are on v3.4.0. The Android v3.4.0 changes are in source only; v3.3 remains the public APK for in-place upgrades. Export your data as JSON before changing devices: data does not sync automatically.
 
 ### Today at a glance
 

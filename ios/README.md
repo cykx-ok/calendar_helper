@@ -11,7 +11,7 @@ Like the Android app, iOS is a web UI inside a native shell: `ui.html`, `ocean.c
 bash ios/build.sh --sim
 bash ios/build.sh --sim "iPhone 18 Pro"
 
-# 出未签名 IPA（dist/calendar-helper-ios-v3.0.ipa）
+# 出未签名 IPA（dist/calendar-helper-ios-v3.4.0.ipa）
 bash ios/build.sh
 ```
 
@@ -22,7 +22,7 @@ bash ios/build.sh
 bash ios/build.sh --sim
 bash ios/build.sh --sim "iPhone 18 Pro"
 
-# Unsigned IPA (dist/calendar-helper-ios-v3.0.ipa)
+# Unsigned IPA (dist/calendar-helper-ios-v3.4.0.ipa)
 bash ios/build.sh
 ```
 
