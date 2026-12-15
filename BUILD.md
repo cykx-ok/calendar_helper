@@ -135,16 +135,8 @@ Ship source and tag, the changelog and download links, and verified binaries as 
 5. Produce packages with `bash macos-src/make-dmg.sh`, `bash android/build.sh`, and `bash ios/build.sh` (or dispatch `Build unsigned iOS IPA` when Xcode is unavailable). Use `apksigner verify --print-certs` to match the previous public APK's certificate before uploading; keep the previous download if the original signing key is unavailable.
 6. `git tag v<version>`, then create a Release with assets named `calendar-helper-macos-v<version>.dmg`, `calendar-helper-android-v<version>.apk` and `calendar-helper-ios-v<version>.ipa`.
 
-## 博客项目页 = README / The blog project page is the README
+## 独立维护博客图文 / Maintain the blog article separately
 
-`README.md` 是项目介绍的唯一版本。博客的项目详情页由它生成，改完 README 重新导入一次即可（博客仓库里跑）：
+博客只保留[日历图文](https://cykx-ok.github.io/posts/13/)。在博客仓库的 `content/site.json` 编辑文章 13，再运行 `npm run pages`，不要用 README 覆盖正文。
 
-```bash
-node tools/import-readme.mjs --repo cykx-ok/calendar_helper \
-  --readme ../calendar_helper/README.md --id 13 --title "菜鱼日历小助手" --write
-node tools/build.mjs
-```
-
-`README.md` is the single source for the project introduction. The blog project page is generated from it; after editing the README, re-run the importer in the blog repo (above) and rebuild. Relative image paths are rewritten to `raw.githubusercontent.com` links or copied into `assets/posts/`.
-
-功能类文章（`posts/14`、`posts/15`）是另外写的图文，不参与这次同步；改了功能再各自更新。
+Edit article 13 in the blog repository’s `content/site.json`, then run `npm run pages`. Do not overwrite the article with the README.
