@@ -1,5 +1,10 @@
 # 更新记录 · Changelog
 
+## 3.9.3 · 2026-12-16 · macOS
+
+- 组件模板库支持 `⌘F` 快速打开并聚焦搜索；搜索框显示快捷键提示，Escape 仍可先清除筛选、再返回工作台。
+- The card gallery now supports `⌘F` to open and focus template search; Escape still clears filters first and then returns to the workspace.
+
 ## 3.9.2 · 2026-12-16 · macOS
 
 - 模板库零结果提示和「我的组件」显示状态/匹配计数增加辅助技术播报；每个预览与快速添加按钮均提供唯一易懂的可访问名称。

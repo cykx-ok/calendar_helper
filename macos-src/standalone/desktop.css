@@ -244,6 +244,7 @@ main > header { border-radius:12px; min-height:146px; }
 #ws-gallery-count { flex:none; color:var(--ink3); font-size:11px; padding-bottom:3px; }
 .ws-gallery-tools { display:grid; grid-template-columns:minmax(120px,.85fr) minmax(0,1.6fr); align-items:center; gap:10px; }
 .ws-search { display:flex; align-items:center; gap:7px; min-width:0; height:36px; padding:0 10px; border-radius:10px; background:var(--wash); color:var(--ink3); }
+.ws-search kbd { flex:none; padding:2px 5px; border:1px solid var(--line); border-radius:5px; color:var(--ink3); font:10px/1.4 ui-monospace,monospace; }
 .ws-search svg { width:15px; height:15px; }
 .ws-search input { flex:1; min-width:0; height:32px; padding:0; border:0; outline:0; background:transparent; color:var(--ink); font:inherit; font-size:12px; }
 .ws-search:focus-within { box-shadow:0 0 0 2px color-mix(in srgb,var(--terra) 48%,transparent); }
