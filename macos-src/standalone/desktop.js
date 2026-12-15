@@ -497,13 +497,14 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   document.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && open()) {
       event.preventDefault()
+      event.stopImmediatePropagation()
       if (get('gallery').hidden) gallery(true)
       get('template-search').focus({ preventScroll:true })
       return
     }
     if (event.key !== 'Escape' || event.isComposing || get('gallery').hidden) return
     event.preventDefault()
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     if (!get('reset').hidden) get('reset').click()
     else { gallery(false); get('gallery-toggle').focus() }
   })
