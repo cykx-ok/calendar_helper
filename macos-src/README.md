@@ -17,6 +17,8 @@ open ~/Applications/菜鱼日历小助手.app --args --open-window
 
 Quit the old build before upgrading; both versions share one data file. Click the sun or moon in the title bar to switch between deep sea and daylight. Click a day in the week or month strip to filter that day's todos, then click the same day again to clear the filter. `⌘N` creates a todo, `⌘F` searches, `Esc` steps back one layer.
 
+From the menu bar, choose “快速添加待办” (Quick Add). “添加并继续” (Add and Continue) clears the title after saving while keeping the date and recurrence settings for the next task; “添加” saves and closes.
+
 ## 桌面组件 / Desktop card
 
 在「设置 → 卡片」模板库中按 `⌘F` 可直接打开并聚焦模板搜索；按 `Esc` 先清除搜索/筛选，再按一次返回组件工作台。
@@ -24,6 +26,8 @@ Quit the old build before upgrading; both versions share one data file. Click th
 在预览下点「显示小卡」「显示宽卡」或「显示月历」直接开启主组件。点卡片的 ＋ 可选日期和单次、每周或每月重复。主窗口点「只看今天」聚焦当天待办。
 
 在设置中预览小号、中号或月历，无需先开启组件。组件配色独立于主窗口，可跟随系统。材质支持实色、玻璃、磨砂；Android 用透明度模拟。农历、待办、生日、纪念日可分别开关。隐私模式作用于所有卡片，不影响通知。
+
+点菜单栏的「快速添加待办」可直接新增；「添加并继续」会清空标题并保留日期、重复周期，适合连续录入。普通「添加」保存后关闭，校验失败会保留输入。
 
 点「添加当前款式」摆放独立组件，右键可改配色、筛选内容、固定条目或移除单张卡。小卡现为 232 × 236，每页显示三条；小卡和宽卡都能点圆圈完成待办，内容超出时可点箭头翻页或用触控板滚动。月历可用箭头或触控板横向轻扫切换月份，点「今」回到本月；点日期在主窗口查看当天待办，右键日期直接新增。隐私模式同时隐藏日程标记和快速新增按钮。
 
@@ -42,10 +46,10 @@ Click the card icon at the top right of the main window to turn “显示组件�
 | 日程卡 | ① 小卡一页三条 ② 放大条目文字与行距 ③ 宽卡给标题留更多空间 ④ 悬停读取完整条目 ⑤ 扩大完成点击区 ⑥ 点击控件时不误拖卡片 |
 | 翻页 | ⑦ 末页不重复补行 ⑧ 页码标明当前位置 ⑨ 滚动与箭头统一按页 ⑩ 忽略触控板惯性滚动 |
 | 月历 | ⑪ 显示每日农历 ⑫ 汇总有安排的天数 ⑬ `Option` 点击为指定日新增 |
-| 快速新增 | ⑭ 可改日期 ⑮ 可选重复周期 ⑯ 校验失败保留输入 ⑰ 菜单栏可直接新增 |
-| 菜单栏 | ⑱ 直达今日待办 ⑲ 待办超过六项时提供查看全部入口 ⑳ 打开菜单时同步数据 ㉑ 清除已完成前确认 |
-| 主窗口 | ㉒「只看今天」保留周历或月历布局 ㉓ 箭头键可跨周、跨月移动日期焦点 ㉔ 搜索显示结果数 ㉕ 宽窗口采用两栏布局 ㉖ `⌘,` 打开设置 ㉗ 关闭搜索或表单后恢复焦点 |
-| 组件设置 | ㉘ 从预览直接显示主卡 ㉙ 显示桌面层级提示 ㉚ 可调整主宽卡的显示行数 |
+| 快速新增 | ⑭ 可改日期 ⑮ 可选重复周期 ⑯ 校验失败保留输入 ⑰ 菜单栏可直接新增 ⑱ 添加并继续、保留日期与重复设置 |
+| 菜单栏 | ⑲ 直达今日待办 ⑳ 待办超过六项时提供查看全部入口 ㉑ 打开菜单时同步数据 ㉒ 清除已完成前确认 |
+| 主窗口 | ㉓「只看今天」保留周历或月历布局 ㉔ 箭头键可跨周、跨月移动日期焦点 ㉕ 搜索显示结果数 ㉖ 宽窗口采用两栏布局 ㉗ `⌘,` 打开设置 ㉘ 关闭搜索或表单后恢复焦点 |
+| 组件设置 | ㉙ 从预览直接显示主卡 ㉚ 显示桌面层级提示 ㉛ 可调整主宽卡的显示行数 |
 
 ## 数据 / Data
 

@@ -1,5 +1,11 @@
 # 更新记录 · Changelog
 
+## 3.11.0 · 2026-12-16 · macOS
+
+- 菜单栏「快速添加待办」新增「添加并继续」；成功后清空标题继续捕获下一项，并保留日期与重复设置。普通「添加」仍保存并关闭。
+- 校验失败或保存失败时保留当前输入；Escape 仍取消并关闭。
+- Menu-bar Quick Add now offers “Add and Continue”: after a successful save, the title clears while date and recurrence settings stay in place. The regular Add action still closes the dialog.
+
 ## 3.10.0 · 2026-12-16 · macOS
 
 - 月历组件支持触控板横向轻扫切换月份；斜向/纵向滚动和惯性阶段不会重复翻月，原有月份箭头继续可用；悬停提示说明手势。

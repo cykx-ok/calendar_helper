@@ -1182,11 +1182,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         panel.addSubview(repeatMenu)
         alert.accessoryView = panel
         alert.addButton(withTitle: "添加")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "添加并继续")
+        alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
         alert.window.appearance = NSAppearance(named: settings["appTheme"] as? String == "day" ? .aqua : .darkAqua)
         alert.window.initialFirstResponder = field
         NSApp.activate(ignoringOtherApps: true)
-        while alert.runModal() == .alertFirstButtonReturn {
+        while true {
+            let response = alert.runModal()
+            guard response == .alertFirstButtonReturn || response == .alertSecondButtonReturn else { return }
             let title = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty, title.count <= 200 else {
                 alert.informativeText = title.isEmpty ? "请填写待办内容" : "内容不能超过 200 个字符"
@@ -1199,7 +1202,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             }
             statusItem.menu?.update()
             reply(state())
-            return
+            guard response == .alertSecondButtonReturn else { return }
+            field.stringValue = ""
+            alert.informativeText = "已添加，可继续输入下一条"
+            alert.window.makeFirstResponder(field)
         }
     }
 
