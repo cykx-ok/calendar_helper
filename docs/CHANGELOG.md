@@ -1,5 +1,18 @@
 # 更新记录 · Changelog
 
+## 3.5.0 · 2026-12-15 · macOS
+
+- 小卡每页三项，字号和点击区域更大；宽卡留出更多标题空间，悬停可看全，翻到末页不重复。
+- 月历显示每日农历及有安排的天数；按 `Option` 点击日期即可为当天新增待办。
+- 菜单栏新增今日待办入口和快速新增；新增支持日期与重复周期，清除已完成前会确认。
+- 主窗口新增「只看今天」、箭头键日历导航、搜索结果计数和宽屏双栏；设置可从预览直接显示主卡并调整宽卡行数。
+- 补齐三段 1280 × 760 的产品动图。iOS 与 Android 公开安装包不变。
+
+- Small cards show three rows per page with more readable text and larger click targets. Wide cards give task titles more room, and the last page no longer repeats items.
+- The month card shows daily lunar dates; Option-click a date to add a task. The menu bar can open today's tasks or add a dated, repeating task without the main window.
+- The main window adds a today filter, keyboard calendar navigation, search counts and a two-column layout at wider sizes. Card settings can launch the selected size and set the wide-card row count.
+- Three 1280 × 760 product GIFs accompany the release. The iOS and Android downloads remain unchanged.
+
 ## 3.4.0 · 2026-12-15
 
 - macOS：重做小卡、宽卡和月历，支持双向翻页、翻月、一键回到本月、按日期查看和新增；修复滚动后勾到错误待办的问题。

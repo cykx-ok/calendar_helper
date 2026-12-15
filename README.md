@@ -10,7 +10,13 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
-[macOS v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-macos-v3.5.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+
+### 今天的安排，就在桌面
+
+<img src="screenshots/mac-promo-overview.gif" width="850" alt="菜鱼日历 macOS v3.5.0：小卡显示三条日程，月历显示每日农历与日程标记">
+
+<sub>macOS v3.5.0 · 原生卡片 · 示例日程</sub>
 
 ### 不用打开主窗口，点一下菜单栏里的日历图标
 
@@ -29,7 +35,7 @@
 
 </div>
 
-> macOS 和 iOS 已发布 v3.4.0。Android v3.4.0 的改动已合入源码，但未发布新版 APK；已安装的用户请沿用原签名的 v3.3。换设备前请先导出 JSON，三端不会自动同步。
+> v3.5.0 聚焦 macOS。iOS 安装包仍为 v3.4.0；Android 继续提供原签名的 v3.3 APK。换设备前请先导出 JSON，三端不会自动同步。
 
 ## 一眼看清今天
 
@@ -49,7 +55,13 @@
 |:---:|:---:|:---:|
 | <img src="screenshots/mac-widget-small.png" width="152" alt="新版小卡：农历、示例待办和翻页"> | <img src="screenshots/mac-widget-wide.png" width="280" alt="新版宽卡：日期、待办和完成按钮"> | <img src="screenshots/mac-widget-month.png" width="232" alt="新版月历：翻月、回到本月和日期标记"> |
 
-**v3.4.0**：macOS 小卡和宽卡可翻页、勾选待办；月历可翻月、回到本月，点击日期打开当天，右键按日新增。Android 新版源码也支持双向翻页、月历选日和无私人日程的添加预览；以下 Android 旧版截图仍对应当前公开 APK。
+**macOS v3.5.0**：小卡每页三项，翻到末页不重复；宽卡可直接勾选待办。月历显示每日农历和日程标记，点击日期查看，按住 `Option` 点击为当天添加待办。
+
+<p align="center"><img src="screenshots/mac-promo-tasks.gif" width="850" alt="桌面演示：小卡依次翻到第二页和末页，在宽卡点圆圈完成待办"></p>
+
+<p align="center"><img src="screenshots/mac-promo-month.gif" width="850" alt="月历演示：公历与农历同屏，点击箭头翻月，点今回到本月"></p>
+
+**Android**：新版源码也支持双向翻页、月历选日和无私人日程的添加预览；下方 Android 截图对应当前公开 APK。
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="同一个组件在汇总、待办、生日、纪念日之间切换"></p>
 
@@ -96,7 +108,7 @@
 
 | 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [macOS DMG · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [macOS DMG · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-macos-v3.5.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
@@ -175,7 +187,7 @@ Click the calendar icon in the menu bar to see the date, the lunar date and toda
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> macOS and iOS downloads are on v3.4.0. The Android v3.4.0 changes are in source only; v3.3 remains the public APK for in-place upgrades. Export your data as JSON before changing devices: data does not sync automatically.
+> v3.5.0 focuses on macOS. The iOS download remains on v3.4.0, and v3.3 is still the Android APK for in-place upgrades. Export your data as JSON before changing devices: data does not sync automatically.
 
 ### Today at a glance
 
@@ -195,7 +207,9 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 |:---:|:---:|:---:|
 | <img src="screenshots/mac-widget-small.png" width="152" alt="Small card with lunar date, sample tasks and pagination"> | <img src="screenshots/mac-widget-wide.png" width="280" alt="Wide card with date and checkable tasks"> | <img src="screenshots/mac-widget-month.png" width="232" alt="Month card with month navigation and date markers"> |
 
-**v3.4.0:** On macOS, page through small or wide cards and check off tasks directly. Browse months, return to the current month, click a date to open it or right-click to add a task for that day. Android source also adds two-way paging, date selection and a private-data-free picker preview; the Android screenshots below show the currently published APK.
+**macOS v3.5.0:** See three items per page on the small card and check off tasks from your desktop. The month card shows daily lunar dates and schedule markers. Click a date to open it, or Option-click to add a task for that day. See the [task demo](screenshots/mac-promo-tasks.gif) and [month demo](screenshots/mac-promo-month.gif).
+
+The Android screenshots below show the currently published APK.
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="One widget switching between overview, todos, birthdays and anniversaries"></p>
 
@@ -240,7 +254,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 | Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [macOS DMG · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-macos-v3.5.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
