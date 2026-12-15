@@ -201,7 +201,7 @@ window.createMacUI = function (api) {
     byId('tip').hidden = true
   }
   return {
-    open, close, update, finish, refreshWorkspace: workspace.preview, updateSettingsButton, updateSearchButton,
+    open, close, update, finish, refreshWorkspace: workspace.preview, handleShortcut: workspace.handleShortcut, updateSettingsButton, updateSearchButton,
     delayTip(row, show) {
       clearTimeout(tipTimer)
       if (row) tipTimer = setTimeout(() => { if (row.isConnected && row.matches(':hover')) show() }, 550)
@@ -494,20 +494,6 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     root.querySelector('[data-template-filter="all"]').click()
     get('template-search').focus()
   }
-  document.addEventListener('keydown', event => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && open()) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      if (get('gallery').hidden) gallery(true)
-      get('template-search').focus({ preventScroll:true })
-      return
-    }
-    if (event.key !== 'Escape' || event.isComposing || get('gallery').hidden) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    if (!get('reset').hidden) get('reset').click()
-    else { gallery(false); get('gallery-toggle').focus() }
-  })
   root.querySelector('.ws-categories').onclick = event => {
     const button = event.target.closest('[data-template-filter]')
     if (!button) return
@@ -592,6 +578,22 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   }
   return {
     preview,
+    handleShortcut(event) {
+      if (event.isComposing) return false
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && open()) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (get('gallery').hidden) gallery(true)
+        get('template-search').focus({ preventScroll:true })
+        return true
+      }
+      if (event.key !== 'Escape' || get('gallery').hidden) return false
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (!get('reset').hidden) get('reset').click()
+      else { gallery(false); get('gallery-toggle').focus() }
+      return true
+    },
     update(inventory, config, revision, state) {
       settings = config || settings
       dataRevision = revision

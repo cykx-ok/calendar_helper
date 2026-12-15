@@ -2,14 +2,14 @@
 
 调研日期：2026-12-16。仅引用产品官方帮助、产品页和应用商店说明；功能与套餐可能继续变化，最终以各产品页面为准。
 
-截至调研日核对到的近期待更新：Todoist Calendar layout 于 2026-11-30 更新；Morgen 4.5 入门指南发表于 2026-11-30；NotePlan 3.22.1 Beta 于 2026-12-02 更新；Fantastical 4.2.5 于 2026-11-30 发布。Structured 5.0 于 2026-12-01 推出时间线/任务协作，5.0.1 于 12-04 更新；该协作仍在候补名单分批开放，官方目标为 2027 年 1 月全面开放。Structured MCP Server 属其 AI 功能之一，不将其误标为 12 月新发布。BusyCal 官方 App Store 当前最新列出 2026.4.8（约 12-11），加入子任务与父任务协作并强化拖拽整理/同步。TickTick 官方组件文档当前列出任务、日历、习惯、番茄钟、倒计时及 Mac 桌面交互组件。Calendar 366 与 BusyCal 的当前官方产品说明也列出 Mac/iOS 交互组件、日程和待办的统一视图、自然语言录入与筛选能力。
+截至调研日核对到的近期待更新：Todoist Calendar layout 于 2026-11-30 更新；同日更新的快捷键文档列有全局 Quick Add（⌥Space）和应用内快捷键。Todoist 2026 更新还将个人与团队模板纳入模板库搜索。Morgen 4.5 入门指南发表于 2026-11-30；NotePlan 3.22.1 Beta 于 2026-12-02 更新；Fantastical 4.2.5 于 2026-11-30 发布。Structured 5.0 于 2026-12-01 推出时间线/任务协作，5.0.1 于 12-04 更新；该协作仍在候补名单分批开放，官方目标为 2027 年 1 月全面开放。Structured MCP Server 属其 AI 功能之一，不将其误标为 12 月新发布。BusyCal 官方 App Store 当前最新列出 2026.4.8（约 12-11），加入子任务与父任务协作并强化拖拽整理/同步。TickTick 官方组件文档当前列出任务、日历、习惯、番茄钟、倒计时及 Mac 桌面交互组件。Calendar 366 与 BusyCal 的当前官方产品说明也列出 Mac/iOS 交互组件、日程和待办的统一视图、自然语言录入与筛选能力。
 
 ## 核心观察
 
 | 产品 | 当前值得关注的模式 | 对本项目的启发 |
 | --- | --- | --- |
 | Apple Reminders / macOS Widgets | 提醒事项组件可直接勾选完成；可添加多张组件并分别选择尺寸与列表。系统组件能放桌面和通知中心。 | 桌面卡必须能直接操作、快速分组；不能只做静态宣传图。菜鱼的原生卡片已支持待办勾选、翻页、日期点击与固定事项，继续把入口做易发现。 |
-| Todoist Calendar | 官方帮助页（2026-11-30 更新）说明日历有周、三日、月布局；可点选日期创建任务、拖动无日期任务排期。Calendar layout 属 Pro / Business。 | 优先减少“先选方案、再找保存”的流程。本轮增加模板快速添加和按尺寸/内容筛选；后续可研究轻量周视图和拖拽排期，但不应把尚不存在的能力包装成已支持。 |
+| Todoist Calendar / 快速捕获 | 官方帮助页（2026-11-30 更新）说明日历有周、三日、月布局；可点选日期创建任务、拖动无日期任务排期。快捷键文档列出全局 Quick Add（⌥Space）、应用内 Quick Add、搜索与 Quick Find；2026 更新将个人/团队模板加入模板库搜索。Calendar layout 属 Pro / Business。 | 优先减少“先选方案、再找保存”的流程。本轮增加模板快速添加、⌘F 上下文模板搜索和按尺寸/内容筛选。后续若做全局 Quick Add，应提供可修改快捷键、冲突反馈与禁用状态；需评估 Carbon 热键注册、权限/系统冲突和后台运行行为，不能仅把应用内快捷键冒充全局热键。另可让模板搜索支持用户导入/自定义方案，而非只搜索内置预设。 |
 | BusyCal | 最新 2026.4.8 将任务子项跨 iCloud、CalDAV、Google Tasks、Todoist 等同步；拖拽排序/缩进分组，完成父项可同时完成开放子项。此前版本已支持任务时长、自然语言录入、历史项目模板和按截止/优先级/时长的 Smart Filter；保存失败时 Quick Entry 保留输入。 | 这是与菜鱼更接近的 Mac 竞品。可借鉴子任务层级和失败恢复；任务时长与截止时间应分开建模。本轮不改现有数据结构，避免把复杂任务拆解或时间块错误混进简单待办。 |
 | Calendar 366 | 当前商店说明列出 13 种视图、20 款不同尺寸交互组件、日历/待办统一筛选，以及联系人生日和周年。 | 证明组件数量和尺寸本身不是差异。菜鱼更应强调生日、农历和周年这一组独特内容，并提供开箱即用的合理组合。 |
 | TickTick | 官方组件文档按任务、日/周/月日历、习惯、番茄钟、倒计时等不同任务意图分类，并说明 macOS 14+ 桌面组件可交互。 | 不同尺寸应对应不同意图，而非同一内容简单缩放；菜鱼小卡聚焦近期待办，宽卡负责操作，月卡负责浏览。 |
@@ -56,6 +56,7 @@
 4. 增加真实交互回归：快速添加、无数据/隐私态、取消编辑、筛选零结果、键盘 Esc 与 VoiceOver 标签。
 5. 调研家庭共享模式：列清拥有者/成员权限、只读/可编辑边界、离线冲突与本地优先同步，再决定生日和纪念日是否需要共享空间。
 6. 评估子任务与父项完成语义：先定义循环父项、提醒、排序和导入导出规则，再设计 UI；不可只添加缩进外观。
+7. 评估全局 Quick Add：竞品已能在应用最小化时用全局快捷键捕获任务；先做快捷键配置、冲突检测和权限提示原型，再决定是否启用，维持本地数据处理。
 
 ## 官方资料
 
@@ -63,6 +64,8 @@
 - Apple add and customize widgets on Mac: https://support.apple.com/guide/mac-help/add-and-customize-widgets-mchl52be5da5/mac
 - Todoist calendar layout, last updated 2026-11-30: https://www.todoist.com/help/todoist/features/use-the-calendar-layout-in-todoist-lPHRQTu0o
 - Todoist calendar integration: https://www.todoist.com/help/todoist/integrations/use-the-calendar-integration-rCqwLCt3G
+- Todoist keyboard shortcuts and global Quick Add, last updated 2026-11-30: https://www.todoist.com/help/todoist/features/use-keyboard-shortcuts-in-todoist-Wyovn2
+- Todoist 2026 product changelog (template gallery search): https://www.todoist.com/help/todoist/product-updates/2026-changelog-HD3jJAtLd
 - BusyCal task dates, times and duration: https://busymac.com/docs/busycal/70594-tasks/
 - BusyCal smart filters and duration: https://busymac.com/docs/busycal/70612-smart-filters/
 - BusyCal event suggestions as reusable templates: https://busymac.com/docs/busycal/event-suggestions/
