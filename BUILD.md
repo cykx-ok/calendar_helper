@@ -56,9 +56,13 @@ bash macos-src/standalone/build.sh                 # → ~/Applications/菜鱼�
 bash macos-src/standalone/build.sh /tmp/out.app    # 或指定目标路径 / or pick a target path
 ```
 
-DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.8.0.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。可用 `VERSION` 和 `BUILD` 覆盖默认值。
+DMG 用 `bash macos-src/make-dmg.sh`（默认输出 `dist/calendar-helper-macos-v3.10.0.dmg`），会先编 `.app`，再连同「应用程序」快捷方式压成压缩镜像。可用 `VERSION` 和 `BUILD` 覆盖默认值。
 
-The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.8.0.dmg` by default). It packs the app and a shortcut to Applications; `VERSION` and `BUILD` override the defaults.
+The DMG comes from `bash macos-src/make-dmg.sh` (output `dist/calendar-helper-macos-v3.10.0.dmg` by default). It packs the app and a shortcut to Applications; `VERSION` and `BUILD` override the defaults.
+
+月历宣传 GIF 由真实 `CardView.preview` 渲染：`DEVELOPER_DIR=/Library/Developer/CommandLineTools swiftc -framework AppKit -framework ImageIO macos-src/standalone/desktopcard.swift macos-src/tools/render-month-swipe-promo.swift -o /tmp/render-month-swipe-promo && /tmp/render-month-swipe-promo screenshots/mac-month-swipe.gif`。
+
+The month-card promo GIF uses the native `CardView.preview` renderer. Compile and run `macos-src/tools/render-month-swipe-promo.swift` alongside `desktopcard.swift` to regenerate it.
 
 脚本用 `swiftc -O` 编译 `main.swift` 和 `desktopcard.swift`，将 Mac 专属 `desktop.css`、`desktop.js` 的引用注入打包后的 `ui.html`，组装应用并做 ad-hoc 签名。脚本不会启动应用；用 `open /tmp/out.app --args --open-window` 打开主窗口。
 

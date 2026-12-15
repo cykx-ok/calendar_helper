@@ -1,5 +1,11 @@
 # 更新记录 · Changelog
 
+## 3.10.0 · 2026-12-16 · macOS
+
+- 月历组件支持触控板横向轻扫切换月份；斜向/纵向滚动和惯性阶段不会重复翻月，原有月份箭头继续可用；悬停提示说明手势。
+- The month card now changes months with a horizontal trackpad swipe. Diagonal/vertical scrolling and momentum do not trigger duplicate page changes; the month arrows remain available.
+- Added a 1440 × 900 promo GIF rendered from the native AppKit calendar card.
+
 ## 3.9.3 · 2026-12-16 · macOS
 
 - 组件模板库支持 `⌘F` 快速打开并聚焦搜索；搜索框显示快捷键提示，Escape 仍可先清除筛选、再返回工作台。

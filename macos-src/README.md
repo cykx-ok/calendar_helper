@@ -25,13 +25,13 @@ Quit the old build before upgrading; both versions share one data file. Click th
 
 在设置中预览小号、中号或月历，无需先开启组件。组件配色独立于主窗口，可跟随系统。材质支持实色、玻璃、磨砂；Android 用透明度模拟。农历、待办、生日、纪念日可分别开关。隐私模式作用于所有卡片，不影响通知。
 
-点「添加当前款式」摆放独立组件，右键可改配色、筛选内容、固定条目或移除单张卡。小卡现为 232 × 236，每页显示三条；小卡和宽卡都能点圆圈完成待办，内容超出时可点箭头翻页或用触控板滚动。月历用箭头切换月份，点「今」回到本月；点日期在主窗口查看当天待办，右键日期直接新增。隐私模式同时隐藏日程标记和快速新增按钮。
+点「添加当前款式」摆放独立组件，右键可改配色、筛选内容、固定条目或移除单张卡。小卡现为 232 × 236，每页显示三条；小卡和宽卡都能点圆圈完成待办，内容超出时可点箭头翻页或用触控板滚动。月历可用箭头或触控板横向轻扫切换月份，点「今」回到本月；点日期在主窗口查看当天待办，右键日期直接新增。隐私模式同时隐藏日程标记和快速新增按钮。
 
 点主窗口右上方的组件图标，开启「显示组件」。默认贴在桌面，也可置顶。拖动卡片空白区域，靠近屏幕边缘松手自动吸附；按住 `Option` 松开可跳过吸附。单击空白处打开主窗口，右键可切换尺寸、移到四角、锁定位置或隐藏。位置按屏幕可用区域保存。它是 AppKit 面板，不需要从系统组件库添加。
 
 Preview the small, medium or month card in Settings without turning anything on. The card scheme is independent of the main window and can follow the system. Materials are solid, glass and frosted; Android simulates glass with opacity. Lunar date, todos, birthdays and anniversaries can be toggled one by one. Privacy mode applies to every card and never hides notifications.
 
-Click “添加当前款式” (add current style) to place another card. Right-click to filter its entries, pin an entry, change its scheme or remove the card. Click a todo's circle to complete it on either list size; use the arrows or scroll to see more. The month card can browse months and jump to the current month. Click a date to open it in the main window, or right-click it to add a todo for that day. Privacy mode also hides date markers and quick add.
+Click “添加当前款式” (add current style) to place another card. Right-click to filter its entries, pin an entry, change its scheme or remove the card. Click a todo's circle to complete it on either list size; use the arrows or scroll to see more. Swipe horizontally on a trackpad to browse months, or use the arrows and Today button. Click a date to open it in the main window, or right-click it to add a todo for that day. Privacy mode also hides date markers and quick add.
 
 Click the card icon at the top right of the main window to turn “显示组件” (show card) on. It sits on the desktop by default and can also float above windows. Drag the card background and release near a screen edge to snap; hold `Option` while releasing to skip snapping. A click on the background opens the main window; right-click changes the size, moves the card into a corner, locks its position or hides it. The position is saved relative to the screen's usable area. It is an AppKit panel, so it never shows up in the system widget gallery.
 

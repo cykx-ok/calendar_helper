@@ -756,6 +756,8 @@ final class CardView: NSView {
     private var visibleRows: ArraySlice<CardItem> { content.items.dropFirst(rowOffset).prefix(capacity) }
     private var rowOffset = 0
     private var scrollAcc: CGFloat = 0
+    private var monthScrollAcc: CGFloat = 0
+    private var monthSwipeConsumed = false
     var pinnedID = ""
     var maxRows = 5 { didSet { showFirstRow() } }
     var onPin: ((String, Bool) -> Void)?
@@ -782,6 +784,30 @@ final class CardView: NSView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        if cardSize == .month {
+            if event.phase == .began {
+                monthScrollAcc = 0
+                monthSwipeConsumed = false
+            }
+            if event.phase == .ended {
+                monthScrollAcc = 0
+                monthSwipeConsumed = false
+                return super.scrollWheel(with: event)
+            }
+            guard event.momentumPhase.isEmpty else { return super.scrollWheel(with: event) }
+            let deltaX = event.scrollingDeltaX
+            let deltaY = event.scrollingDeltaY
+            guard deltaX != 0, abs(deltaX) > abs(deltaY) * 1.15 else { return super.scrollWheel(with: event) }
+            monthScrollAcc += event.hasPreciseScrollingDeltas ? deltaX : (deltaX > 0 ? 32 : -32)
+            guard abs(monthScrollAcc) >= 32 else { return }
+            if !event.phase.isEmpty {
+                guard !monthSwipeConsumed else { return }
+                monthSwipeConsumed = true
+            }
+            activate(.monthStep(monthScrollAcc > 0 ? -1 : 1))
+            monthScrollAcc = 0
+            return
+        }
         guard cardSize != .month, lastOffset > 0 else { return super.scrollWheel(with: event) }
         if event.phase == .began { scrollAcc = 0 }
         guard event.momentumPhase.isEmpty else { return }
@@ -814,7 +840,9 @@ final class CardView: NSView {
     var makeMenu: (() -> NSMenu?)?
     var locked = false {
         didSet {
-            toolTip = locked ? "位置已锁定 · 右键解锁" : "拖动摆放 · 按住 Option 松开可取消吸附"
+            toolTip = locked
+                ? (cardSize == .month ? "触控板横向轻扫换月 · 右键解锁" : "位置已锁定 · 右键解锁")
+                : (cardSize == .month ? "触控板横向轻扫换月 · 拖动摆放 · 右键设置" : "拖动摆放 · 按住 Option 松开可取消吸附")
             window?.invalidateCursorRects(for: self)
         }
     }
@@ -837,7 +865,9 @@ final class CardView: NSView {
         let value = hit(point)
         let hint = controls.first { $0.1 == value }?.2
         let row = rowItem(at: point).map { [$0.title, $0.date, $0.trailing].filter { !$0.isEmpty }.joined(separator: " · ") }
-        let text = hint ?? row ?? (locked ? "点按打开 · 右键解锁" : "点按打开 · 拖动摆放 · 右键设置")
+        let text = hint ?? row ?? (cardSize == .month
+            ? (locked ? "触控板横向轻扫换月 · 右键解锁" : "点按打开 · 触控板横向轻扫换月 · 拖动摆放 · 右键设置")
+            : (locked ? "点按打开 · 右键解锁" : "点按打开 · 拖动摆放 · 右键设置"))
         if toolTip != text { toolTip = text }
         if hover != value {
             hover = value
