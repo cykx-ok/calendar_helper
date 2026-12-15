@@ -11,7 +11,7 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
-[macOS v3.6.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.6.0/calendar-helper-macos-v3.6.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 ### 生日、纪念日与待办，抬眼就看见
 
@@ -35,7 +35,7 @@
 
 </div>
 
-> v3.6.0 聚焦 macOS。Android、iOS 源码同步了新版图标，公开安装包仍为 Android v3.3、iOS v3.4.0。换设备前请先导出 JSON，三端不会自动同步。
+> v3.7.0 聚焦 macOS。Android、iOS 源码同步了新版图标，公开安装包仍为 Android v3.3、iOS v3.4.0。换设备前请先导出 JSON，三端不会自动同步。
 
 ## 一眼看清今天
 
@@ -51,11 +51,11 @@
 
 ## 桌面组件
 
-**macOS v3.6.0 · 设置 → 卡片**：从「我的组件」选中任意一张，改名、换布局、调整内容和外观，先预览再保存。也可复制、隐藏、快速摆放或移除独立组件；移除不会删除日程。
+**macOS v3.7.0 · 设置 → 卡片**：从「我的组件」选中任意一张，改名、换布局、调整内容和外观，先预览再保存。也可复制、隐藏、快速摆放或移除独立组件；移除不会删除日程。
 
 ![组件工作台：选中一张组件，改名和换色后单独保存](screenshots/mac-workspace-edit.gif)
 
-模板库提供八款起点：随身日程、任务清单、逾期清单、生日提醒、纪念日、重要日子、农历月览和生日月历。它们使用小卡、宽卡或月历三种布局，可以继续自定义。
+点击「探索模板」，按用途、布局搜索，或按待办、生日、纪念日、月历筛选。Esc 先清除筛选，再返回工作台。八款模板包括：随身日程、任务清单、逾期清单、生日提醒、纪念日、重要日子、农历月览和生日月历。它们使用小卡、宽卡或月历三种布局，可以继续自定义。
 
 ![模板库：八款起点，演示逾期清单和生日月历](screenshots/mac-workspace-templates.gif)
 
@@ -118,7 +118,7 @@
 
 | 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [macOS DMG · v3.6.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.6.0/calendar-helper-macos-v3.6.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [macOS DMG · v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
@@ -203,7 +203,7 @@ The small card focuses on what is next; the wide card lets you check off tasks; 
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> v3.6.0 focuses on macOS. Android and iOS source trees include the new icon; their public downloads remain Android v3.3 and iOS v3.4.0. Export your data as JSON before changing devices: data does not sync automatically.
+> v3.7.0 focuses on macOS. Android and iOS source trees include the new icon; their public downloads remain Android v3.3 and iOS v3.4.0. Export your data as JSON before changing devices: data does not sync automatically.
 
 ### Today at a glance
 
@@ -219,7 +219,7 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-**macOS v3.6.0 · Settings → Cards:** Select any card, edit it with a native preview, and save without changing other cards. Duplicate, hide, reposition, or remove independent cards. The gallery has eight presets across three layouts, including overdue tasks and a birthday calendar. See the [editor](screenshots/mac-workspace-edit.gif), [template gallery](screenshots/mac-workspace-templates.gif) and [light/dark appearance](screenshots/mac-workspace-appearance.gif).
+**macOS v3.7.0 · Settings → Cards:** Select any card, edit it with a native preview, and save without changing other cards. Duplicate, hide, reposition, or remove independent cards. Search by layout or filter by content in the dedicated gallery with eight presets across three layouts, including overdue tasks and a birthday calendar. See the [editor](screenshots/mac-workspace-edit.gif), [template gallery](screenshots/mac-workspace-templates.gif) and [light/dark appearance](screenshots/mac-workspace-appearance.gif).
 
 | macOS · Small | macOS · Wide | macOS · Month |
 |:---:|:---:|:---:|
@@ -272,7 +272,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 | Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG · v3.6.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.6.0/calendar-helper-macos-v3.6.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [macOS DMG · v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 

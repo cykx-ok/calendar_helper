@@ -6,6 +6,7 @@ window.createMacUI = function (api) {
     settings: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
     card: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M11 4v16m4-10h2m-2 4h2"/>',
     add: '<path d="M5 12h14M12 5v14"/>',
+    back: '<path d="m15 18-6-6 6-6M9 12h11"/>',
     close: '<path d="m6 6 12 12M6 18 18 6"/>',
     todo: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     birthday: '<path d="M4 20v-8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8H4Zm0-6q2 4 5 0 3 4 6 0 3 4 5 0M8 10V6m4 4V4m4 6V6"/>',
@@ -232,11 +233,36 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     ['农历月览', '整月日程与农历', 'month', ['todo', 'birthday', 'event'], 'system', 'event'],
     ['生日月历', '只在月历中标记生日', 'month', ['birthday'], 'day', 'birthday']
   ]
+  const examples = [
+    ['今天', '设计评审 · 10:00', '小满生日 · 明天'],
+    ['待办 · 3 项', '整理周报', '确认出行计划'],
+    ['逾期 · 1 项', '寄出样书', '已延期 2 天'],
+    ['农历生日', '阿禾的生日', '还有 5 天'],
+    ['周年倒数', '相识五周年', '还有 12 天'],
+    ['重要日子', '小满生日 · 明天', '旅行周年 · 周六']
+  ]
+  function templateTile([name, desc, size, content, theme, glyph], index) {
+    const labels = content.map(key => kinds[key]).join(' ')
+    const sample = size === 'month'
+      ? `<b>六月 · ${labels}</b><span class="ws-art-month">${Array.from({length:21}, (_, day) =>
+          `<i class="${(content.length === 1 ? [6,18] : [2,6,13,18]).includes(day+1) ? 'marked' : ''}">${day+1}</i>`).join('')}</span>`
+      : examples[index].map(text => `<b>${text}</b>`).join('')
+    return `<button type="button" class="ws-template" data-template="${index}" data-theme="${theme}"
+      data-search="${name} ${desc} ${layouts[size]} ${labels}" data-size="${size}" data-kinds="${content.join(' ')}">
+      <span class="ws-template-art" aria-hidden="true"><span class="ws-art-mark">${icon(glyph)}</span>${sample}</span>
+      <span class="ws-template-info"><strong>${name}</strong><span>${layouts[size]}</span><small>${desc}</small></span>
+    </button>`
+  }
   const root = document.createElement('div')
   root.id = 'card-workspace'
   root.innerHTML = `
-    <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle">${icon('plus')} 模板库</button></div>
-    <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库"><h4>从模板开始</h4><div class="ws-templates">${templates.map(([name, desc, , , , glyph], index) => `<button type="button" data-template="${index}">${icon(glyph)}<span><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div></section>
+    <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle" aria-expanded="false">${icon('add')}<span>探索模板</span></button></div>
+    <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库">
+      <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索模板或用途" aria-label="搜索模板或用途"></label><div class="ws-categories" role="group" aria-label="按内容筛选">${[['all','全部'],['todo','待办'],['birthday','生日'],['event','纪念日'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
+      <div class="ws-results"><span id="ws-gallery-count" role="status"></span><button type="button" id="ws-reset" hidden>清除筛选</button></div>
+      <div class="ws-templates" id="ws-templates">${templates.map(templateTile).join('')}</div>
+      <p class="ws-no-templates" id="ws-no-templates" hidden>没有找到匹配的模板，试试其他关键词或分类。</p>
+    </section>
     <div class="ws-grid">
       <aside class="ws-panel ws-library"><h4>我的组件 <span id="ws-count"></span></h4><div id="ws-list" role="group" aria-label="选择组件"></div></aside>
       <section class="ws-panel ws-editor" aria-labelledby="ws-title">
@@ -359,8 +385,51 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   }
   get('gallery-toggle').setAttribute('aria-expanded', 'false')
   get('gallery-toggle').setAttribute('aria-controls', 'ws-gallery')
-  function gallery(show) { get('gallery').hidden = !show; get('gallery-toggle').setAttribute('aria-expanded', String(show)) }
+  function gallery(show) {
+    get('gallery').hidden = !show
+    root.classList.toggle('is-gallery', show)
+    get('gallery-toggle').setAttribute('aria-expanded', String(show))
+    get('gallery-toggle').innerHTML = `${icon(show ? 'back' : 'add')}<span>${show ? '返回工作台' : '探索模板'}</span>`
+    root.querySelector('#workspace-title').textContent = show ? '组件模板库' : '组件工作台'
+    root.querySelector('.ws-hero p:not(.ws-kicker)').textContent = show ? '下方为示例，选中后可预览自己的日程。' : '管理桌面上的每一张卡，或从模板开始。'
+    if (show) get('template-search').focus({ preventScroll:true })
+  }
   get('gallery-toggle').onclick = () => gallery(get('gallery').hidden)
+  let activeTemplateFilter = 'all'
+  function filterTemplates() {
+    const query = get('template-search').value.trim().toLocaleLowerCase()
+    let visible = 0
+    root.querySelectorAll('.ws-template').forEach(button => {
+      const matches = (!query || button.dataset.search.toLocaleLowerCase().includes(query)) &&
+        (activeTemplateFilter === 'all' || button.dataset.kinds.split(' ').includes(activeTemplateFilter) || button.dataset.size === activeTemplateFilter)
+      button.hidden = !matches
+      if (matches) visible++
+    })
+    get('gallery-count').textContent = `${visible} 张模板`
+    get('reset').hidden = !query && activeTemplateFilter === 'all'
+    get('no-templates').hidden = visible > 0
+  }
+  get('template-search').oninput = filterTemplates
+  get('reset').onclick = () => {
+    get('template-search').value = ''
+    root.querySelector('[data-template-filter="all"]').click()
+    get('template-search').focus()
+  }
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing || get('gallery').hidden) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!get('reset').hidden) get('reset').click()
+    else { gallery(false); get('gallery-toggle').focus() }
+  })
+  root.querySelector('.ws-categories').onclick = event => {
+    const button = event.target.closest('[data-template-filter]')
+    if (!button) return
+    activeTemplateFilter = button.dataset.templateFilter
+    root.querySelectorAll('[data-template-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)))
+    filterTemplates()
+  }
+  filterTemplates()
   function start(config) {
     selected = null; load(config); gallery(false); say(''); get('name').focus()
   }

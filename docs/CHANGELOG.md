@@ -1,5 +1,10 @@
 # 更新记录 · Changelog
 
+## 3.7.0 · 2026-12-15 · macOS
+
+- 设置改为分段导航。探索模板时收起组件列表和编辑器，八款模板展示虚构日程示例。可按内容筛选、搜索布局、清空条件，再用自己的日程预览。
+- Browse eight illustrated presets without the editor or inventory competing for space. Filter by content, search by layout, and press Esc to clear filters or return to the draft.
+
 ## 3.6.0 · 2026-12-15 · macOS
 
 - 「设置 → 卡片」改为组件工作台：主组件和独立组件统一管理，支持原生预览、保存、取消、改名、复制、隐藏和单独移除。
