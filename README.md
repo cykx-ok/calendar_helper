@@ -11,7 +11,7 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
-[macOS v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.8.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.8.0/calendar-helper-macos-v3.8.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 ### 生日、纪念日与待办，抬眼就看见
 
@@ -35,7 +35,7 @@
 
 </div>
 
-> v3.7.0 聚焦 macOS。Android、iOS 源码同步了新版图标，公开安装包仍为 Android v3.3、iOS v3.4.0。换设备前请先导出 JSON，三端不会自动同步。
+> v3.8.0 增强自然日期待办输入和月末循环处理。iOS、Android 共享界面与月循环规则已同步，公开移动安装包保持原版。
 
 ## 一眼看清今天
 
@@ -51,7 +51,7 @@
 
 ## 桌面组件
 
-**macOS v3.7.0 · 设置 → 卡片**：从「我的组件」选中任意一张，改名、换布局、调整内容和外观，先预览再保存。也可复制、隐藏、快速摆放或移除独立组件；移除不会删除日程。
+**macOS v3.8.0 · 设置 → 卡片**：从「我的组件」选中任意一张，改名、换布局、调整内容和外观，先预览再保存。也可复制、隐藏、快速摆放或移除独立组件；移除不会删除日程。
 
 ![组件工作台：选中一张组件，改名和换色后单独保存](screenshots/mac-workspace-edit.gif)
 
@@ -59,7 +59,11 @@
 
 ![模板库：八款起点，演示逾期清单和生日月历](screenshots/mac-workspace-templates.gif)
 
-[观看深海与晴海的新版主窗口](screenshots/mac-workspace-appearance.gif) · 三条新版演示均为 1440 × 900，使用虚构日程。
+新增自然日期快捷输入，支持周末、几天后和下个月日期；预览解析结果后再保存。
+
+![自然日期输入：选择快捷示例并预览待办时间](screenshots/mac-natural-entry.gif)
+
+[观看深海与晴海的新版主窗口](screenshots/mac-workspace-appearance.gif) · 新版演示均为 1440 × 900，使用虚构日程。
 
 | macOS · 小卡 | macOS · 宽卡 | macOS · 月历 |
 |:---:|:---:|:---:|
@@ -118,7 +122,7 @@
 
 | 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [macOS DMG · v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [macOS DMG · v3.8.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.8.0/calendar-helper-macos-v3.8.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
@@ -203,7 +207,7 @@ The small card focuses on what is next; the wide card lets you check off tasks; 
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> v3.7.0 focuses on macOS. Android and iOS source trees include the new icon; their public downloads remain Android v3.3 and iOS v3.4.0. Export your data as JSON before changing devices: data does not sync automatically.
+> v3.8.0 improves natural-date task entry and month-end recurrence. The iOS and Android shared UI and recurrence rules are synchronized; public mobile installers remain unchanged.
 
 ### Today at a glance
 
@@ -219,7 +223,9 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-**macOS v3.7.0 · Settings → Cards:** Select any card, edit it with a native preview, and save without changing other cards. Duplicate, hide, reposition, or remove independent cards. Search by layout or filter by content in the dedicated gallery with eight presets across three layouts, including overdue tasks and a birthday calendar. See the [editor](screenshots/mac-workspace-edit.gif), [template gallery](screenshots/mac-workspace-templates.gif) and [light/dark appearance](screenshots/mac-workspace-appearance.gif).
+**macOS v3.8.0 · Settings → Cards:** Select any card, edit it with a native preview, and save without changing other cards. Duplicate, hide, reposition, or remove independent cards. Search by layout or filter by content in the dedicated gallery with eight presets across three layouts. Natural task entry recognizes weekends, relative days and month dates, and monthly repeats preserve their anchor day across short months.
+
+[Natural task-entry demo](screenshots/mac-natural-entry.gif) shows the one-tap examples and parsed date preview.
 
 | macOS · Small | macOS · Wide | macOS · Month |
 |:---:|:---:|:---:|
@@ -272,7 +278,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 | Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG · v3.7.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.7.0/calendar-helper-macos-v3.7.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [macOS DMG · v3.8.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.8.0/calendar-helper-macos-v3.8.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 

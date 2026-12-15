@@ -243,9 +243,18 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   ]
   function templateTile([name, desc, size, content, theme, glyph], index) {
     const labels = content.map(key => kinds[key]).join(' ')
+    const today = new Date()
+    const monthDays = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+    const monthStart = (new Date(today.getFullYear(), today.getMonth(), 1).getDay() + 6) % 7
+    const monthCells = Math.ceil((monthStart + monthDays) / 7) * 7
+    const markedDays = content.length === 1 ? [6, 18] : [2, 6, 13, 18]
     const sample = size === 'month'
-      ? `<b>六月 · ${labels}</b><span class="ws-art-month">${Array.from({length:21}, (_, day) =>
-          `<i class="${(content.length === 1 ? [6,18] : [2,6,13,18]).includes(day+1) ? 'marked' : ''}">${day+1}</i>`).join('')}</span>`
+      ? `<b>${today.getMonth() + 1}月 · ${labels}</b><span class="ws-art-month">${Array.from({length:monthCells}, (_, index) => {
+          const day = index - monthStart + 1
+          if (day < 1 || day > monthDays) return '<i class="blank"></i>'
+          const classes = [day === today.getDate() ? 'today' : '', markedDays.includes(day) ? 'marked' : ''].filter(Boolean).join(' ')
+          return `<i class="${classes}">${day}</i>`
+        }).join('')}</span>`
       : examples[index].map(text => `<b>${text}</b>`).join('')
     return `<button type="button" class="ws-template" data-template="${index}" data-theme="${theme}"
       data-search="${name} ${desc} ${layouts[size]} ${labels}" data-size="${size}" data-kinds="${content.join(' ')}">

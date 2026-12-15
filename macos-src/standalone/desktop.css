@@ -252,6 +252,7 @@ main > header { border-radius:12px; min-height:146px; }
 }
 #card-workspace .ws-template:hover { transform:translateY(-2px); border-color:var(--line2); background:var(--card); box-shadow:0 8px 22px #0002; }
 .ws-template-art { position:relative; display:grid; align-content:center; gap:7px; min-height:104px; padding:11px 14px; overflow:hidden; color:white; background:var(--sky); }
+.ws-template[data-size=month] .ws-template-art { min-height:148px; align-content:start; }
 .ws-template-art::after { content:''; position:absolute; width:115px; height:115px; right:-30px; top:-58px; border:1px solid #ffffff32; border-radius:50%; box-shadow:0 0 0 14px #ffffff0b,0 0 0 29px #ffffff08; }
 .ws-template[data-theme=ocean] .ws-template-art { background:linear-gradient(125deg,#173d4a,#27375a 64%,#474476); }
 .ws-template[data-theme=day] .ws-template-art { background:linear-gradient(125deg,#dbf2ef,#dce7fb 65%,#f4e6dc); }
@@ -261,7 +262,9 @@ main > header { border-radius:12px; min-height:146px; }
 .ws-art-mark { position:absolute; right:14px; top:12px; z-index:1; display:grid; place-items:center; width:27px; height:27px; border-radius:9px; background:#ffffff22; color:#fff; }
 .ws-art-mark svg { width:15px; height:15px; }
 .ws-art-month { display:grid; grid-template-columns:repeat(7,19px); gap:2px; }
-.ws-art-month i { font:10px/14px var(--round); text-align:center; border-radius:5px; }
+.ws-art-month i { height:16px; font:10px/16px var(--round); text-align:center; border-radius:5px; }
+.ws-art-month i.blank { visibility:hidden; }
+.ws-art-month i.today { box-shadow:inset 0 0 0 1px #ffffffa8; }
 .ws-art-month i.marked { color:#103341; background:#b5ffe9; box-shadow:0 0 6px #b5ffe988; }
 .ws-template-info { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px; padding:11px 13px; }
 .ws-template-info small { grid-column:1/-1; }

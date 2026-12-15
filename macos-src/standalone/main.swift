@@ -290,9 +290,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let timed = due.count > 10
         guard let base = timed ? minuteFormatter.date(from: due) : dayFormatter.date(from: due) else { return "" }
         var cursor = base
+        let anchorDay = Calendar.current.component(.day, from: base)
         for _ in 0..<500 {
-            cursor = Calendar.current.date(byAdding: repeatMode == "monthly" ? .month : .day,
-                                           value: repeatMode == "monthly" ? 1 : 7, to: cursor) ?? cursor
+            if repeatMode == "monthly",
+               let currentMonth = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: cursor)),
+               let first = Calendar.current.date(byAdding: .month, value: 1, to: currentMonth),
+               let range = Calendar.current.range(of: .day, in: .month, for: first),
+               let candidate = Calendar.current.date(byAdding: .day, value: min(anchorDay, range.count) - 1, to: first) {
+                cursor = Calendar.current.date(bySettingHour: Calendar.current.component(.hour, from: base),
+                                               minute: Calendar.current.component(.minute, from: base),
+                                               second: 0, of: candidate) ?? candidate
+            } else {
+                cursor = Calendar.current.date(byAdding: .day, value: 7, to: cursor) ?? cursor
+            }
             if cursor > Date() { break }
         }
         return timed ? minuteFormatter.string(from: cursor) : dayFormatter.string(from: cursor)

@@ -1,5 +1,12 @@
 # 更新记录 · Changelog
 
+## 3.8.0 · 2026-12-15 · macOS
+
+- 待办输入增加周末、N 天后和本月/下月日期识别，并提供可点选的自然语言示例；日期识别后标题为空时明确提示，不会保存空任务。
+- 月历模板按当前实际月份、星期起始、天数与当天绘制；生日和重要日子标记示意。
+- 月循环待办始终锚定原定日号。遇到短月落在当月末，之后月份恢复原定日号；iOS、Android 与 macOS 同步这一规则。
+- Add weekend, relative-day and month-day parsing with tappable examples. Prevent date-only phrases from creating empty-title tasks. Month-end recurrence keeps its original day anchor across all three platforms.
+
 ## 3.7.0 · 2026-12-15 · macOS
 
 - 设置改为分段导航。探索模板时收起组件列表和编辑器，八款模板展示虚构日程示例。可按内容筛选、搜索布局、清空条件，再用自己的日程预览。

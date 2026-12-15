@@ -5,7 +5,6 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.Period
 import java.util.UUID
 
 /** 页面能触发的全部动作。 */
@@ -102,12 +101,17 @@ object Actions {
         if (repeat != "weekly" && repeat != "monthly") return ""
         val parsed = Logic.parseDue(due) ?: return ""
         val timed = parsed.time != null
-        var cursor = LocalDateTime.of(parsed.date, parsed.time ?: LocalTime.of(9, 0))
-        val step = if (repeat == "monthly") Period.ofMonths(1) else Period.ofWeeks(1)
+        val anchorDay = parsed.date.dayOfMonth
+        var cursorDate = parsed.date
+        var cursor = LocalDateTime.of(cursorDate, parsed.time ?: LocalTime.of(9, 0))
         val now = LocalDateTime.now()
         var guard = 0
         while (!cursor.isAfter(now) && guard < 500) {
-            cursor = cursor.plus(step)
+            cursorDate = if (repeat == "monthly") {
+                val firstOfNextMonth = cursorDate.withDayOfMonth(1).plusMonths(1)
+                firstOfNextMonth.withDayOfMonth(minOf(anchorDay, firstOfNextMonth.lengthOfMonth()))
+            } else cursorDate.plusWeeks(1)
+            cursor = LocalDateTime.of(cursorDate, parsed.time ?: LocalTime.of(9, 0))
             guard += 1
         }
         return Logic.dueText(cursor.toLocalDate(), if (timed) cursor.toLocalTime() else null)
