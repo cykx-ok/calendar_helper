@@ -14,9 +14,9 @@
 | Calendar 366 | 当前商店说明列出 13 种视图、20 款不同尺寸交互组件、日历/待办统一筛选，以及联系人生日和周年。 | 证明组件数量和尺寸本身不是差异。菜鱼更应强调生日、农历和周年这一组独特内容，并提供开箱即用的合理组合。 |
 | TickTick | 官方组件文档按任务、日/周/月日历、习惯、番茄钟、倒计时等不同任务意图分类，并说明 macOS 14+ 桌面组件可交互。 | 不同尺寸应对应不同意图，而非同一内容简单缩放；菜鱼小卡聚焦近期待办，宽卡负责操作，月卡负责浏览。 |
 | Structured | 官方组件支持 Timeline、Inbox、Single Task、Subtasks 等类别；组件可查看任务、勾选 Inbox 任务、从组件添加任务。 | 将“快速收集”和“逐步整理”分开；让组件库先提供清晰可读的成品方案，再进入编辑。当前本轮交付内容感知推荐、12 个预设与一键添加。 |
-| NotePlan | 最新已查到的 3.22.1（Beta，2026-12-02）说明新增 Timeline 组件，显示今天/明天的日历事件、时间块与 Apple Reminders；Mac 桌面与通知中心均可添加。 | 时间线适合“今天该做什么”；菜鱼尚无带时长的事件模型，不应只为模仿时间轴而伪造排期精度。 |
-| Morgen | 4.5（指南 2026-11-30）把「截止日期」与「安排工作时间」分开，可将任务拖入日历并估算时长、调整工作区块，也可用 Planner 建议排期。 | 菜鱼先明确待办截止日与实际占用时段的模型区别，再设计周视图；仅有截止时间不能当作任务时长。 |
-| Fantastical | 最新 Mac 发布记录为 4.2.5（2026-11-30）；官方帮助列出 17 款、4 种尺寸的桌面组件，可配置外观、快捷操作与日历集。4.2 系列增加 XL 日程组件与 AI 图片/文档事件提取。 | 卡片应明确“看什么、适合多大、点了能做什么”；用真实可用配置预览，而非只给装饰性缩略图。生日、纪念日和待办混排是菜鱼应坚持的差异点。 |
+| NotePlan | 官方 changelog 最新桌面/时间线版本记录为 3.22.1（2026-12-02），新增 Timeline 与 Mac Widgets；将当天/次日日历内容、时间块与 Apple Reminders 放进组件。 | 时间线适合“今天该做什么”；菜鱼尚无带时长的事件模型，不应只为模仿时间轴而伪造排期精度。 |
+| Morgen | 4.5 指南（2026-11-30）明确区分截止日期与实际 time-block；可从任务列表拖到日历、设置时长并调整工作区块，Planner 也能推荐排期。手动 time-block 作为 Premium 功能。 | 菜鱼先明确待办截止日与实际占用时段的模型区别，再设计周视图；仅有截止时间不能当作任务时长。 |
+| Fantastical | 最新 Mac 发布记录为 4.2.5（2026-11-30）；官方帮助列出 17 款、4 种尺寸的桌面组件，可配置外观、快捷操作与日历集。4.2.0 引入 Siri AI；4.2.2 改进菜单栏的图片/文档事件识别；4.2.5 修正周/月视图、VoiceOver 与同步细节。 | 卡片应明确“看什么、适合多大、点了能做什么”；用真实可用配置预览，而非只给装饰性缩略图。生日、纪念日和待办混排是菜鱼应坚持的差异点。 |
 
 ## 竞争位置与约束
 
@@ -44,7 +44,7 @@
 - TickTick Mac product overview: https://ticktick.com/mac?language=en_us
 - TickTick widgets: https://help.ticktick.com/articles/7055780404896202752
 - Structured widgets, edited 2026-09-25: https://help.structured.app/en/articles/330498
-- NotePlan changelog (latest reviewed: 2026-12-02): https://noteplan.co/changelog
+- NotePlan changelog (latest widget entry reviewed: 2026-12-02): https://noteplan.co/changelog
 - Morgen manual time blocking: https://www.morgen.so/guides/manually-time-block-in-morgen
 - Fantastical release notes: https://flexibits.com/fantastical/releasenotes
 - Morgen v4 getting-started guide: https://www.morgen.so/guides/get-started-with-morgen-v4

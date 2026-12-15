@@ -1,5 +1,10 @@
 # 更新记录 · Changelog
 
+## 3.9.1 · 2026-12-16 · macOS
+
+- 修正模板推荐的逾期判断：今天已过的指定时刻也会推荐「逾期清单」，未来时刻与当天日期任务不会被误判；已完成任务不参与逾期推荐。
+- Aligned smart recommendations with task timing: a timed task whose deadline has passed today now suggests the overdue preset, while future times and completed tasks do not.
+
 ## 3.9.0 · 2026-12-16 · macOS
 
 - 组件模板库从 8 款扩充到 12 款，新增宽屏待办、家庭总览、生日与纪念日、重要日历等组合方案。

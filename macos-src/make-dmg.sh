@@ -6,7 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-version="${VERSION:-3.9.0}"
+version="${VERSION:-3.9.1}"
 out="${1:-$root/dist/calendar-helper-macos-v$version.dmg}"
 name="菜鱼日历小助手"
 

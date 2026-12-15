@@ -224,7 +224,11 @@ function suggestTemplateIndices(state, now = new Date()) {
   const birthdays = state?.birthdays || []
   const events = state?.events || []
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const hasOverdue = todos.some(todo => todo.due && todo.due.slice(0, 10) < today)
+  const hasOverdue = todos.some(todo => {
+    if (!todo.due) return false
+    if (todo.due.length > 10) return new Date(todo.due).getTime() < now.getTime()
+    return todo.due.slice(0, 10) < today
+  })
   const suggested = new Set()
   if (!todos.length && !birthdays.length && !events.length) return new Set([0, 6])
   if (todos.length) suggested.add(1)
