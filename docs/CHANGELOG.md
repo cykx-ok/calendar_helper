@@ -1,5 +1,10 @@
 # 更新记录 · Changelog
 
+## 3.9.2 · 2026-12-16 · macOS
+
+- 模板库零结果提示和「我的组件」显示状态/匹配计数增加辅助技术播报；每个预览与快速添加按钮均提供唯一易懂的可访问名称。
+- Screen readers now receive live template, result and visibility updates; preview and Quick Add controls each have a unique accessible name.
+
 ## 3.9.1 · 2026-12-16 · macOS
 
 - 修正模板推荐的逾期判断：今天已过的指定时刻也会推荐「逾期清单」，未来时刻与当天日期任务不会被误判；已完成任务不参与逾期推荐。

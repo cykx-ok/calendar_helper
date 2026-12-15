@@ -11,7 +11,7 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
-[macOS v3.9.1](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.1/calendar-helper-macos-v3.9.1.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.9.2](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.2/calendar-helper-macos-v3.9.2.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 ### 生日、纪念日与待办，抬眼就看见
 
@@ -51,7 +51,7 @@
 
 ## 桌面组件
 
-**macOS v3.9.1 · 设置 → 卡片**：从 12 款组件方案快速添加，或先打开预览并微调；按本地日程类型生成推荐，并按内容或卡片布局筛选模板。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
+**macOS v3.9.2 · 设置 → 卡片**：从 12 款组件方案快速添加，或先打开预览并微调；按本地日程类型生成推荐，并按内容或卡片布局筛选模板。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
 
 ![组件工作台：选中一张组件，改名和换色后单独保存](screenshots/mac-workspace-edit.gif)
 
@@ -124,7 +124,7 @@
 
 | 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [macOS DMG · v3.9.1](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.1/calendar-helper-macos-v3.9.1.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [macOS DMG · v3.9.2](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.2/calendar-helper-macos-v3.9.2.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
@@ -225,7 +225,7 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-**macOS v3.9.1 · Settings → Cards:** Choose from twelve card presets, add one directly, or preview and adjust it first. Filter by content or card layout. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data. Smart overdue recommendations include timed tasks that are already past due today.
+**macOS v3.9.2 · Settings → Cards:** Choose from twelve card presets, add one directly, or preview and adjust it first. Filter by content or card layout. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data. Smart overdue recommendations include timed tasks that are already past due today.
 
 [Natural task-entry demo](screenshots/mac-natural-entry.gif) shows the one-tap examples and parsed date preview.
 
@@ -280,7 +280,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 | Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG · v3.9.1](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.1/calendar-helper-macos-v3.9.1.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [macOS DMG · v3.9.2](https://github.com/cykx-ok/calendar_helper/releases/download/v3.9.2/calendar-helper-macos-v3.9.2.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
