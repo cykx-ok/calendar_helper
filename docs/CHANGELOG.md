@@ -1,8 +1,14 @@
 # 更新记录 · Changelog
 
-版本号三端统一：Android `versionName` / `versionCode`（3.3 / 33）、macOS `CFBundleShortVersionString`、iOS `MARKETING_VERSION` 都是 3.3（build 33 / 51）。
+## 3.4.0 · 2026-12-15
 
-Version numbers match across the three platforms: Android `versionName` / `versionCode` (3.3 / 33), macOS `CFBundleShortVersionString` and iOS `MARKETING_VERSION` are all 3.3 (build 33 / 51).
+- macOS：重做小卡、宽卡和月历，支持双向翻页、翻月、一键回到本月、按日期查看和新增；修复滚动后勾到错误待办的问题。
+- Android 源码：双向翻页、桌面月历选日、跨月和回到今天；系统添加预览不展示私人日程。公开 APK 暂留 v3.3，以保留原安装签名。
+- 三端源码版本统一为 3.4.0（macOS / Android 构建号 34，iOS 52）；iOS 仍为未签名 IPA，无主屏组件。
+
+- macOS: refreshed small, wide and month cards; page in both directions, browse months, jump to the current month, and open or add tasks by date. Fixed toggling the wrong task after scrolling.
+- Android source: two-way paging, interactive month dates and a picker preview without personal schedules. Public APK stays on v3.3 for compatible upgrades.
+- Source versions are all 3.4.0 (macOS / Android build 34, iOS 52). The iOS IPA remains unsigned and does not include a home screen widget.
 
 ## 3.3 · 2026-12-15
 

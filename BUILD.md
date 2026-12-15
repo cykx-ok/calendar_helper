@@ -121,14 +121,14 @@ The page distinguishes platforms through `state.android`: Android gets native da
 2. 改 `ios/CaiyuCalendar.xcodeproj/project.pbxproj` 里的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`。
 3. macOS 的版本由 `build.sh` 的 `VERSION` / `BUILD` 变量给（默认 3.1 / 31），需要时改默认值或命令行覆盖。
 4. 更新 `docs/CHANGELOG.md` 与 `README.md` 的下载表。
-5. 出三端产物：`bash macos-src/make-dmg.sh`、`bash android/build.sh && cp android/app/build/outputs/apk/debug/app-debug.apk dist/calendar-helper-android-v<版本>.apk`、`bash ios/build.sh`。
+5. 出产物：`bash macos-src/make-dmg.sh`、`bash android/build.sh`、`bash ios/build.sh`（没有 Xcode 时，可手动运行 GitHub Actions 的 `Build unsigned iOS IPA`）。发布 APK 前，用 `apksigner verify --print-certs` 确认它与上一版公开 APK 的证书一致；没有原签名时，保留旧版下载，不用临时签名包替换。
 6. `git tag v<版本>` → 建 Release，资产命名 `calendar-helper-macos-v<版本>.dmg`、`calendar-helper-android-v<版本>.apk`、`calendar-helper-ios-v<版本>.ipa`。
 
 1. Update `versionName` and `versionCode` in `android/app/build.gradle.kts`.
 2. Update `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `ios/CaiyuCalendar.xcodeproj/project.pbxproj`.
 3. The macOS version comes from the `VERSION` / `BUILD` variables in `build.sh` (3.1 / 31 by default); change the defaults or pass them on the command line.
 4. Refresh `docs/CHANGELOG.md` and the download table in `README.md`.
-5. Produce all three artifacts: `bash macos-src/make-dmg.sh`, `bash android/build.sh && cp android/app/build/outputs/apk/debug/app-debug.apk dist/calendar-helper-android-v<version>.apk`, `bash ios/build.sh`.
+5. Produce packages with `bash macos-src/make-dmg.sh`, `bash android/build.sh`, and `bash ios/build.sh` (or dispatch `Build unsigned iOS IPA` when Xcode is unavailable). Use `apksigner verify --print-certs` to match the previous public APK's certificate before uploading; keep the previous download if the original signing key is unavailable.
 6. `git tag v<version>`, then create a Release with assets named `calendar-helper-macos-v<version>.dmg`, `calendar-helper-android-v<version>.apk` and `calendar-helper-ios-v<version>.ipa`.
 
 ## 博客项目页 = README / The blog project page is the README

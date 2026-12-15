@@ -27,7 +27,7 @@
 
 </div>
 
-> 当前 v3.3，三大平台一起更新：macOS 是 DMG 安装包，Android 是 APK，iPhone 是 IPA（未签名，需自签安装）。
+> 当前版本 v3.4.0：macOS 桌面组件升级；Android 覆盖安装包暂保留 v3.3。各平台下载状态见下表。
 
 ## 一眼看清今天
 
@@ -42,6 +42,12 @@
 - **纪念日**：记周年，也记第 100 天、第 520 天，或自己指定的里程碑。
 
 ## 桌面组件
+
+| macOS · 小卡 | macOS · 宽卡 | macOS · 月历 |
+|:---:|:---:|:---:|
+| <img src="screenshots/mac-widget-small.png" width="152" alt="新版小卡：农历、示例待办和翻页"> | <img src="screenshots/mac-widget-wide.png" width="280" alt="新版宽卡：日期、待办和完成按钮"> | <img src="screenshots/mac-widget-month.png" width="232" alt="新版月历：翻月、回到本月和日期标记"> |
+
+**v3.4.0**：macOS 小卡和宽卡可翻页、勾选待办；月历可翻月、回到本月，点击日期打开当天，右键按日新增。Android 新版源码也支持双向翻页、月历选日和无私人日程的添加预览；以下 Android 旧版截图仍对应当前公开 APK。
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="同一个组件在汇总、待办、生日、纪念日之间切换"></p>
 
@@ -86,11 +92,11 @@
 
 ## 下载
 
-| 稳定版 v3.3 | 系统要求 | 说明 |
+| 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [下载 macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-macos-v3.3.dmg) | macOS 14+ · Apple Silicon | 拖进「应用程序」即可 |
-| [下载 Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 覆盖安装不掉数据 |
-| [下载 iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-ios-v3.3.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
+| [macOS DMG · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
+| [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
 首次使用请允许通知。Android 还需检查准时提醒权限；部分设备会限制后台运行。Mac 版依赖菜单栏进程发送提醒，退出应用后不会提醒。iOS 版把未来 45 天的提醒提前排进系统通知队列。
 
@@ -167,7 +173,7 @@ Click the calendar icon in the menu bar to see the date, the lunar date and toda
 
 <sub>Deep sea → month view → daylight → back to the week　·　<a href="screenshots/mac-ocean.png">still image</a></sub>
 
-> Since v3.0 (now v3.3) all three platforms ship together: a DMG for macOS, an APK for Android, and an IPA for iPhone (unsigned — sign it yourself).
+> Current release: v3.4.0. macOS desktop cards have been refreshed; the Android in-place upgrade remains on v3.3. See the table for platform-specific downloads.
 
 ### Today at a glance
 
@@ -182,6 +188,12 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 - **Anniversaries** — yearly dates, plus day 100, day 520 or your own milestones.
 
 ### Desktop widgets
+
+| macOS · Small | macOS · Wide | macOS · Month |
+|:---:|:---:|:---:|
+| <img src="screenshots/mac-widget-small.png" width="152" alt="Small card with lunar date, sample tasks and pagination"> | <img src="screenshots/mac-widget-wide.png" width="280" alt="Wide card with date and checkable tasks"> | <img src="screenshots/mac-widget-month.png" width="232" alt="Month card with month navigation and date markers"> |
+
+**v3.4.0:** On macOS, page through small or wide cards and check off tasks directly. Browse months, return to the current month, click a date to open it or right-click to add a task for that day. Android source also adds two-way paging, date selection and a private-data-free picker preview; the Android screenshots below show the currently published APK.
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="One widget switching between overview, todos, birthdays and anniversaries"></p>
 
@@ -224,11 +236,11 @@ The card and the app can use different colours, and solid, translucent or froste
 
 ### Downloads
 
-| Stable v3.3 | Requirements | Notes |
+| Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-macos-v3.3.dmg) | macOS 14+ · Apple Silicon | Drag into Applications |
-| [Android APK](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Installs over the old build, data kept |
-| [iOS IPA](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-ios-v3.3.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
+| [macOS DMG · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-macos-v3.4.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
+| [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
 Allow notifications on first launch. Android also needs exact-alarm permission, and some devices limit background work. The Mac build reminds you only while the menu bar app runs. The iOS build queues the next 45 days of reminders into the system notification centre.
 
