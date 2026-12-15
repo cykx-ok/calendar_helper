@@ -55,6 +55,48 @@ final class DesktopCard: NSObject {
     private var showKey: String { prefix + "show" }
     private var pinKey: String { prefix + "pin" }
     private var rowsKey: String { prefix + "rows" }
+    private var nameKey: String { prefix + "name" }
+    private var materialKey: String { prefix + "material" }
+    private var filterKey: String { prefix + "filter" }
+    private var identifier: String { id ?? "primary" }
+
+    func find(_ identifier: String) -> DesktopCard? {
+        cards.first { $0.identifier == identifier }
+    }
+
+    func inventory(theme: CardTheme, material: CardMaterial) -> [[String: Any]] {
+        cards.map { card in
+            let name = card.defaults.string(forKey: card.nameKey) ?? (card.id == nil ? "主组件" : "独立组件")
+            return ["id": card.identifier, "name": name, "visible": card.isVisible,
+                    "size": card.size.rawValue, "rows": card.rows, "kinds": card.showKinds.sorted(),
+                    "theme": card.defaults.string(forKey: card.themeKey) ?? theme.rawValue,
+                    "material": card.defaults.string(forKey: card.materialKey) ?? material.rawValue,
+                    "filter": card.defaults.string(forKey: card.filterKey) ?? "all", "top": card.staysOnTop,
+                    "locked": card.isLocked, "revision": card.previewRevision]
+        }
+    }
+
+    func configure(_ fields: [String: Any]) {
+        if let name = fields["name"] as? String {
+            let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !clean.isEmpty { defaults.set(String(clean.prefix(32)), forKey: nameKey) }
+        }
+        if let raw = fields["size"] as? String, let value = CardSize(rawValue: raw) { size = value }
+        if let count = fields["rows"] as? Int { rows = count }
+        if let kinds = fields["kinds"] as? [String], !kinds.isEmpty { showKinds = Set(kinds) }
+        if let raw = fields["theme"] as? String, CardTheme(rawValue: raw) != nil { defaults.set(raw, forKey: themeKey) }
+        if let raw = fields["material"] as? String, CardMaterial(rawValue: raw) != nil { defaults.set(raw, forKey: materialKey) }
+        if let filter = fields["filter"] as? String, ["all", "overdue"].contains(filter) { defaults.set(filter, forKey: filterKey) }
+        if let top = fields["top"] as? Bool { staysOnTop = top }
+        if let locked = fields["locked"] as? Bool { isLocked = locked }
+        if let corner = fields["corner"] as? String { place(corner) }
+        if let visible = fields["visible"] as? Bool {
+            isOn = visible
+            if visible { show() } else { hide() }
+        }
+        previewRevision += 1
+        view?.showFirstRow()
+    }
     /// 固定在卡片最上面那一条。仍兼容旧版保存的待办 ID 与生日、纪念日标题。
     var pinned: String {
         get { defaults.string(forKey: pinKey) ?? "" }
@@ -160,15 +202,19 @@ final class DesktopCard: NSObject {
     func syncOnLaunch() {
         extras = (defaults.stringArray(forKey: extrasKey) ?? []).map { DesktopCard(id: $0) }
         if isOn { show() }
-        for extra in extras { extra.show() }
+        for extra in extras where defaults.object(forKey: extra.onKey) == nil || extra.isOn { extra.show() }
     }
 
-    func addCard(_ size: CardSize, kinds: Set<String>? = nil, from source: DesktopCard? = nil) {
+    @discardableResult
+    func addCard(_ size: CardSize, kinds: Set<String>? = nil, from source: DesktopCard? = nil,
+                 fields: [String: Any] = [:]) -> DesktopCard {
         let extra = DesktopCard(id: UUID().uuidString)
         extra.size = size
         if let kinds { extra.showKinds = kinds }
-        let theme = (source ?? self).view?.content.theme ?? (NSApp.delegate as? AppDelegate)?.cardTheme ?? .ocean
+        let theme = (source ?? self).defaults.string(forKey: (source ?? self).themeKey).flatMap(CardTheme.init(rawValue:))
+            ?? (NSApp.delegate as? AppDelegate)?.cardTheme ?? .ocean
         defaults.set(theme.rawValue, forKey: extra.themeKey)
+        extra.configure(fields.filter { !["visible", "corner"].contains($0.key) })
         if let screen = source?.panel?.screen ?? NSScreen.main {
             let area = extra.limits(on: screen)
             var frames = cards.compactMap { $0.panel?.frame.insetBy(dx: -5, dy: -5) }
@@ -190,7 +236,9 @@ final class DesktopCard: NSObject {
         }
         extras.append(extra)
         defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
+        extra.isOn = true
         extra.show()
+        return extra
     }
 
     func removeExtras(_ target: DesktopCard? = nil) {
@@ -199,7 +247,7 @@ final class DesktopCard: NSObject {
             extra.hide()
             for key in [extra.originKeyX, extra.originKeyY, extra.positionKey, extra.themeKey,
                         extra.lockKey, extra.topKey, extra.sizeKey, extra.focusKey, extra.showKey, extra.pinKey,
-                        extra.rowsKey] { defaults.removeObject(forKey: key) }
+                        extra.rowsKey, extra.onKey, extra.nameKey, extra.materialKey, extra.filterKey] { defaults.removeObject(forKey: key) }
             return true
         }
         defaults.set(extras.compactMap { $0.id }, forKey: extrasKey)
@@ -422,7 +470,7 @@ final class DesktopCard: NSObject {
         add("左下角", "bottomLeft", enabled: !isLocked)
         add("右下角", "bottomRight", enabled: !isLocked)
         menu.addItem(.separator())
-        add(id == nil ? "隐藏主卡" : "删除此组件", "hide")
+        add(id == nil ? "隐藏主卡" : "隐藏此组件", "hide")
         return menu
     }
 
@@ -430,6 +478,7 @@ final class DesktopCard: NSObject {
         guard let value = item.representedObject as? String else { return }
         defer { DesktopCard.shared.onMenuChange?() }
         if value.hasPrefix("show:toggle:") {
+            defaults.removeObject(forKey: filterKey)
             var next = showKinds
             let kind = String(value.dropFirst(12))
             if next.contains(kind) {
@@ -443,11 +492,13 @@ final class DesktopCard: NSObject {
             return
         }
         if value.hasPrefix("show:only:") {
+            defaults.removeObject(forKey: filterKey)
             showKinds = [String(value.dropFirst(10))]
             DesktopCard.shared.refresh()
             return
         }
         if value == "show:all" {
+            defaults.removeObject(forKey: filterKey)
             showKinds = ["todo", "birthday", "event"]
             DesktopCard.shared.refresh()
             return
@@ -461,25 +512,25 @@ final class DesktopCard: NSObject {
             return
         }
         if let theme = CardTheme(rawValue: value) {
-            if id == nil { (NSApp.delegate as? AppDelegate)?.setCardTheme(theme) }
-            else {
-                defaults.set(value, forKey: themeKey)
-                DesktopCard.shared.refresh()
-            }
+            configure(["theme": theme.rawValue])
+            DesktopCard.shared.refresh()
             return
         }
         if value.hasPrefix("rows:") {
             rows = Int(value.dropFirst(5)) ?? 5
             return
         }
-        if let option = CardSize(rawValue: value) { size = option; return }
+        if let option = CardSize(rawValue: value) {
+            if option == .month { defaults.removeObject(forKey: filterKey) }
+            size = option
+            DesktopCard.shared.refresh()
+            return
+        }
         switch value {
         case "desktop": staysOnTop = false
         case "floating": staysOnTop = true
         case "lock": isLocked.toggle()
-        case "hide":
-            if id == nil { isOn = false; hide() }
-            else { DesktopCard.shared.removeExtras(self) }
+        case "hide": isOn = false; hide()
         default: place(value)
         }
     }
@@ -501,22 +552,28 @@ final class DesktopCard: NSObject {
         let snapshot = app.desktopCardSnapshot()
         for card in cards where card.view != nil {
             var content = snapshot
-            if card.id != nil, let theme = defaults.string(forKey: card.themeKey).flatMap(CardTheme.init(rawValue:)) {
-                content.theme = theme
-            }
-            let kinds = card.showKinds
             if card.size == .month, let page = card.monthPage {
                 app.populateCardMonth(&content, at: page)
             }
-            content = card.compose(content, kinds: kinds)
+            content = card.previewContent(content)
             card.view?.pinnedID = card.pinned
             card.view?.content = content
         }
     }
 
     /// 把「全部内容」按这张卡勾选的那几项切成它要的样子。
-    func previewContent(_ snapshot: CardContent) -> CardContent {
-        compose(snapshot, kinds: showKinds)
+    func previewContent(_ snapshot: CardContent, fields: [String: Any] = [:]) -> CardContent {
+        var content = snapshot
+        content.theme = (fields["theme"] as? String ?? defaults.string(forKey: themeKey)).flatMap(CardTheme.init(rawValue:)) ?? content.theme
+        content.material = (fields["material"] as? String ?? defaults.string(forKey: materialKey)).flatMap(CardMaterial.init(rawValue:)) ?? content.material
+        let kinds = (fields["kinds"] as? [String]).map { Set($0).intersection(["todo", "birthday", "event"]) } ?? showKinds
+        if (fields["filter"] as? String ?? defaults.string(forKey: filterKey)) == "overdue" {
+            content.all = content.all.filter { $0.kind == "todo" && $0.late }
+            content.counts = ["todo": content.all.count]
+            content.emptyText["todo"] = "没有逾期待办"
+            content.marks = [:]
+        }
+        return compose(content, kinds: kinds.isEmpty ? showKinds : kinds)
     }
 
     private func compose(_ snapshot: CardContent, kinds: Set<String>) -> CardContent {

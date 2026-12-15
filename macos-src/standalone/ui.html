@@ -265,7 +265,8 @@ section, li { contain:layout style; }
 <div id="toast" role="status" aria-live="polite"></div>
 <main>
   <div class="mast">
-    <strong>菜鱼日历小助手<span>.</span></strong>
+    <svg class="mast-calendar" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h1m3 0h1m3 0h1"/></svg>
+    <strong>菜鱼日历小助手</strong>
     <div class="tools">
       <button class="icon" id="appearance" type="button" title="切换到日间" aria-label="切换到日间">
         <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
@@ -796,6 +797,7 @@ section, li { contain:layout style; }
     byId('card-stage').setAttribute('aria-busy', String(!!message))
   }
   function syncCardPreview(force) {
+    if (desktop) { desktop.refreshWorkspace(force); return }
     if (!canPreviewCard()) {
       if (previewPhase || previewKey) resetCardPreview()
       return
@@ -848,7 +850,6 @@ section, li { contain:layout style; }
     stage.style.setProperty('--preview-aspect', dimensions[0] + ' / ' + height)
     var hint = card.hint + '切换尺寸只影响预览。'
     if (byId('card-size-help').textContent !== hint) byId('card-size-help').textContent = hint
-    if (desktop) desktop.updatePreviewActions(previewSize, primary, card.label)
     var key = [previewSize, theme, material, choices, specialCount, rows, desktopCard.previewRevision, theme === 'system' && nightMode.matches, state.today, state.rev, String(state.now).slice(0, 16)].join('|')
     if (!force && key === previewKey) return
     resetCardPreview('正在生成原生预览…')
@@ -1399,8 +1400,8 @@ section, li { contain:layout style; }
     byId('open-folder-row').hidden = !!android
     byId('open-repo-row').hidden = !!android
     // iOS 首版没有主屏组件，整组「桌面组件」先收起来，免得点开全是死设置。
-    byId('card-group-title').hidden = ios
-    byId('card-studio').hidden = ios
+    byId('card-group-title').hidden = ios || !!desktop
+    byId('card-studio').hidden = ios || !!desktop
     syncCardPreview(false)
   byId('wp-row').hidden = ios || !android
   byId('wp-size-row').hidden = ios || !android || !(android && android.wallpaper === true)
@@ -1980,7 +1981,7 @@ section, li { contain:layout style; }
   })
 
   if (window.createMacUI) desktop = window.createMacUI({
-    byId, call, resetForm, previewTodo, syncCardPreview,
+    byId, call, notify, resetForm, previewTodo,
     focusCalendarDate: function (value, offset) {
       var date = parseDate(value)
       if (!date) return

@@ -1,5 +1,14 @@
 # 更新记录 · Changelog
 
+## 3.6.0 · 2026-12-15 · macOS
+
+- 「设置 → 卡片」改为组件工作台：主组件和独立组件统一管理，支持原生预览、保存、取消、改名、复制、隐藏和单独移除。
+- 提供八款模板、三种布局；新增仅逾期待办筛选与生日月历模板。每张卡可单独调整主题、材质、层级与位置。
+- 主窗口和设置改为边框清晰的面板结构，保留深海、薄荷与晴海外观；更新日历主题图标与三条 1440 × 900 演示。
+- iOS 和 Android 源码更新品牌图标；两端公开安装包不变。
+
+- The macOS card workspace adds per-card preview and editing, eight presets, an overdue-only filter, and a birthday month calendar preset. The refreshed interface retains the ocean palette and introduces a calendar-led icon family. Mobile sources include the new icon; mobile installers are unchanged.
+
 ## 3.5.0 · 2026-12-15 · macOS
 
 - 小卡每页三项，字号和点击区域更大；宽卡留出更多标题空间，悬停可看全，翻到末页不重复。

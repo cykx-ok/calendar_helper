@@ -7,8 +7,8 @@ target="${1:-$HOME/Applications/菜鱼日历小助手.app}"
 staging="${target}.new"
 name="菜鱼日历小助手"
 bundle_id="com.local.todobirthday.app"
-version="${VERSION:-3.5.0}"
-build="${BUILD:-35}"
+version="${VERSION:-3.6.0}"
+build="${BUILD:-36}"
 
 mkdir -p "$(dirname "$target")"
 rm -rf "$staging"
@@ -18,7 +18,7 @@ mkdir -p "$staging/Contents/MacOS" "$staging/Contents/Resources"
 /usr/bin/swiftc -O -framework AppKit -framework WebKit "$here/main.swift" "$here/desktopcard.swift" \
   -o "$staging/Contents/MacOS/$name"
 cp "$here/desktop.css" "$here/desktop.js" "$here/Fish.svg" "$here/ocean.css" "$staging/Contents/Resources/"
-sed -e '/^<link rel="stylesheet" href="ocean.css">/i\
+sed -e '/^<link rel="stylesheet" href="ocean.css">/a\
 <link rel="stylesheet" href="desktop.css">\
 <script src="desktop.js"></script>
 ' "$here/ui.html" > "$staging/Contents/Resources/ui.html"

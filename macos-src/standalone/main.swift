@@ -123,6 +123,9 @@ func statusCalendarImage() -> NSImage {
         for x in [5.6, 12.4] as [CGFloat] {
             NSBezierPath(roundedRect: NSRect(x: x - 0.8, y: 12.8, width: 1.6, height: 3.0), xRadius: 0.8, yRadius: 0.8).fill()
         }
+        for x in [5.4, 9.0, 12.6] as [CGFloat] {
+            NSBezierPath(ovalIn: NSRect(x: x - 0.7, y: 6.0, width: 1.4, height: 1.4)).fill()
+        }
         return true
     }
     image.isTemplate = true
@@ -512,7 +515,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let card = DesktopCard.shared
         return ["visible": card.isVisible, "size": card.size.rawValue, "top": card.staysOnTop,
                 "locked": card.isLocked, "extraCount": card.extraCount, "rows": card.rows,
-                "previewRevision": card.previewRevision]
+                "previewRevision": card.previewRevision, "cards": card.inventory(theme: cardTheme,
+                    material: CardMaterial(rawValue: settings["cardMaterial"] as? String ?? "") ?? .solid)]
     }
 
     private func syncCardControls() {
@@ -538,6 +542,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             return nil
         case "desktopCard":
             let card = DesktopCard.shared
+            if let operation = payload["operation"] as? String {
+                let identifier = payload["id"] as? String ?? "primary"
+                let fields = payload["fields"] as? [String: Any] ?? [:]
+                if operation == "add" {
+                    guard let size = CardSize(rawValue: fields["size"] as? String ?? "") else { return "组件布局无效" }
+                    card.addCard(size, fields: fields)
+                } else {
+                    guard let target = card.find(identifier) else { return "这张组件已不存在" }
+                    switch operation {
+                    case "update": target.configure(fields)
+                    case "remove" where target !== card: card.removeExtras(target)
+                    default: return "不支持此组件操作"
+                    }
+                }
+                card.refresh()
+                return nil
+            }
             if let raw = payload["size"] as? String, let size = CardSize(rawValue: raw) { card.size = size }
             if let rows = payload["rows"] as? Int { card.rows = rows }
             if let visible = payload["visible"] as? Bool, visible != card.isVisible { card.toggle() }
@@ -1387,7 +1408,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.uiDelegate = self
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 700), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 740), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         window.title = "菜鱼日历小助手"
         window.contentMinSize = NSSize(width: 390, height: 400)
         window.titlebarSeparatorStyle = .none
@@ -1436,6 +1457,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "api", let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
         let payload = body["payload"] as? [String: Any] ?? [:]
+        if action == "workspacePreview" {
+            guard let request = payload["requestId"] as? Int, let webView else { return }
+            let fields = payload["fields"] as? [String: Any] ?? [:]
+            let card = DesktopCard.shared.find(payload["id"] as? String ?? "") ?? DesktopCard.shared
+            let size = CardSize(rawValue: fields["size"] as? String ?? "") ?? card.size
+            let rows = min(9, max(3, fields["rows"] as? Int ?? card.rows))
+            let image = CardView.preview(card.previewContent(desktopCardSnapshot(), fields: fields),
+                                         size: size, appearance: NSApp.effectiveAppearance, rows: rows)
+            let source = image.map { "data:image/png;base64," + $0.base64EncodedString() } ?? ""
+            webView.evaluateJavaScript("window.__workspacePreview(\(request), '\(source)')", completionHandler: nil)
+            return
+        }
         if action == "previewCard" {
             guard let request = payload["requestId"] as? Int, let webView else { return }
             let size = CardSize(rawValue: payload["size"] as? String ?? "") ?? .small

@@ -33,7 +33,7 @@ window.createMacUI = function (api) {
     byId('tab-card').click()
     if (byId('settings').hidden) gear.click()
     window.scrollTo(0, 0)
-    byId('card-visible').focus({ preventScroll: true })
+    byId('workspace-title').focus({ preventScroll: true })
   }
   function updateSettingsButton() {
     const opened = !byId('settings').hidden
@@ -122,49 +122,7 @@ window.createMacUI = function (api) {
     event.preventDefault()
     api.focusCalendarDate(source.dataset.date, offsets[event.key])
   })
-  byId('card-preview-actions').insertAdjacentHTML('beforeend', `
-    <button type="button" id="apply-card-size">用于主组件</button>
-    <button type="button" id="add-card">添加独立组件</button>`)
-  byId('card-preview-actions').insertAdjacentHTML('afterend', `
-    <label class="field" id="card-rows-row" hidden><span>主宽卡行数<span class="hint">先预览，调整时同步更新主宽卡</span></span>
-    <select id="card-rows" aria-label="主宽卡行数">${[3, 4, 5, 6, 7, 8, 9].map(count => `<option value="${count}">${count} 行</option>`).join('')}</select></label>`)
-  byId('card-rows').onchange = event => call('desktopCard', { rows: Number(event.target.value) })
-  byId('card-studio').insertAdjacentHTML('afterend', `
-    <label class="field"><span>显示主组件</span><input id="card-visible" type="checkbox" class="switch"></label>
-    <div class="field"><span>独立组件<span class="hint" id="extra-count"></span></span><div class="segments" id="clear-cards-wrap" hidden><button id="clear-cards" type="button">移除全部</button></div></div>
-    <div id="card-options">
-      <div class="field"><span>层级</span><div class="segments"><button data-layer="desktop">桌面</button><button data-layer="top">置顶</button></div></div>
-      <div class="field"><span>快速摆放</span><div class="segments" id="corners"><button data-corner="topLeft">左上</button><button data-corner="topRight">右上</button><button data-corner="bottomLeft">左下</button><button data-corner="bottomRight">右下</button></div></div>
-      <label class="field"><span>锁定位置<span class="hint">拖动组件调整位置，按住 ⌥ 松开可跳过吸附</span></span><input id="card-locked" type="checkbox" class="switch"></label>
-    </div>`)
-  const options = byId('card-options')
-  const visibility = byId('card-visible').closest('label')
-  byId('card-studio').before(visibility, options)
-  visibility.querySelector('span').insertAdjacentHTML('beforeend', '<span class="hint" id="placement-note"></span>')
-  function updatePreviewActions(size, primary, label) {
-    const apply = byId('apply-card-size')
-    const add = byId('add-card')
-    const visible = !!currentState?.desktopCard?.visible
-    apply.disabled = visible && size === primary
-    apply.setAttribute('aria-disabled', String(apply.disabled))
-    apply.textContent = !visible ? `显示${label}` : apply.disabled ? '主组件正在使用' : `切换为${label}`
-    apply.setAttribute('aria-label', apply.textContent)
-    add.setAttribute('aria-label', `添加${label}独立组件`)
-    byId('card-rows-row').hidden = size !== 'wide'
-    apply.onclick = () => call('desktopCard', { size, visible: true })
-    add.onclick = () => call('desktopCard', { add: size })
-  }
-  byId('clear-cards').onclick = () => {
-    if (window.confirm('移除所有独立组件？主组件和日程不受影响。')) call('desktopCard', { removeExtras: true })
-  }
-  byId('card-visible').onchange = event => call('desktopCard', { visible: event.target.checked })
-  byId('card-locked').onchange = event => call('desktopCard', { locked: event.target.checked })
-  options.onclick = event => {
-    const button = event.target.closest('button')
-    if (!button) return
-    const { layer, corner } = button.dataset
-    call('desktopCard', layer ? { top: layer === 'top' } : { corner })
-  }
+  const workspace = createCardWorkspace(api, icon)
   for (const id of ['ongoing-toggle', 'todo-remind', 'overdue-chips', 'event-lead-chips', 'event-after-chips', 'open-log']) {
     byId(id).closest('.field').hidden = true
   }
@@ -186,20 +144,8 @@ window.createMacUI = function (api) {
   let currentState
   window.updateCardControls = function (card) {
     if (currentState) currentState.desktopCard = card
-    api.syncCardPreview(false)
     shortcut.setAttribute('aria-pressed', String(!!card.visible))
-    byId('card-visible').checked = !!card.visible
-    byId('card-locked').checked = !!card.locked
-    byId('card-rows').value = String(card.rows || 5)
-    options.hidden = !card.visible
-    byId('placement-note').textContent = !card.visible ? '选好尺寸后，可直接从预览开启' : card.top ? '显示在其他窗口上方' : '贴在桌面，其他窗口可能遮住它'
-    byId('extra-count').textContent = card.extraCount ? `已添加 ${card.extraCount} 个 · 右键可换色` : '可单独摆放和换色'
-    byId('clear-cards-wrap').hidden = !card.extraCount
-    for (const button of options.querySelectorAll('button')) {
-      const { layer } = button.dataset
-      if (layer) button.setAttribute('aria-pressed', String(card.top === (layer === 'top')))
-      else button.disabled = !!card.locked
-    }
+    workspace.update(card, currentState?.settings, [currentState?.rev, currentState?.today].join('|'))
   }
   function update(state, query) {
     currentState = state
@@ -254,7 +200,7 @@ window.createMacUI = function (api) {
     byId('tip').hidden = true
   }
   return {
-    open, close, update, finish, updatePreviewActions, updateSettingsButton, updateSearchButton,
+    open, close, update, finish, refreshWorkspace: workspace.preview, updateSettingsButton, updateSearchButton,
     delayTip(row, show) {
       clearTimeout(tipTimer)
       if (row) tipTimer = setTimeout(() => { if (row.isConnected && row.matches(':hover')) show() }, 550)
@@ -268,6 +214,230 @@ window.createMacUI = function (api) {
       }
       else return false
       return true
+    }
+  }
+}
+
+function createCardWorkspace({ byId, call, notify }, icon) {
+  const kinds = { todo: '待办', birthday: '生日', event: '纪念日' }
+  const layouts = { small: '小卡', wide: '宽卡', month: '月历' }
+  const options = values => Object.entries(values).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')
+  const templates = [
+    ['随身日程', '一眼看完最近安排', 'small', ['todo', 'birthday', 'event'], 'ocean', 'card'],
+    ['任务清单', '宽屏勾选，专注执行', 'wide', ['todo'], 'system', 'todo'],
+    ['逾期清单', '只显示已逾期的待办', 'wide', ['todo'], 'dusk', 'more', 'overdue'],
+    ['生日提醒', '公历与农历生日倒数', 'small', ['birthday'], 'sage', 'birthday'],
+    ['纪念日', '周年和里程碑计时', 'small', ['event'], 'dusk', 'event'],
+    ['重要日子', '生日与纪念日同屏', 'wide', ['birthday', 'event'], 'ocean', 'event'],
+    ['农历月览', '整月日程与农历', 'month', ['todo', 'birthday', 'event'], 'system', 'event'],
+    ['生日月历', '只在月历中标记生日', 'month', ['birthday'], 'day', 'birthday']
+  ]
+  const root = document.createElement('div')
+  root.id = 'card-workspace'
+  root.innerHTML = `
+    <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle">${icon('plus')} 模板库</button></div>
+    <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库"><h4>从模板开始</h4><div class="ws-templates">${templates.map(([name, desc, , , , glyph], index) => `<button type="button" data-template="${index}">${icon(glyph)}<span><strong>${name}</strong><small>${desc}</small></span></button>`).join('')}</div></section>
+    <div class="ws-grid">
+      <aside class="ws-panel ws-library"><h4>我的组件 <span id="ws-count"></span></h4><div id="ws-list" role="group" aria-label="选择组件"></div></aside>
+      <section class="ws-panel ws-editor" aria-labelledby="ws-title">
+        <div class="ws-editor-head"><div><h4 id="ws-title">编辑组件</h4><p id="ws-mode"></p></div><div class="ws-heading-actions"><button type="button" id="ws-visibility"></button><button type="submit" form="ws-form" class="ws-primary" id="ws-save">保存更改</button></div></div>
+        <div class="ws-stage" id="ws-stage"><img id="ws-image" alt="所选组件的原生预览" hidden><span id="ws-preview-status" role="status"></span></div>
+        <form id="ws-form">
+          <div class="ws-fields">
+            <label>名称<input id="ws-name" type="text" maxlength="32" required></label>
+            <label>布局<select id="ws-size">${options(layouts)}</select></label>
+            <label>主题<select id="ws-theme">${options({ ocean:'深海', day:'晴海', system:'跟随系统', light:'晴昼', dark:'夜幕', sage:'松绿', dusk:'暮紫' })}</select></label>
+            <label>材质<select id="ws-material">${options({ solid:'纯色', glass:'通透', frost:'磨砂' })}</select></label>
+            <label id="ws-rows-label">宽卡行数<select id="ws-rows">${[3,4,5,6,7,8,9].map(n => `<option value="${n}">${n} 行</option>`).join('')}</select></label>
+            <label>范围<select id="ws-filter">${options({ all:'所有选中类型', overdue:'仅逾期待办' })}</select></label>
+          </div>
+          <fieldset class="ws-kinds"><legend>显示内容</legend>${Object.entries(kinds).map(([key, label]) => `<label><input type="checkbox" data-kind="${key}">${label}</label>`).join('')}</fieldset>
+          <details class="ws-placement"><summary>摆放与层级</summary><div class="ws-fields"><label>窗口层级<select id="ws-layer">${options({ desktop:'贴在桌面', top:'始终置顶' })}</select></label><label>快速摆放<select id="ws-corner">${options({ '':'保留当前位置', topLeft:'左上', topRight:'右上', bottomLeft:'左下', bottomRight:'右下' })}</select></label><label class="ws-check"><input type="checkbox" id="ws-locked">锁定位置</label></div></details>
+          <div class="ws-actions"><button type="button" id="ws-remove">移除</button><button type="button" id="ws-copy">复制</button><span></span><button type="button" id="ws-revert">取消修改</button></div>
+          <p id="ws-feedback" role="status"></p>
+        </form>
+      </section>
+    </div>
+    <details class="ws-panel ws-policy"><summary>所有组件的显示设置</summary><div>${Object.entries({ cardPrivacy:'隐私模式（隐藏姓名、标题和标记）', cardLunar:'显示农历', cardTodos:'允许显示待办', cardBirthdays:'允许显示生日', cardEvents:'允许显示纪念日' }).map(([key, label]) => `<label class="ws-check"><input type="checkbox" data-policy="${key}">${label}</label>`).join('')}</div></details>`
+  byId('card-studio').before(root)
+  const get = key => byId('ws-' + key)
+  const controls = [...root.querySelectorAll('[data-kind]')]
+  const policy = [...root.querySelectorAll('[data-policy]')]
+  const form = get('form')
+  let cards = [], selected = 'primary', baseline = null, draft = null, busy = false
+  let request = 0, previewKey = '', previewTimer, watchdog, inventoryKey = '', settings = {}, dataRevision = ''
+  const keys = ['name', 'size', 'rows', 'theme', 'material', 'filter', 'kinds', 'top', 'locked']
+  const fields = card => Object.fromEntries(keys.map(key => [key, card[key]]))
+  const dirty = () => !!draft && (selected === null || draft.corner || JSON.stringify(fields(draft)) !== JSON.stringify(fields(baseline)))
+  const open = () => !byId('settings').hidden && !byId('pane-card').hidden
+  const say = message => { get('feedback').textContent = message }
+
+  function preview(force) {
+    if (!open() || !draft) { previewKey = ''; request++; clearTimeout(previewTimer); clearTimeout(watchdog); get('image').hidden = true; get('image').removeAttribute('src'); return }
+    const { size, rows, theme, material, kinds, filter } = draft
+    const model = { size, rows, theme, material, kinds, filter }
+    const key = JSON.stringify([selected, model, baseline?.revision, dataRevision, policy.map(input => input.checked)])
+    if (!force && key === previewKey) return
+    previewKey = key
+    const id = ++request
+    get('image').hidden = true
+    get('image').removeAttribute('src')
+    get('preview-status').textContent = '正在生成预览…'
+    get('preview-status').hidden = false
+    clearTimeout(previewTimer)
+    clearTimeout(watchdog)
+    previewTimer = setTimeout(() => {
+      notify('workspacePreview', { requestId: id, id: selected, fields: model })
+      watchdog = setTimeout(() => window.__workspacePreview(id, ''), 5000)
+    }, 120)
+  }
+  window.__workspacePreview = (id, source) => {
+    if (id !== request || !open()) return
+    clearTimeout(watchdog)
+    const status = get('preview-status')
+    if (!source.startsWith('data:image/png;base64,')) {
+      previewKey = ''
+      const retry = document.createElement('button')
+      retry.type = 'button'; retry.textContent = '重试预览'; retry.onclick = () => preview(true)
+      status.replaceChildren(retry)
+      return
+    }
+    const image = get('image')
+    image.onload = () => { if (id === request && open()) { image.hidden = false; status.hidden = true } }
+    image.onerror = () => window.__workspacePreview(id, '')
+    image.src = source
+  }
+
+  function renderList() {
+    const signature = JSON.stringify([selected, cards.map(({id, name, size, visible}) => [id, name, size, visible])])
+    if (signature === inventoryKey) return
+    inventoryKey = signature
+    get('count').textContent = String(cards.length)
+    get('list').replaceChildren(...cards.map(card => {
+      const button = document.createElement('button')
+      button.type = 'button'; button.dataset.card = card.id
+      button.setAttribute('aria-pressed', String(card.id === selected))
+      button.innerHTML = `${icon(card.size === 'month' ? 'event' : 'card')}<span><strong></strong><small></small></span>`
+      button.querySelector('strong').textContent = card.name
+      button.querySelector('small').textContent = `${layouts[card.size]} · ${card.visible ? '显示中' : '已隐藏'}`
+      return button
+    }))
+  }
+  function renderActions() {
+    if (!draft) return
+    get('rows-label').hidden = draft.size !== 'wide'
+    get('corner').disabled = !!draft.locked || selected === null
+    get('visibility').hidden = selected === null
+    get('visibility').textContent = baseline?.visible ? '隐藏' : '显示'
+    get('copy').hidden = selected === null
+    get('remove').hidden = selected === null || selected === 'primary'
+    get('save').textContent = selected === null ? '添加到桌面' : '保存更改'
+    get('save').disabled = busy || !dirty()
+    get('revert').hidden = !dirty()
+    for (const input of controls) input.disabled = draft.filter === 'overdue' || (draft.kinds.length === 1 && input.checked)
+  }
+  function load(card) {
+    baseline = card.id ? { ...card } : null
+    draft = { ...fields(card), corner: '' }
+    for (const key of ['name', 'size', 'rows', 'theme', 'material', 'filter', 'corner']) get(key).value = draft[key]
+    get('layer').value = draft.top ? 'top' : 'desktop'
+    get('locked').checked = draft.locked
+    for (const input of controls) input.checked = draft.kinds.includes(input.dataset.kind)
+    get('title').textContent = card.id ? card.name : '新组件'
+    get('mode').textContent = card.id ? '预览后保存，只影响这一张。' : '选择样式后添加，不改动现有组件。'
+    renderActions(); renderList(); preview(false)
+  }
+  function choose(id) {
+    const card = cards.find(item => item.id === id)
+    if (!card) return
+    selected = id; load(card)
+  }
+  function maySwitch() { return !busy && (!dirty() || window.confirm('放弃当前未保存的修改？')) }
+  get('list').onclick = event => {
+    const id = event.target.closest('[data-card]')?.dataset.card
+    if (id && id !== selected && maySwitch()) { choose(id); get('list').querySelector('[aria-pressed=true]')?.focus(); say('') }
+  }
+  get('gallery-toggle').setAttribute('aria-expanded', 'false')
+  get('gallery-toggle').setAttribute('aria-controls', 'ws-gallery')
+  function gallery(show) { get('gallery').hidden = !show; get('gallery-toggle').setAttribute('aria-expanded', String(show)) }
+  get('gallery-toggle').onclick = () => gallery(get('gallery').hidden)
+  function start(config) {
+    selected = null; load(config); gallery(false); say(''); get('name').focus()
+  }
+  get('gallery').onclick = event => {
+    const index = event.target.closest('[data-template]')?.dataset.template
+    if (index === undefined || !maySwitch()) return
+    const [name, , size, content, theme, , filter = 'all'] = templates[index]
+    start({ name, size, kinds: content, theme, filter, material:'solid', rows:5, top:false, locked:false })
+  }
+  get('copy').onclick = () => {
+    if (!busy && draft) start({ ...draft, name: `${draft.name.slice(0, 27)} 副本`, locked: false })
+  }
+  get('revert').onclick = () => { if (!busy) { choose(selected ?? 'primary'); say('已取消修改') } }
+  function read() {
+    for (const key of ['name', 'size', 'theme', 'material', 'filter', 'corner']) draft[key] = get(key).value
+    if (draft.filter === 'overdue') {
+      if (draft.size === 'month') draft.size = get('size').value = 'wide'
+      for (const input of controls) input.checked = input.dataset.kind === 'todo'
+    }
+    draft.rows = Number(get('rows').value); draft.top = get('layer').value === 'top'; draft.locked = get('locked').checked
+    draft.kinds = controls.filter(input => input.checked).map(input => input.dataset.kind).sort()
+    if (draft.locked) draft.corner = get('corner').value = ''
+    renderActions(); preview(false)
+  }
+  form.oninput = read
+  form.onchange = read
+  async function mutate(operation, payload, message) {
+    if (busy) return
+    busy = true; renderActions()
+    try {
+      const result = await call('desktopCard', { operation, id: selected, fields: payload })
+      if (!result?.ok) { say('未能保存，请重试。'); return }
+      const next = result.state.desktopCard.cards
+      const added = next.find(card => !previousIds.has(card.id))
+      const target = operation === 'add' ? added?.id : operation === 'remove' ? 'primary' : selected
+      cards = next; choose(target ?? 'primary'); say(message)
+    } finally { busy = false; renderActions() }
+  }
+  let previousIds = new Set()
+  form.onsubmit = event => {
+    event.preventDefault()
+    if (!draft || !dirty() || busy) return
+    if (!draft.name.trim()) { get('name').focus(); say('请输入组件名称。'); return }
+    previousIds = new Set(cards.map(card => card.id))
+    mutate(selected === null ? 'add' : 'update', draft, selected === null ? '已添加到桌面' : '已保存更改')
+  }
+  get('visibility').onclick = async () => {
+    if (!baseline || busy) return
+    busy = true
+    try {
+      const result = await call('desktopCard', { operation:'update', id:selected, fields:{ visible:!baseline.visible } })
+      if (!result?.ok) return
+      const fresh = result.state.desktopCard.cards.find(card => card.id === selected)
+      if (fresh) { baseline = { ...baseline, visible:fresh.visible }; say(fresh.visible ? '已显示' : '已隐藏') }
+    } finally { busy = false; renderActions() }
+  }
+  get('remove').onclick = () => {
+    if (!busy && baseline && window.confirm(`移除「${baseline.name}」？日程数据不会被删除。`)) mutate('remove', {}, '已移除组件')
+  }
+  for (const input of policy) input.onchange = async () => {
+    if (busy) { input.checked = settings[input.dataset.policy] ?? input.dataset.policy !== 'cardPrivacy'; return }
+    busy = true; renderActions(); request++; get('image').hidden = true; get('image').removeAttribute('src'); clearTimeout(previewTimer)
+    try { await call('updateSettings', { [input.dataset.policy]:input.checked }) }
+    finally { busy = false; renderActions(); preview(true) }
+  }
+  return {
+    preview,
+    update(inventory, config, revision) {
+      settings = config || settings
+      dataRevision = revision
+      for (const input of policy) input.checked = settings[input.dataset.policy] ?? input.dataset.policy !== 'cardPrivacy'
+      cards = inventory.cards || []
+      if (!cards.length) return
+      const current = cards.find(card => card.id === selected)
+      if (!draft || (selected !== null && !current)) choose('primary')
+      else if (current && !busy && !dirty() && JSON.stringify(current) !== JSON.stringify(baseline)) load(current)
+      else { renderList(); preview(false) }
     }
   }
 }
