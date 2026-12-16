@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="macos-src/icon.svg" width="112" alt="深海与薄荷配色的菜鱼日历图标">
+<img src="screenshots/app-icon.png" width="112" alt="菜鱼日历小助手 macOS 图标">
 
 # 菜鱼日历小助手
 
