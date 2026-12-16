@@ -1,4 +1,4 @@
-**[▶ 打开菜鱼日历小助手全屏导览 · 23 项功能](https://cykx-ok.github.io/?tour=calendar_helper#lab)**　无需安装，点击菜单即可切换画面。
+**[▶ 打开菜鱼日历小助手全屏导览 · 25 项功能](https://cykx-ok.github.io/?tour=calendar_helper#lab)**　无需安装，点击菜单即可切换画面。
 
 [![菜鱼日历小助手功能预览，点击进入全屏导览](screenshots/github-tour.jpg)](https://cykx-ok.github.io/?tour=calendar_helper#lab)
 
