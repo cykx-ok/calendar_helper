@@ -145,6 +145,8 @@ window.createMacUI = function (api) {
   let currentState
   window.updateCardControls = function (card) {
     if (currentState) currentState.desktopCard = card
+    const versionEl = byId('app-version')
+    if (versionEl && card && card.version) versionEl.textContent = 'v' + card.version
     shortcut.setAttribute('aria-pressed', String(!!card.visible))
     workspace.update(card, currentState?.settings, [currentState?.rev, currentState?.today].join('|'), currentState)
   }

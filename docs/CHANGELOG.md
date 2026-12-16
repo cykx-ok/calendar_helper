@@ -1,5 +1,13 @@
 # 更新记录 · Changelog
 
+## 3.15.0 · 2026-12-17 · macOS
+
+- 大数字卡点「换一个」切换节点时，数字、标题和日期以 0.26 秒缓动淡入上移；系统开启「减少动态效果」时直接切换。
+- 「设置 → 数据 → 关于」读取应用包真实版本号（此前写死为 v3.3）。
+- 重制三端主视觉（1800 × 1000，系统要求统一为 macOS 13+）、博客项目封面与产品体验截图；模板库截图更新为 14 款并展示「大数字」筛选与照片背景大数字卡。
+- Cycling Big Number nodes now fades and rises the number, title and date over 0.26 s, honouring Reduce Motion; Settings → Data → About shows the real app version instead of a hard-coded v3.3.
+- Refreshed the three-platform hero, project cover and product-tour screenshots (14 templates, Big Number filter and photo-background card).
+
 ## 3.14.0 · 2026-12-17 · macOS / Android
 
 - macOS 新增「大数字」桌面卡片（300 × 300）：只放大最近一个生日、纪念日或待办，显示具体日期、星期与倒数；底部「换一个」循环切换节点，右键可指定显示哪个节点、固定它，或选一张照片做背景。

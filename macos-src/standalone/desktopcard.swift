@@ -884,6 +884,36 @@ final class CardView: NSView {
     }
 
     private var cycleRect: NSRect { NSRect(x: bounds.maxX - 94, y: bounds.height - 38, width: 76, height: 24) }
+    private var nodeSwap: CGFloat = 1
+    private var nodeSwapTimer: Timer?
+    private var nodeSwapStart: TimeInterval = 0
+
+    /// 切换节点时让中间的日期信息轻轻上移淡入；开启「减少动态效果」时直接到位。
+    private func animateNodeSwap() {
+        nodeSwapTimer?.invalidate()
+        nodeSwapTimer = nil
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            nodeSwap = 1
+            needsDisplay = true
+            return
+        }
+        nodeSwap = 0
+        nodeSwapStart = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let t = min(1, (ProcessInfo.processInfo.systemUptime - self.nodeSwapStart) / 0.26)
+            let eased = 1 - pow(1 - t, 3)
+            self.nodeSwap = CGFloat(t >= 1 ? 1 : eased)
+            self.needsDisplay = true
+            if t >= 1 {
+                timer.invalidate()
+                self.nodeSwapTimer = nil
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        nodeSwapTimer = timer
+        needsDisplay = true
+    }
 
     private static var photoCache: [String: NSImage] = [:]
     private var bigPhoto: NSImage? {
@@ -1191,6 +1221,7 @@ final class CardView: NSView {
                 return
             }
             onPin?(options[(index + 1) % options.count].pinKey, true)
+            animateNodeSwap()
         }
     }
 
@@ -1447,6 +1478,9 @@ final class CardView: NSView {
     }
 
     private func drawBig(_ palette: (paper: NSColor, ink: NSColor, secondary: NSColor, accent: NSColor), pixel: CGFloat, rect: NSRect) {
+        let ease = max(0, min(1, nodeSwap))
+        let shift = (1 - ease) * 10
+        func faded(_ color: NSColor) -> NSColor { color.withAlphaComponent(color.alphaComponent * ease) }
         let surface = NSBezierPath(roundedRect: rect, xRadius: CardStyle.corner, yRadius: CardStyle.corner)
         let photo = bigPhoto
         let onPhoto = photo != nil
@@ -1502,9 +1536,9 @@ final class CardView: NSView {
         }
 
         let tone = onPhoto ? accent : (item.late ? CardStyle.lateColor(darkPaper) : itemColor(item.kind, accent: accent))
-        marker(item.kind, in: NSRect(x: 22, y: 23, width: 9, height: 9), accent: accent, override: onPhoto ? accent : nil)
-        draw(kindTitle(item.kind) + (pinnedID.isEmpty ? "" : " · 已固定"), font: rounded(11.5, .semibold), color: tone,
-             at: NSPoint(x: 37, y: 19), width: 180)
+        marker(item.kind, in: NSRect(x: 22, y: 23 + shift, width: 9, height: 9), accent: accent, override: faded(onPhoto ? accent : tone))
+        draw(kindTitle(item.kind) + (pinnedID.isEmpty ? "" : " · 已固定"), font: rounded(11.5, .semibold), color: faded(tone),
+             at: NSPoint(x: 37, y: 19 + shift), width: 180)
 
         let metric = bigMetric(item)
         let valueColor = metric.late ? (onPhoto ? NSColor.white : CardStyle.lateColor(darkPaper)) : ink
@@ -1512,28 +1546,28 @@ final class CardView: NSView {
         let bigSize: CGFloat = metric.number == "今天" ? 84 : (count <= 1 ? 112 : (count == 2 ? 98 : (count == 3 ? 80 : 62)))
         let numberFont = rounded(bigSize, .bold)
         let unitFont = rounded(20, .bold)
-        let num = NSAttributedString(string: metric.number, attributes: [.font: numberFont, .foregroundColor: valueColor])
-        let unit = NSAttributedString(string: metric.unit, attributes: [.font: unitFont, .foregroundColor: metric.late ? valueColor : secondary])
+        let num = NSAttributedString(string: metric.number, attributes: [.font: numberFont, .foregroundColor: faded(valueColor)])
+        let unit = NSAttributedString(string: metric.unit, attributes: [.font: unitFont, .foregroundColor: faded(metric.late ? valueColor : secondary)])
         let gap: CGFloat = metric.unit.isEmpty ? 0 : 8
         let total = num.size().width + gap + unit.size().width
         let numHeight = ceil(num.size().height)
         let startX = max(18, (bounds.width - total) / 2)
         if !metric.prefix.isEmpty {
-            draw(metric.prefix, font: rounded(12.5, .semibold), color: secondary,
-                 at: NSPoint(x: 20, y: 50), width: bounds.width - 40, centered: true)
+            draw(metric.prefix, font: rounded(12.5, .semibold), color: faded(secondary),
+                 at: NSPoint(x: 20, y: 50 + shift), width: bounds.width - 40, centered: true)
         }
-        let numberTop: CGFloat = 68 + max(0, (128 - numHeight) / 2)
+        let numberTop: CGFloat = 68 + shift + max(0, (128 - numHeight) / 2)
         num.draw(at: NSPoint(x: startX, y: numberTop))
         if !metric.unit.isEmpty {
             unit.draw(at: NSPoint(x: startX + num.size().width + gap, y: numberTop + numHeight - ceil(unit.size().height) - 13))
         }
 
-        draw(item.title, font: rounded(17, .bold), color: ink,
-             at: NSPoint(x: 22, y: 204), width: bounds.width - 44, centered: true)
+        draw(item.title, font: rounded(17, .bold), color: faded(ink),
+             at: NSPoint(x: 22, y: 204 + shift), width: bounds.width - 44, centered: true)
         let dateLine = prettyDate(item.date)
         if !dateLine.isEmpty {
-            draw(dateLine, font: rounded(11.5, .medium), color: secondary,
-                 at: NSPoint(x: 22, y: 232), width: bounds.width - 44, centered: true)
+            draw(dateLine, font: rounded(11.5, .medium), color: faded(secondary),
+                 at: NSPoint(x: 22, y: 232 + shift), width: bounds.width - 44, centered: true)
         }
 
         let options = nodeOptions

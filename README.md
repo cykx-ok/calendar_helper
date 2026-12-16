@@ -22,15 +22,15 @@
 
 </div>
 
-> v3.14.0 新增 macOS 大数字卡片（日期、倒数、换一个、照片背景）与 Android 大数字组件；卡片点击打开对应记录，视觉 token 统一。
+> v3.15.0 大数字卡切换节点时数字与日期淡入上移（遵循系统「减少动态效果」）；「设置 → 数据 → 关于」改为读取真实版本号；三端主视觉与导览截图已按当前版本重制。
 
 ## 下载
 
-[macOS v3.14.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.14.0/calendar-helper-macos-v3.14.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 | 平台 | 下载 | 系统要求 |
 |---|---|---|
-| macOS | [DMG · v3.14.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.14.0/calendar-helper-macos-v3.14.0.dmg) | macOS 13+ · Apple 芯片（M1 及以后） |
+| macOS | [DMG · v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) | macOS 13+ · Apple 芯片（M1 及以后） |
 | Android | [APK · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) | Android 8.0+ |
 | iOS | [IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ |
 
@@ -56,13 +56,15 @@ macOS 请先退出旧版，再拖进「应用程序」；Android 保留兼容原
 
 ### 桌面组件
 
+**macOS v3.15.0**：点「换一个」切换大数字节点时，数字、标题与日期以 0.26 秒缓动淡入上移；系统开启「减少动态效果」时直接切换。「设置 → 数据 → 关于」现在读取应用包里的真实版本号，不再写死旧版本。
+
 **macOS v3.14.0**：新增 300 × 300「大数字」桌面卡片，只放大最近一个生日、纪念日或待办，直接写出具体日期、星期和剩余天数；底部「换一个」循环切换节点，右键可以指定节点、把它固定在最上面，或选一张照片做满版背景（自动压暗保证白字清晰）。列表卡点击任意一行会打开面板并定位、高亮那条记录；点待办圆圈先打勾并划掉标题，再写回数据。模板库同步加入「大数字倒计时」「生日大数字」，共 14 款方案，可按「大数字」筛选。
 
 | 大数字卡 · 纯色 | 大数字卡 · 照片背景 |
 |:---:|:---:|
 | <img src="screenshots/mac-big-card.png" width="300" alt="大数字卡显示生日 3 天后，带 12 月 20 日与周日"> | <img src="screenshots/mac-big-card-photo.png" width="300" alt="大数字卡使用照片背景，白色大数字与日期"> |
 
-**macOS v3.13.0**：菜单栏「快速添加待办」可选精确截止时刻；默认仍为全天日期。「添加并继续」连续录入时保留日期、时间与重复设置。月历卡支持触控板横向轻扫切换月份，箭头和「今」按钮仍可用。**设置 → 卡片**原位展开 14 款真实桌面预览，直接添加；按本地日程类型生成推荐，并按内容或布局筛选。`⌘F` 在工作台任意位置快速打开模板搜索，`Esc` 先清筛选、再返回。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
+**macOS v3.13.0**：菜单栏「快速添加待办」可选精确截止时刻；默认仍为全天日期。「添加并继续」连续录入时保留日期、时间与重复设置。月历卡支持触控板横向轻扫切换月份，箭头和「今」按钮仍可用。**设置 → 卡片**原位展开 12 款真实桌面预览，直接添加；按本地日程类型生成推荐，并按内容或布局筛选。`⌘F` 在工作台任意位置快速打开模板搜索，`Esc` 先清筛选、再返回。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
 
 ![1440 × 900 月历轻扫演示：真实 AppKit 月历卡在 2026 年 12 月和 2027 年 1 月间平滑切换](screenshots/mac-month-swipe.gif)
 
@@ -92,7 +94,7 @@ macOS 请先退出旧版，再拖进「应用程序」；Android 保留兼容原
 
 <p align="center"><img src="screenshots/mac-promo-month.gif" width="850" alt="月历演示：公历与农历同屏，点击箭头翻月，点今回到本月"></p>
 
-**Android**：新版源码也支持双向翻页、月历选日和无私人日程的添加预览；下方 Android 截图对应当前公开 APK。
+**Android**：公开版 3.5.0 新增 4×4「大数字」小组件，点「换一个」循环切换节点，同时包含双向翻页、月历选日和无私人日程的添加预览；下方截图展示现有桌面小组件。
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="同一个组件在汇总、待办、生日、纪念日之间切换"></p>
 
@@ -113,7 +115,7 @@ macOS 请先退出旧版，再拖进「应用程序」；Android 保留兼容原
 |:---:|:---:|
 | <img src="screenshots/android-cards-all.png" width="300" alt="横条第一页：三条内容，底部写 1–3 / 5 点这翻下一页"> | <img src="screenshots/android-cards-page2.png" width="300" alt="横条第二页：剩下两条待办，底部写 4–5 / 5 点这回到第一页"> |
 
-组件列表里现在有八张：四张内容整卡，加小卡 2×2、横条 4×2、概览 4×4、月历 4×4 四种尺寸。月历把待办、生日、纪念日画成三种颜色的小点，一眼看出这个月哪天有事。
+组件列表里现在有九张：四张内容整卡，加小卡 2×2、横条 4×2、概览 4×4、月历 4×4 和大数字 4×4 五种尺寸。月历把待办、生日、纪念日画成三种颜色的小点，一眼看出这个月哪天有事；大数字卡只放大最近一个节点，带具体日期和倒数。
 
 | 概览 4×4 | 月历 4×4 |
 |:---:|:---:|
@@ -219,15 +221,15 @@ bash ios/build.sh
 
 [Download](#downloads) · [Features](#features) · [Screenshots](#screenshots) · [Build from source](#build-from-source) · [Privacy and data](#privacy-and-data)
 
-> v3.14.0 adds the macOS Big Number card (date, countdown, node cycling, photo background) and an Android Big Number widget, plus unified click feedback and visual tokens.
+> v3.15.0 adds a fade-and-rise transition when cycling Big Number nodes (respecting Reduce Motion), shows the real app version under Settings → Data → About, and refreshes the hero and tour screenshots.
 
 ### Downloads
 
-[macOS v3.14.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.14.0/calendar-helper-macos-v3.14.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0 (self-signing required)](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0 (self-signing required)](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 | Platform | Download | Requirements |
 |---|---|---|
-| macOS | [DMG · v3.14.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.14.0/calendar-helper-macos-v3.14.0.dmg) | macOS 13+ · Apple Silicon (M1 or later) |
+| macOS | [DMG · v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) | macOS 13+ · Apple Silicon (M1 or later) |
 | Android | [APK · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) | Android 8.0+ |
 | iOS | [IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ |
 
@@ -253,13 +255,15 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 #### Desktop widgets
 
+**macOS v3.15.0:** When you cycle Big Number nodes, the number, title and date fade and rise in over 0.26 s; with Reduce Motion enabled the swap is instant. Settings → Data → About now reads the real bundle version instead of a hard-coded old number.
+
 **macOS v3.14.0:** A new 300 × 300 “Big Number” desktop card enlarges the nearest birthday, anniversary or todo with its full date, weekday and countdown. Tap “换一个” to cycle nodes; right-click to choose or pin a node, or pick a photo as a full-bleed background with a legibility gradient. Clicking any list row opens the panel on that exact item; completing a todo shows a check-and-strike transition before saving. Two new Big Number templates bring the gallery to 14, filterable by “大数字”.
 
 | Big Number · solid | Big Number · photo background |
 |:---:|:---:|
 | <img src="screenshots/mac-big-card.png" width="300" alt="Big Number card showing a birthday in 3 days with date and weekday"> | <img src="screenshots/mac-big-card-photo.png" width="300" alt="Big Number card over a photo background with white text"> |
 
-**macOS v3.13.0:** Menu-bar Quick Add supports an optional due time to the minute; by default, due dates remain all-day. “Add and Continue” retains date, time and recurrence between tasks. Swipe horizontally on a trackpad to change months on the month card; arrows and the Today button remain available. In Settings → Cards, expand fourteen native previews with your own schedule and add in place without losing edits. Filter by content or card layout. Press `⌘F` anywhere in the workspace to open template search; press Esc to clear filters, then again to collapse previews. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data.
+**macOS v3.13.0:** Menu-bar Quick Add supports an optional due time to the minute; by default, due dates remain all-day. “Add and Continue” retains date, time and recurrence between tasks. Swipe horizontally on a trackpad to change months on the month card; arrows and the Today button remain available. In Settings → Cards, expand twelve native previews with your own schedule and add in place without losing edits. Filter by content or card layout. Press `⌘F` anywhere in the workspace to open template search; press Esc to clear filters, then again to collapse previews. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data.
 
 ![1440 × 900 month-card swipe demo rendered with the native AppKit calendar card](screenshots/mac-month-swipe.gif)
 
@@ -271,7 +275,7 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 **macOS v3.5.0:** See three items per page on the small card and check off tasks from your desktop. The month card shows daily lunar dates and schedule markers. Click a date to open it, or Option-click to add a task for that day. See the [task demo](screenshots/mac-promo-tasks.gif) and [month demo](screenshots/mac-promo-month.gif).
 
-The Android screenshots below show the currently published APK.
+The published Android 3.5.0 build adds a 4×4 Big Number widget with a “换一个” cycle control, alongside two-way paging, month-date selection and a privacy-safe picker preview; the screenshots below show the existing widgets.
 
 <p align="center"><img src="screenshots/android-cards-cycle.gif" width="300" alt="One widget switching between overview, todos, birthdays and anniversaries"></p>
 
@@ -292,7 +296,7 @@ Size cards page through the contents while you add them — every page is a real
 |:---:|:---:|
 | <img src="screenshots/android-cards-all.png" width="300" alt="Wide card page one: three rows and a 1–3 / 5 pager"> | <img src="screenshots/android-cards-page2.png" width="300" alt="Wide card page two: the remaining two todos and a 4–5 / 5 pager"> |
 
-Eight widgets in the picker: four content cards plus four sizes (small 2×2, wide 4×2, large 4×4, month 4×4). The month card paints tasks, birthdays and anniversaries as three dot colours, so a busy day is visible at a glance.
+Nine widgets in the picker: four content cards plus five sizes (small 2×2, wide 4×2, large 4×4, month 4×4 and Big Number 4×4). The month card paints tasks, birthdays and anniversaries as three dot colours; the Big Number card enlarges the nearest node with its exact date and countdown.
 
 | Large 4×4 | Month 4×4 |
 |:---:|:---:|

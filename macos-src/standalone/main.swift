@@ -523,6 +523,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 "settings": settings,
                 "desktopCard": cardSettings(),
                 "highlight": highlightID,
+                "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
                 "todos": enrichedTodos,
                 "birthdays": enrichedBirthdays,
                 "events": enrichedEvents,
@@ -534,6 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         let card = DesktopCard.shared
         return ["visible": card.isVisible, "size": card.size.rawValue, "top": card.staysOnTop,
                 "locked": card.isLocked, "extraCount": card.extraCount, "rows": card.rows,
+                "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
                 "previewRevision": card.previewRevision, "cards": card.inventory(theme: cardTheme,
                     material: CardMaterial(rawValue: settings["cardMaterial"] as? String ?? "") ?? .solid)]
     }
