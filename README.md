@@ -1,3 +1,7 @@
+**[▶ 打开菜鱼日历小助手全屏导览 · 23 项功能](https://cykx-ok.github.io/?tour=calendar_helper#lab)**　无需安装，点击菜单即可切换画面。
+
+[![菜鱼日历小助手功能预览，点击进入全屏导览](screenshots/github-tour.jpg)](https://cykx-ok.github.io/?tour=calendar_helper#lab)
+
 <div align="center">
 
 <img src="macos-src/icon.svg" width="112" alt="深海与薄荷配色的菜鱼日历图标">
