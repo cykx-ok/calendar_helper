@@ -52,6 +52,7 @@ object CalendarWidget {
     private val sizeClasses = listOf(
         SmallWidget::class.java, WideWidget::class.java, LargeWidget::class.java, MonthWidget::class.java,
         SummaryWidget::class.java, TodoWidget::class.java, BirthdayWidget::class.java, EventWidget::class.java,
+        FocusWidget::class.java,
     ).associateBy { it.name }
 
     fun refreshAll(context: Context) {
@@ -89,7 +90,7 @@ object CalendarWidget {
             }
             val size = sizeName(cls)
             val height = (options ?: manager.getAppWidgetOptions(widgetId)).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-            list(context, state, content, size, height, widgetId, cls)
+            if (size == "focus") focus(context, state, widgetId) else list(context, state, content, size, height, widgetId, cls)
         }
         views.setOnClickPendingIntent(R.id.w_theme, action(context, cls, widgetId, ThemeWidget.CYCLE))
         val themeLabel = CardTheme.label(override ?: state.theme.name)
@@ -275,6 +276,8 @@ object CalendarWidget {
         return if (size == "month") {
             val today = LocalDate.now()
             month(context, snapshot(context, monthDate = today), today)
+        } else if (size == "focus") {
+            focus(context, snapshot(context))
         } else {
             list(context, snapshot(context), content, size, requestedPage = page)
         }
@@ -292,7 +295,7 @@ object CalendarWidget {
         return when (size) {
             "small" -> dp(168) to dp(168)
             "wide" -> dp(320) to dp(150)
-            "large", "month" -> dp(320) to dp(320)
+            "large", "month", "focus" -> dp(320) to dp(320)
             else -> error("Unknown widget size")
         }
     }
@@ -301,6 +304,7 @@ object CalendarWidget {
         "wide" -> WideWidget::class.java
         "large" -> LargeWidget::class.java
         "month" -> MonthWidget::class.java
+        "focus" -> FocusWidget::class.java
         else -> SmallWidget::class.java
     }
 
@@ -308,6 +312,7 @@ object CalendarWidget {
         SmallWidget::class.java -> "small"
         LargeWidget::class.java -> "large"
         MonthWidget::class.java -> "month"
+        FocusWidget::class.java -> "focus"
         else -> "wide"
     }
 
@@ -407,6 +412,114 @@ object CalendarWidget {
         val supportsQuickAdd = content == CardContent.ALL || content == CardContent.TODO
         views.show(R.id.w_add, supportsQuickAdd)
         if (supportsQuickAdd) views.setOnClickPendingIntent(R.id.w_add, openApp(context, newTodo = true))
+        return views
+    }
+
+    /** 大数字卡上的一个节点：生日、纪念日或待办，只展示最靠前的一个。 */
+    internal data class FocusNode(
+        val kind: String, val title: String, val side: String, val date: String,
+        val order: Int, val late: Boolean, val id: String,
+    )
+
+    private data class FocusMetric(val prefix: String, val number: String, val unit: String, val late: Boolean)
+
+    private fun focusNodes(s: Snapshot): List<FocusNode> {
+        val nodes = ArrayList<FocusNode>()
+        s.specials.forEach { sp ->
+            nodes.add(FocusNode(sp.kind, sp.title, sp.side, sp.date, sp.order, false, sp.id))
+        }
+        s.todoRows.forEach { row ->
+            nodes.add(FocusNode("todo", row.title, row.side, row.date, row.order, row.late, row.id))
+        }
+        return nodes
+    }
+
+    private fun focusMetric(node: FocusNode): FocusMetric {
+        val side = node.side
+        fun digits() = side.filter { it.isDigit() }
+        return when {
+            side == "今天" -> FocusMetric("", "今天", "", false)
+            side == "明天" -> FocusMetric("还有", "1", "天", false)
+            side == "今天逾期" -> FocusMetric("逾期", "0", "天", true)
+            side.startsWith("逾期") -> FocusMetric("逾期", digits().ifEmpty { "0" }, "天", true)
+            side.startsWith("今天 ") -> FocusMetric("", "今天", side.removePrefix("今天 ").trim(), false)
+            side.startsWith("已 ") -> FocusMetric("已经", digits().ifEmpty { "0" }, "天", false)
+            side.endsWith("天后") -> FocusMetric("还有", digits().ifEmpty { "0" }, "天后", false)
+            side.endsWith(" 天") -> FocusMetric("还有", digits().ifEmpty { "0" }, "天", false)
+            side.isEmpty() || side == "无日期" -> FocusMetric("", "——", "", false)
+            else -> FocusMetric("", side, "", false)
+        }
+    }
+
+    private fun prettyDate(raw: String, today: LocalDate): String {
+        if (raw.isEmpty()) return ""
+        val parts = raw.split("/")
+        val year: Int
+        val month: Int
+        val day: Int
+        when (parts.size) {
+            3 -> { year = parts[0].toIntOrNull() ?: return raw; month = parts[1].toIntOrNull() ?: return raw; day = parts[2].toIntOrNull() ?: return raw }
+            2 -> { year = today.year; month = parts[0].toIntOrNull() ?: return raw; day = parts[1].toIntOrNull() ?: return raw }
+            else -> return raw
+        }
+        val date = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return raw
+        val week = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[date.dayOfWeek.value - 1]
+        val base = "${date.monthValue} 月 ${date.dayOfMonth} 日 · $week"
+        return if (date.year != today.year) "${date.year} 年 $base" else base
+    }
+
+    private fun focus(context: Context, s: Snapshot, widgetId: Int = -1): RemoteViews {
+        val theme = s.theme
+        val views = theme.views(context, R.layout.widget_focus)
+        val nodes = focusNodes(s)
+        val saved = if (widgetId == -1) 0 else context.getSharedPreferences(PAGES, 0).getInt(widgetId.toString(), 0)
+        val index = if (nodes.isEmpty()) -1 else ((saved % nodes.size) + nodes.size) % nodes.size
+        val node = if (index >= 0) nodes[index] else null
+        views.setOnClickPendingIntent(R.id.w_root, openApp(context, node?.id))
+
+        if (s.privacy || node == null) {
+            views.setTextViewText(R.id.w_focus_label, if (s.privacy) "内容已隐藏" else "菜鱼日历")
+            views.show(R.id.w_focus_prefix, false)
+            views.setTextViewText(R.id.w_focus_number, "——")
+            views.setTextColor(R.id.w_focus_number, theme.ink)
+            views.show(R.id.w_focus_unit, false)
+            views.setTextViewText(R.id.w_focus_title, if (s.privacy) "" else "还没有安排")
+            views.setTextViewText(R.id.w_focus_date, if (s.privacy) "" else "点一下打开应用记一个")
+            views.show(R.id.w_focus_index, false)
+            views.show(R.id.w_focus_cycle, false)
+            views.setContentDescription(R.id.w_root, if (s.privacy) "内容已隐藏" else "还没有安排")
+            return views
+        }
+
+        val metric = focusMetric(node)
+        val label = when (node.kind) {
+            "birthday" -> "生日 · ${s.birthdayTotal} 位"
+            "event" -> "纪念日 · ${s.eventTotal} 个"
+            else -> "待办 · ${s.openCount} 项" + (if (s.lateCount > 0) " · 逾期 ${s.lateCount}" else "")
+        }
+        views.setTextViewText(R.id.w_focus_label, label)
+        views.setTextViewText(R.id.w_focus_prefix, metric.prefix)
+        views.show(R.id.w_focus_prefix, metric.prefix.isNotEmpty())
+        views.setTextViewText(R.id.w_focus_number, metric.number)
+        views.setTextColor(R.id.w_focus_number, if (metric.late) theme.warning else theme.ink)
+        views.setTextViewText(R.id.w_focus_unit, metric.unit)
+        views.show(R.id.w_focus_unit, metric.unit.isNotEmpty())
+        views.setTextViewText(R.id.w_focus_title, node.title)
+        views.setTextViewText(R.id.w_focus_date, prettyDate(node.date, s.today))
+        views.show(R.id.w_focus_date, node.date.isNotEmpty())
+        views.setContentDescription(R.id.w_root, "菜鱼日历 · ${kindLabel(node.kind)} · ${node.title} · ${node.side}")
+        if (nodes.size > 1) {
+            views.show(R.id.w_focus_index, true)
+            views.show(R.id.w_focus_cycle, true)
+            views.setTextViewText(R.id.w_focus_index, "${index + 1} / ${nodes.size}")
+            val next = (index + 1) % nodes.size
+            if (widgetId != -1) {
+                views.setOnClickPendingIntent(R.id.w_focus_cycle, action(context, FocusWidget::class.java, widgetId, ThemeWidget.SET_PAGE, next.toString()))
+            }
+        } else {
+            views.show(R.id.w_focus_index, false)
+            views.show(R.id.w_focus_cycle, false)
+        }
         return views
     }
 
@@ -643,3 +756,4 @@ class TodoWidget : ThemeWidget()
 class BirthdayWidget : ThemeWidget()
 class EventWidget : ThemeWidget()
 class MonthWidget : ThemeWidget()
+class FocusWidget : ThemeWidget()

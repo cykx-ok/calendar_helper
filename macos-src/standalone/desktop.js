@@ -247,7 +247,7 @@ function suggestTemplateIndices(state, now = new Date()) {
 
 function createCardWorkspace({ byId, call, notify }, icon) {
   const kinds = { todo: '待办', birthday: '生日', event: '纪念日' }
-  const layouts = { small: '小卡', wide: '宽卡', month: '月历' }
+  const layouts = { small: '小卡', wide: '宽卡', big: '大数字', month: '月历' }
   const options = values => Object.entries(values).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')
   const templates = [
     ['随身日程', '一眼看完最近安排', 'small', ['todo', 'birthday', 'event'], 'ocean', 'card'],
@@ -261,7 +261,9 @@ function createCardWorkspace({ byId, call, notify }, icon) {
     ['宽屏待办', '宽卡查看待办与截止日期', 'wide', ['todo'], 'sage', 'todo'],
     ['家庭总览', '待办、生日与纪念日合并查看', 'wide', ['todo', 'birthday', 'event'], 'day', 'card'],
     ['生日与纪念日', '只看亲友生日和重要周年', 'wide', ['birthday', 'event'], 'sage', 'event'],
-    ['重要日历', '月历标记生日与纪念日', 'month', ['birthday', 'event'], 'dusk', 'event']
+    ['重要日历', '月历标记生日与纪念日', 'month', ['birthday', 'event'], 'dusk', 'event'],
+    ['大数字倒计时', '只放大最近一个生日或纪念日', 'big', ['birthday', 'event'], 'ocean', 'event'],
+    ['生日大数字', '把最近一位亲友的生日放到最大', 'big', ['birthday'], 'sage', 'birthday']
   ]
   function templateTile([name, desc, size, content], index) {
     const labels = content.map(key => kinds[key]).join(' ')
@@ -276,7 +278,7 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   root.innerHTML = `
     <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle" aria-expanded="false">${icon('add')}<span>探索模板</span></button></div>
     <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库">
-      <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索用途，如：生日、月历" aria-label="搜索模板或用途"><kbd>⌘ F</kbd></label><div class="ws-categories" role="group" aria-label="按推荐、内容或布局筛选">${[['all','全部'],['recommended','为你推荐'],['todo','待办'],['birthday','生日'],['event','纪念日'],['small','小卡'],['wide','宽卡'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
+      <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索用途，如：生日、月历" aria-label="搜索模板或用途"><kbd>⌘ F</kbd></label><div class="ws-categories" role="group" aria-label="按推荐、内容或布局筛选">${[['all','全部'],['recommended','为你推荐'],['todo','待办'],['birthday','生日'],['event','纪念日'],['small','小卡'],['wide','宽卡'],['big','大数字'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
       <div class="ws-results"><span id="ws-gallery-count" aria-live="polite"></span><span id="ws-gallery-feedback" role="status"></span><button type="button" id="ws-reset" hidden>清除筛选</button></div>
       <div class="ws-templates" id="ws-templates">${templates.map(templateTile).join('')}</div>
       <p class="ws-no-templates" id="ws-no-templates" role="status" hidden>没有找到匹配的模板，试试其他关键词或分类。</p>

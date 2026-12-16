@@ -1132,6 +1132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// 点卡片上的某一条：打开面板并定位、闪一下那条记录。
+    func revealCardItem(_ item: CardItem) {
+        if !item.id.isEmpty { highlightID = item.id }
+        revealFromDesktopCard()
+    }
+
     func revealCardDate(_ value: String) {
         pendingCardDate = value
         revealFromDesktopCard()
@@ -1577,6 +1583,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         try? process.run()
     }
 }
+
+// 离线渲染卡片预览：给构建与截图用，不需要启动菜单栏界面。
+func dumpCardPreviews(_ arguments: [String]) {
+    guard let index = arguments.firstIndex(of: "--dump-card-previews"), index + 1 < arguments.count else { return }
+    let dir = arguments[index + 1]
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    func sample(_ kind: String, _ title: String, _ trailing: String, _ date: String, _ order: Int, id: String) -> CardItem {
+        var item = CardItem()
+        item.kind = kind; item.title = title; item.trailing = trailing; item.date = date; item.order = order; item.id = id
+        return item
+    }
+    let items = [
+        sample("birthday", "妈妈 58 岁", "3 天后", "12/20", 3, id: "sample-birthday"),
+        sample("event", "在一起 第 520 天", "27 天后", "2027/1/13", 27, id: "sample-event"),
+        sample("todo", "交房租", "今天", "12/17", 0, id: "sample-todo")
+    ]
+    let photo = arguments.count > index + 2 ? arguments[index + 2] : ""
+    for (suffix, appearanceName) in [("dark", NSAppearance.Name.darkAqua), ("light", .aqua)] {
+        for size in CardSize.allCases {
+            var content = CardContent()
+            content.theme = .ocean
+            content.material = .solid
+            content.month = "12 月"; content.weekday = "周四"; content.day = "17"; content.lunar = "农历冬月十七"
+            content.section = "生日"; content.summary = "3 位"
+            content.items = items; content.all = items
+            content.year = 2026; content.monthNumber = 12; content.dayCount = 31; content.firstColumn = 2
+            content.currentMonth = true; content.marks = [20: [.todo, .birthday], 17: [.todo]]
+            content.canAdd = true
+            if let image = CardView.preview(content, size: size, appearance: NSAppearance(named: appearanceName) ?? NSAppearance(named: .aqua)!, rows: 5) {
+                try? image.write(to: URL(fileURLWithPath: dir).appendingPathComponent("card-\(size.rawValue)-\(suffix).png"))
+            }
+        }
+    }
+    if !photo.isEmpty, !photo.hasPrefix("--") {
+        var content = CardContent()
+        content.theme = .ocean; content.material = .solid; content.photoPath = photo
+        content.month = "12 月"; content.weekday = "周四"; content.day = "17"; content.lunar = "农历冬月十七"
+        content.section = "生日"; content.summary = "3 位"; content.items = items; content.all = items; content.canAdd = true
+        if let image = CardView.preview(content, size: .big, appearance: NSAppearance(named: .darkAqua) ?? NSAppearance(named: .aqua)!, rows: 5) {
+            try? image.write(to: URL(fileURLWithPath: dir).appendingPathComponent("card-big-photo.png"))
+        }
+    }
+    exit(0)
+}
+dumpCardPreviews(CommandLine.arguments)
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

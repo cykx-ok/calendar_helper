@@ -1,5 +1,15 @@
 # 更新记录 · Changelog
 
+## 3.14.0 · 2026-12-17 · macOS / Android
+
+- macOS 新增「大数字」桌面卡片（300 × 300）：只放大最近一个生日、纪念日或待办，显示具体日期、星期与倒数；底部「换一个」循环切换节点，右键可指定显示哪个节点、固定它，或选一张照片做背景。
+- macOS 列表卡点击整行会打开面板并高亮对应记录；勾选待办会先画勾并划掉标题，再写回数据；圆角、描边、hover/press 底色收进同一套视觉 token，四端卡片不再各画各的。
+- 模板库新增「大数字倒计时」「生日大数字」两款方案，共 14 款，可按「大数字」筛选。
+- Android 3.5.0 新增「大数字卡」桌面组件（4×4）：显示最近节点的大数字、具体日期与倒数，点「换一个」循环切换；即将上架的安装包同步包含 3.4 的组件翻页与月历选日。
+- The macOS app adds a 300 × 300 Big Number desktop card for the nearest birthday, anniversary or todo with its full date, weekday and countdown; cycle nodes with “换一个”, pick or pin a node and choose a background photo from the right-click menu.
+- Clicking a list row opens the panel on that exact item, completing a todo shows a check-and-strike transition, and shared visual tokens unify corners, hairlines and hover/press states across cards.
+- Android 3.5.0 adds a 4×4 Big Number widget with a “换一个” cycle control; two new Big Number templates bring the macOS template gallery to 14.
+
 ## 3.13.0 · 2026-12-16 · macOS
 
 - 探索模板在工作台原位展开，12 款方案直接展示本机日程的原生卡片预览。添加不切换页面，不丢弃编辑草稿。

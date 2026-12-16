@@ -20,4 +20,6 @@
     <string name="widget_todo_desc">待办卡：最近要办的事，带日期和还有几天</string>
     <string name="widget_birthday_desc">生日卡：下一位生日是谁、还有几天</string>
     <string name="widget_event_desc">纪念日卡：相识、在一起这些日子，还有几天</string>
+    <string name="widget_focus_label">菜鱼日历 · 大数字卡</string>
+    <string name="widget_focus_desc">只放大最近一个生日、纪念日或待办，带日期和倒数，点「换一个」切换节点</string>
 </resources>

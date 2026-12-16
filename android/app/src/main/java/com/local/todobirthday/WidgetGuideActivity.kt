@@ -68,7 +68,7 @@ class WidgetGuideActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        size = intent?.getStringExtra("size")?.takeIf { it in listOf("wide", "large", "month") } ?: "small"
+        size = intent?.getStringExtra("size")?.takeIf { it in listOf("wide", "large", "month", "focus") } ?: "small"
         Store.init(this)
         window.applyCardBars(paper, night)
 
@@ -106,7 +106,7 @@ class WidgetGuideActivity : Activity() {
         scroll.addView(body, FrameLayout.LayoutParams(-1, -2))
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        picker = CardPicker(this, listOf("small", "wide", "large", "month"), size, CardPicker.pending ?: CardContent.ALL)
+        picker = CardPicker(this, listOf("small", "wide", "large", "focus", "month"), size, CardPicker.pending ?: CardContent.ALL)
         picker.onChange = { pickedSize, _ -> size = pickedSize }
         picker.onConfirm = { pickedSize, pickedContent ->
             size = pickedSize

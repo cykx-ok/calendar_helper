@@ -332,6 +332,7 @@ section, li { contain:layout style; }
         <div class="card-segments" id="card-sizes" role="group" aria-label="预览尺寸" aria-describedby="card-size-help">
           <button type="button" data-size="small" aria-pressed="true">小卡</button>
           <button type="button" data-size="wide" aria-pressed="false">宽卡</button>
+          <button type="button" data-size="big" aria-pressed="false">大数字</button>
           <button type="button" data-size="large" aria-pressed="false" hidden>大卡</button>
           <button type="button" data-size="month" aria-pressed="false">月历</button>
         </div>
@@ -745,6 +746,7 @@ section, li { contain:layout style; }
   var cardSizes = {
     small: { label: '小卡', mac: [232, 236], android: [168, 168], grid: '2×2', hint: window.createMacUI ? '每页三条，点圆圈完成，点 ＋ 新增。' : '日期与近期日程，一眼看清。' },
     wide: { label: '宽卡', mac: [380, 188], android: [320, 150], grid: '4×2', hint: '横向展开，日期和近期日程分栏。' },
+    big: { label: '大数字', mac: [300, 300], android: [320, 320], grid: '4×4', hint: '只放大最近一个节点，带日期和倒数；可换背景照片，点「换一个」切换。' },
     large: { label: '大卡', android: [320, 320], grid: '4×4', hint: '保留更多空间给待办和倒计时。' },
     month: { label: '月历', mac: [356, 356], android: [320, 320], grid: '4×4', hint: '看整月日期和日程标记。' }
   }

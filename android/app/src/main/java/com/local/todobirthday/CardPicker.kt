@@ -194,7 +194,7 @@ class CardPicker(
         stripClicks(applied)
         val (w, h) = CalendarWidget.previewSize(activity, size)
         // 大卡在手机上要缩一点，别把按钮顶出屏幕
-        val scale = if (size == "large" || size == "month") 0.92f else 1f
+        val scale = if (size == "large" || size == "month" || size == "focus") 0.92f else 1f
         stage.addView(applied, FrameLayout.LayoutParams((w * scale).toInt(), (h * scale).toInt()).apply { gravity = Gravity.CENTER })
 
         dots.removeAllViews()
@@ -218,7 +218,7 @@ class CardPicker(
     private fun buildSizes() {
         sizeRow.removeAllViews()
         if (sizes.size <= 1) return
-        listOf("small" to "小卡", "wide" to "横条", "large" to "概览", "month" to "月历").forEach { (key, label) ->
+        listOf("small" to "小卡", "wide" to "横条", "large" to "概览", "focus" to "大数字", "month" to "月历").forEach { (key, label) ->
             if (key !in sizes) return@forEach
             val active = key == size
             sizeRow.addView(TextView(activity).apply {

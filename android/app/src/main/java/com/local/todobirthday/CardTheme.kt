@@ -62,6 +62,17 @@ internal class CardTheme(context: Context, val name: String?, material: String =
             views.setTextColor(R.id.w_month, ink)
             return views
         }
+        if (layout == R.layout.widget_focus) {
+            views.setTextColor(R.id.w_focus_label, accent)
+            views.setTextColor(R.id.w_focus_prefix, secondary)
+            views.setTextColor(R.id.w_focus_number, ink)
+            views.setTextColor(R.id.w_focus_unit, secondary)
+            views.setTextColor(R.id.w_focus_title, ink)
+            views.setTextColor(R.id.w_focus_date, secondary)
+            views.setTextColor(R.id.w_focus_index, secondary)
+            views.setTextColor(R.id.w_focus_cycle, accent)
+            return views
+        }
         views.setTextColor(R.id.w_day, ink)
         views.setTextColor(R.id.w_month, secondary)
         views.setTextColor(R.id.w_lunar, secondary)

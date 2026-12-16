@@ -509,6 +509,7 @@ class MainActivity : Activity() {
             "wide" -> WideWidget::class.java
             "large" -> LargeWidget::class.java
             "month" -> MonthWidget::class.java
+            "focus" -> FocusWidget::class.java
             else -> SmallWidget::class.java
         }
         val manager = getSystemService(AppWidgetManager::class.java)
