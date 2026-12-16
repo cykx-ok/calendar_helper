@@ -66,6 +66,10 @@
 
 这不是自然语言 Quick Add，也不代表引入任务时长、时区独立性或日历时间块。Todoist 的自然语言捕获、Quick Add 浮条和全局快捷键，以及 BusyCal 的独立时长模型仍是后续差距；真正支持时长/跨时区前需先升级数据模型及导入导出、重复事项和提醒策略。本轮继续保持默认全天语义，并不悄悄推断结束时间。
 
+## 探索模板 · 3.13.0
+
+参考 Apple 组件图库的分类浏览和直接添加。此前示意图无法判断自己月历的标记密度、长标题截断或空清单效果。现在同一份配置用于原生 PNG 与实际添加；图库内只保留一个添加动作，已有组件编辑留在下方。图片使用本机数据，沿用隐私规则。
+
 ## 官方资料
 
 - Apple Reminders widgets on Mac: https://support.apple.com/guide/reminders/use-reminders-widgets-remn83e1a96e/mac

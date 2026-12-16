@@ -11,7 +11,7 @@
 
 [下载稳定版](#下载) · [桌面组件](#桌面组件) · [iPhone](#iphone-端) · [从源码运行](#从源码运行) · [English](#english)
 
-[macOS v3.12.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.12.0/calendar-helper-macos-v3.12.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.13.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.13.0/calendar-helper-macos-v3.13.0.dmg) · [Android v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 ### 生日、纪念日与待办，抬眼就看见
 
@@ -51,7 +51,7 @@
 
 ## 桌面组件
 
-**macOS v3.12.0**：菜单栏「快速添加待办」可选精确截止时刻；默认仍为全天日期。「添加并继续」连续录入时保留日期、时间与重复设置。月历卡支持触控板横向轻扫切换月份，箭头和「今」按钮仍可用。**设置 → 卡片**可从 12 款方案快速添加，或先预览并微调；按本地日程类型生成推荐，并按内容或布局筛选。`⌘F` 在工作台任意位置快速打开模板搜索，`Esc` 先清筛选、再返回。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
+**macOS v3.13.0**：菜单栏「快速添加待办」可选精确截止时刻；默认仍为全天日期。「添加并继续」连续录入时保留日期、时间与重复设置。月历卡支持触控板横向轻扫切换月份，箭头和「今」按钮仍可用。**设置 → 卡片**原位展开 12 款真实桌面预览，直接添加；按本地日程类型生成推荐，并按内容或布局筛选。`⌘F` 在工作台任意位置快速打开模板搜索，`Esc` 先清筛选、再返回。推荐只读取类别计数，不读取日程标题。「我的组件」支持按名称/布局搜索和按显示状态筛选；选中组件后可改名、换布局、调整内容与外观，预览后保存，也可复制、隐藏、快速摆放或移除；移除不会删除日程。
 
 ![1440 × 900 月历轻扫演示：真实 AppKit 月历卡在 2026 年 12 月和 2027 年 1 月间平滑切换](screenshots/mac-month-swipe.gif)
 
@@ -59,9 +59,9 @@
 
 ![组件工作台：选中一张组件，改名和换色后单独保存](screenshots/mac-workspace-edit.gif)
 
-点击「探索模板」，按用途搜索，或按推荐、待办、生日、纪念日、小卡、宽卡、月历筛选。可在工作台任意位置按 `⌘F` 快速搜索；Esc 先清除筛选，再返回工作台。推荐只参考本地日程类别和待办是否逾期，不读取标题。点击方案卡片可先预览并微调，也可直接快速添加。12 款方案覆盖随身日程、任务清单、逾期清单、生日与周年、家庭总览、宽屏待办和多类型月历，可继续自定义。
+点击「探索模板」，按用途搜索，或按推荐、待办、生日、纪念日、小卡、宽卡、月历筛选。可在工作台任意位置按 `⌘F` 快速搜索；Esc 先清除筛选，再收起模板。推荐只参考本地日程类别和待办是否逾期，不读取标题。图片直接展示你的本机日程，沿用隐私设置。点「添加到桌面」不跳转，不覆盖下方的编辑草稿。12 款方案覆盖随身日程、任务清单、逾期清单、生日与周年、家庭总览、宽屏待办和多类型月历，可继续自定义。
 
-![模板库：12 款可筛选方案，可预览编辑或快速添加](screenshots/mac-workspace-templates.gif)
+![模板库：12 款可筛选方案，原生预览并原位添加](screenshots/mac-workspace-templates.gif)
 
 <sub>虚构日程演示 · 按类型推荐 · 快速添加 · 搜索与显示状态过滤</sub>
 
@@ -128,7 +128,7 @@
 
 | 平台与版本 | 系统要求 | 说明 |
 |---|---|---|
-| [macOS DMG · v3.12.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.12.0/calendar-helper-macos-v3.12.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
+| [macOS DMG · v3.13.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.13.0/calendar-helper-macos-v3.13.0.dmg) | macOS 14+ · Apple Silicon | 先退出旧版，再拖进「应用程序」 |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | 保留兼容原签名的安装包 |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | 未签名，需 AltStore / Sideloadly 自签 |
 
@@ -229,7 +229,7 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 
 ### Desktop widgets
 
-**macOS v3.12.0:** Menu-bar Quick Add supports an optional due time to the minute; by default, due dates remain all-day. “Add and Continue” retains date, time and recurrence between tasks. Swipe horizontally on a trackpad to change months on the month card; arrows and the Today button remain available. In Settings → Cards, choose from twelve presets, add one directly, or preview and adjust it first. Filter by content or card layout. Press `⌘F` anywhere in the workspace to open template search; press Esc to clear filters, then again to return. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data.
+**macOS v3.13.0:** Menu-bar Quick Add supports an optional due time to the minute; by default, due dates remain all-day. “Add and Continue” retains date, time and recurrence between tasks. Swipe horizontally on a trackpad to change months on the month card; arrows and the Today button remain available. In Settings → Cards, expand twelve native previews with your own schedule and add in place without losing edits. Filter by content or card layout. Press `⌘F` anywhere in the workspace to open template search; press Esc to clear filters, then again to collapse previews. Edit any existing card with a native preview; duplicate, hide, reposition, or remove it without changing calendar data.
 
 ![1440 × 900 month-card swipe demo rendered with the native AppKit calendar card](screenshots/mac-month-swipe.gif)
 
@@ -286,7 +286,7 @@ The card and the app can use different colours, and solid, translucent or froste
 
 | Platform and version | Requirements | Notes |
 |---|---|---|
-| [macOS DMG · v3.12.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.12.0/calendar-helper-macos-v3.12.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
+| [macOS DMG · v3.13.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.13.0/calendar-helper-macos-v3.13.0.dmg) | macOS 14+ · Apple Silicon | Quit the old app, then drag into Applications |
 | [Android APK · v3.3](https://github.com/cykx-ok/calendar_helper/releases/download/v3.3/calendar-helper-android-v3.3.apk) | Android 8.0+ | Last APK compatible with the previous signature |
 | [iOS IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ | Unsigned — sign with AltStore / Sideloadly |
 
