@@ -757,6 +757,8 @@ struct CardItem {
     var order = 0
     /// todo / birthday / event：生日与纪念日没有勾选圈，换成一颗小圆点。
     var kind = "todo"
+    /// 悬停提示和单击轻预览里的补充说明：截止时间、每年重复、起始日期等。
+    var detail = ""
     var pinKey: String { id.isEmpty ? "" : "\(kind):\(id)" }
 
     func matchesPin(_ key: String) -> Bool {
@@ -790,6 +792,183 @@ struct CardContent {
     var all: [CardItem] = []
     var counts: [String: Int] = [:]
     var emptyText: [String: String] = [:]
+    /// 月历上某一天的全部安排，供单击日期时的轻预览使用。
+    var dayItems: [Int: [CardItem]] = [:]
+}
+
+
+struct CardPeekModel {
+    struct Row {
+        var kind: String
+        var title: String
+        var trailing: String = ""
+    }
+
+    var kind = ""
+    var eyebrow = ""
+    var title = ""
+    var primary = ""
+    var secondary = ""
+    var rows: [Row] = []
+    var late = false
+    var footer = "单击预览 · 双击打开详情"
+}
+
+/// 把系统小组件做不到的「点一下先看看」补上：不抢焦点的小浮层，只放这一条的关键信息。
+final class CardPeekView: NSView {
+    static let width: CGFloat = 306
+
+    private let model: CardPeekModel
+    private let palette: (paper: NSColor, ink: NSColor, secondary: NSColor, accent: NSColor)
+    private let dark: Bool
+
+    init(frame: NSRect, model: CardPeekModel, palette: (paper: NSColor, ink: NSColor, secondary: NSColor, accent: NSColor), dark: Bool) {
+        self.model = model
+        self.palette = palette
+        self.dark = dark
+        super.init(frame: frame)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var isFlipped: Bool { true }
+
+    private static func rounded(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        guard let descriptor = base.fontDescriptor.withDesign(.rounded) else { return base }
+        return NSFont(descriptor: descriptor, size: size) ?? base
+    }
+
+    private static func attributes(_ font: NSFont, _ color: NSColor, lineBreak: NSLineBreakMode = .byWordWrapping) -> [NSAttributedString.Key: Any] {
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = lineBreak
+        style.lineSpacing = 1
+        style.minimumLineHeight = font.pointSize * 1.16
+        style.maximumLineHeight = font.pointSize * 1.16
+        return [.font: font, .foregroundColor: color, .paragraphStyle: style]
+    }
+
+    private static func textHeight(_ value: String, font: NSFont, width: CGFloat, maxHeight: CGFloat) -> CGFloat {
+        guard !value.isEmpty else { return 0 }
+        let rect = (value as NSString).boundingRect(
+            with: NSSize(width: width, height: maxHeight),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: attributes(font, .labelColor)
+        )
+        return ceil(rect.height)
+    }
+
+    static func height(for model: CardPeekModel) -> CGFloat {
+        let inner = width - 28
+        var h: CGFloat = 12 + 15 + 6
+        h += min(42, max(20, textHeight(model.title, font: rounded(16, .semibold), width: inner, maxHeight: 42)))
+        h += 5 + 16
+        if !model.secondary.isEmpty {
+            h += 4 + min(34, textHeight(model.secondary, font: rounded(11.5), width: inner, maxHeight: 34))
+        }
+        if !model.rows.isEmpty {
+            h += 6 + CGFloat(model.rows.count) * 20
+        }
+        h += 25 + 10
+        return ceil(h)
+    }
+
+    private func tint(for kind: String) -> NSColor {
+        if kind == "birthday" || kind == "event" { return CardStyle.kindColor(kind, dark: dark) }
+        return palette.accent
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let surfaceRect = bounds.insetBy(dx: 0.5, dy: 0.5)
+        let surface = NSBezierPath(roundedRect: surfaceRect, xRadius: 16, yRadius: 16)
+        palette.paper.withAlphaComponent(0.985).setFill()
+        surface.fill()
+        palette.ink.withAlphaComponent(0.14).setStroke()
+        surface.lineWidth = 1
+        surface.stroke()
+
+        let inner = bounds.width - 28
+        var y: CGFloat = 12
+        let accent = tint(for: model.kind)
+
+        let dot = NSBezierPath(ovalIn: NSRect(x: 14, y: y + 4, width: 6, height: 6))
+        accent.setFill()
+        dot.fill()
+        let eyebrowAttrs = Self.attributes(Self.rounded(10.5, .semibold), accent, lineBreak: .byTruncatingTail)
+        (model.eyebrow as NSString).draw(at: NSPoint(x: 26, y: y - 1), withAttributes: eyebrowAttrs)
+        y += 15 + 6
+
+        let titleFont = Self.rounded(16, .semibold)
+        let titleAttrs = Self.attributes(titleFont, palette.ink)
+        let titleHeight = min(42, max(20, Self.textHeight(model.title, font: titleFont, width: inner, maxHeight: 42)))
+        (model.title as NSString).draw(with: NSRect(x: 14, y: y, width: inner, height: titleHeight),
+                                       options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: titleAttrs)
+        y += titleHeight + 5
+
+        let primaryColor = model.late ? CardStyle.lateColor(dark) : accent
+        let primaryAttrs = Self.attributes(Self.rounded(12.5, .medium), primaryColor, lineBreak: .byTruncatingTail)
+        (model.primary as NSString).draw(with: NSRect(x: 14, y: y, width: inner, height: 17),
+                                         options: [.usesLineFragmentOrigin], attributes: primaryAttrs)
+        y += 16
+        if !model.secondary.isEmpty {
+            y += 4
+            let secondaryFont = Self.rounded(11.5)
+            let secondaryAttrs = Self.attributes(secondaryFont, palette.secondary, lineBreak: .byTruncatingTail)
+            let secondaryHeight = min(34, Self.textHeight(model.secondary, font: secondaryFont, width: inner, maxHeight: 34))
+            (model.secondary as NSString).draw(with: NSRect(x: 14, y: y, width: inner, height: secondaryHeight),
+                                               options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: secondaryAttrs)
+            y += secondaryHeight
+        }
+        if !model.rows.isEmpty {
+            y += 6
+            for row in model.rows.prefix(4) {
+                let color = tint(for: row.kind)
+                if row.kind == "event" {
+                    let diamond = NSBezierPath()
+                    let c = NSPoint(x: 18, y: y + 9)
+                    let r: CGFloat = 3.2
+                    diamond.move(to: NSPoint(x: c.x, y: c.y - r))
+                    diamond.line(to: NSPoint(x: c.x + r, y: c.y))
+                    diamond.line(to: NSPoint(x: c.x, y: c.y + r))
+                    diamond.line(to: NSPoint(x: c.x - r, y: c.y))
+                    diamond.close()
+                    color.setFill()
+                    diamond.fill()
+                } else {
+                    let mark = NSBezierPath(ovalIn: NSRect(x: 14.5, y: y + 5.5, width: 7, height: 7))
+                    if row.kind == "todo" {
+                        color.setStroke()
+                        mark.lineWidth = 1.4
+                        mark.stroke()
+                    } else {
+                        color.setFill()
+                        mark.fill()
+                    }
+                }
+                let trailingWidth: CGFloat = row.trailing.isEmpty ? 0 : 74
+                let rowAttrs = Self.attributes(Self.rounded(12), palette.ink, lineBreak: .byTruncatingTail)
+                (row.title as NSString).draw(with: NSRect(x: 26, y: y, width: inner - 12 - trailingWidth, height: 18),
+                                             options: [.usesLineFragmentOrigin], attributes: rowAttrs)
+                if !row.trailing.isEmpty {
+                    let trailAttrs = Self.attributes(Self.rounded(10.5), palette.secondary, lineBreak: .byTruncatingTail)
+                    let size = (row.trailing as NSString).size(withAttributes: trailAttrs)
+                    (row.trailing as NSString).draw(at: NSPoint(x: bounds.maxX - 14 - size.width, y: y + 2), withAttributes: trailAttrs)
+                }
+                y += 20
+            }
+        }
+
+        let dividerY = bounds.height - 25
+        palette.ink.withAlphaComponent(0.10).setFill()
+        NSRect(x: 14, y: dividerY, width: inner, height: 1).fill()
+        let footerAttrs = Self.attributes(Self.rounded(10.5), palette.secondary.withAlphaComponent(0.78), lineBreak: .byTruncatingTail)
+        (model.footer as NSString).draw(at: NSPoint(x: 14, y: dividerY + 6), withAttributes: footerAttrs)
+    }
+}
+
+private final class CardPeekPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 }
 
 final class CardView: NSView {
@@ -814,12 +993,33 @@ final class CardView: NSView {
         return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
     }
 
+    static func peekPreview(_ model: CardPeekModel, theme: CardTheme = .ocean, dark: Bool = true, padding: CGFloat = 18) -> Data? {
+        let size = NSSize(width: CardPeekView.width, height: CardPeekView.height(for: model))
+        let dimensions = NSSize(width: size.width + padding * 2, height: size.height + padding * 2)
+        let view = CardPeekView(frame: NSRect(origin: .zero, size: size), model: model,
+                                palette: theme.palette(darkMode: dark), dark: dark)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(dimensions.width) * 2, height: Int(dimensions.height) * 2,
+                bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.translateBy(x: 0, y: dimensions.height * 2)
+        context.scaleBy(x: 2, y: -2)
+        context.translateBy(x: padding, y: padding)
+        context.setShadow(offset: CGSize(width: 0, height: -5), blur: 14, color: NSColor.black.withAlphaComponent(0.32).cgColor)
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+        view.draw(view.bounds)
+        guard let image = context.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+    }
+
     weak var backdrop: NSVisualEffectView?
     var content = CardContent() {
         didSet {
             rowOffset = min(rowOffset, lastOffset)
             pendingPin = nil
             hover = nil
+            hidePeek(animated: false)
             backdrop?.isHidden = content.material != .frost || reduceTransparency || !content.photoPath.isEmpty
             backdrop?.state = .active
             backdrop?.appearance = NSAppearance(named: darkPaper ? .darkAqua : .aqua)
@@ -854,6 +1054,25 @@ final class CardView: NSView {
     var onAdd: ((String?) -> Void)?
     var onComplete: ((String) -> Void)?
     private var pendingPin: (String, Bool)?
+    private var peekPanel: NSPanel?
+    private var peekTimer: Timer?
+    private var peekToken: String?
+    private var pendingSingleClick: DispatchWorkItem?
+    private static weak var activePeek: CardView?
+
+    deinit {
+        pendingSingleClick?.cancel()
+        peekTimer?.invalidate()
+        if let panel = peekPanel {
+            panel.parent?.removeChildWindow(panel)
+            panel.orderOut(nil)
+        }
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { hidePeek(animated: false) }
+        super.viewWillMove(toWindow: newWindow)
+    }
 
     private func rowRect(_ index: Int) -> NSRect {
         NSRect(x: rowLeft, y: rowStart + CGFloat(index) * rowStep, width: rowWidth, height: rowStep)
@@ -1029,8 +1248,8 @@ final class CardView: NSView {
     var locked = false {
         didSet {
             toolTip = locked
-                ? (cardSize == .month ? "触控板横向轻扫换月 · 右键解锁" : "位置已锁定 · 右键解锁")
-                : (cardSize == .month ? "触控板横向轻扫换月 · 拖动摆放 · 右键设置" : "拖动摆放 · 按住 Option 松开可取消吸附")
+                ? (cardSize == .month ? "单击预览 · 双击打开 · 触控板横向轻扫换月 · 右键解锁" : "单击预览 · 双击打开 · 位置已锁定 · 右键解锁")
+                : (cardSize == .month ? "单击预览 · 双击打开 · 触控板横向轻扫换月 · 拖动摆放 · 右键设置" : "单击预览 · 双击打开 · 拖动摆放 · 按住 Option 松开可取消吸附")
             window?.invalidateCursorRects(for: self)
         }
     }
@@ -1052,13 +1271,13 @@ final class CardView: NSView {
         let point = convert(event.locationInWindow, from: nil)
         let value = hit(point)
         let hint = controls.first { $0.1 == value }?.2
-        let row = rowItem(at: point).map { [$0.title, $0.date, $0.trailing].filter { !$0.isEmpty }.joined(separator: " · ") }
+        let row = rowItem(at: point).map { [$0.title, $0.date, $0.trailing].filter { !$0.isEmpty }.joined(separator: " · ") + " · 单击预览 · 双击打开" }
         let big = cardSize == .big
-            ? featuredItem.map { [$0.kind == "birthday" ? "生日" : ($0.kind == "event" ? "纪念日" : "待办"), $0.title, $0.date, $0.trailing].filter { !$0.isEmpty }.joined(separator: " · ") }
+            ? featuredItem.map { [$0.kind == "birthday" ? "生日" : ($0.kind == "event" ? "纪念日" : "待办"), $0.title, $0.date, $0.trailing].filter { !$0.isEmpty }.joined(separator: " · ") + " · 单击预览 · 双击打开" }
             : nil
         let text = hint ?? row ?? big ?? (cardSize == .month
-            ? (locked ? "触控板横向轻扫换月 · 右键解锁" : "点按打开 · 触控板横向轻扫换月 · 拖动摆放 · 右键设置")
-            : (locked ? "点按打开 · 右键解锁" : "点按打开 · 拖动摆放 · 右键设置"))
+            ? (locked ? "单击预览 · 双击打开 · 触控板横向轻扫换月 · 右键解锁" : "单击预览 · 双击打开 · 触控板横向轻扫换月 · 拖动摆放 · 右键设置")
+            : (locked ? "单击预览 · 双击打开 · 右键解锁" : "单击预览 · 双击打开 · 拖动摆放 · 右键设置"))
         if toolTip != text { toolTip = text }
         if hover != value {
             hover = value
@@ -1071,6 +1290,7 @@ final class CardView: NSView {
         needsDisplay = true
     }
     override func menu(for event: NSEvent) -> NSMenu? {
+        hidePeek(animated: false)
         let menu = makeMenu?() ?? NSMenu()
         let point = convert(event.locationInWindow, from: nil)
         if content.canAdd, case .date(let value) = hit(point) {
@@ -1130,12 +1350,13 @@ final class CardView: NSView {
             result += [(-1, "上个月"), (0, "回到本月"), (1, "下个月")].map { (monthButton($0.0), .monthStep($0.0), $0.1) }
             if content.year > 0, (1...12).contains(content.monthNumber), content.dayCount > 0 {
                 result += (1...content.dayCount).map { day in
-                    var label = "查看 \(content.monthNumber) 月 \(day) 日待办"
+                    var label = "预览 \(content.monthNumber) 月 \(day) 日安排"
                     if let lunar = content.dayLabels[day] { label += " · \(lunar)" }
                     if let marks = content.marks[day] {
                         let names = [(.todo, "待办"), (.birthday, "生日"), (.event, "纪念日")] as [(CardMark, String)]
                         label += " · 有" + names.filter { marks.contains($0.0) }.map { $0.1 }.joined(separator: "、")
                     }
+                    label += " · 双击打开"
                     if content.canAdd { label += " · ⌥ 点击添加" }
                     return (dayRect(day), .date(isoDate(day)), label)
                 }
@@ -1149,7 +1370,7 @@ final class CardView: NSView {
             }
             for (index, item) in visibleRows.enumerated() {
                 let label = [item.title, item.date, item.trailing].filter { !$0.isEmpty }.joined(separator: " · ")
-                result.append((rowRect(index), .item(item.pinKey), "打开：\(label)"))
+                result.append((rowRect(index), .item(item.pinKey), "预览：\(label) · 双击打开"))
             }
             if rowOffset > 0 { result.append((pageButton(-1), .rowPage(-1), "上一页")) }
             if rowOffset < lastOffset { result.append((pageButton(1), .rowPage(1), "下一页")) }
@@ -1159,6 +1380,210 @@ final class CardView: NSView {
 
     private func hit(_ point: NSPoint) -> Target {
         controls.first { $0.0.contains(point) }?.1 ?? .open
+    }
+
+    // MARK: 单击轻预览
+
+    private func peekToken(for target: Target) -> String {
+        switch target {
+        case .item(let key): return "item:\(key)"
+        case .date(let value): return "date:\(value)"
+        case .open:
+            if cardSize == .big { return "big:\(featuredItem?.pinKey ?? "open")" }
+            return "open:\(cardSize.rawValue)"
+        default: return ""
+        }
+    }
+
+    private func itemPeek(_ item: CardItem) -> CardPeekModel {
+        let dateText = item.date.isEmpty ? "" : prettyDate(item.date)
+        let trailing = item.trailing.trimmingCharacters(in: .whitespacesAndNewlines)
+        var primaryParts: [String] = []
+        if !dateText.isEmpty { primaryParts.append(dateText) }
+        if !trailing.isEmpty { primaryParts.append(trailing) }
+        let primary = primaryParts.isEmpty ? "暂无日期" : primaryParts.joined(separator: " · ")
+        var secondary = item.detail
+        if secondary.isEmpty {
+            switch item.kind {
+            case "birthday": secondary = "每年重复"
+            case "event": secondary = "纪念日节点"
+            default: secondary = "双击打开可编辑或完成"
+            }
+        }
+        return CardPeekModel(
+            kind: item.kind,
+            eyebrow: kindTitle(item.kind),
+            title: item.title.isEmpty ? "未命名" : item.title,
+            primary: primary,
+            secondary: secondary,
+            rows: [],
+            late: item.late
+        )
+    }
+
+    private func datePeek(_ value: String) -> CardPeekModel? {
+        guard let date = dayFormatter.date(from: value) else { return nil }
+        let calendar = Calendar.current
+        let month = calendar.component(.month, from: date)
+        let day = calendar.component(.day, from: date)
+        let weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][calendar.component(.weekday, from: date) - 1]
+        let isToday = value == dayFormatter.string(from: Date())
+        let lunar = lunarLabel(date)
+        let title = "\(month) 月 \(day) 日 · \(weekday)" + (isToday ? " · 今天" : "")
+        if content.privateMode {
+            return CardPeekModel(kind: "", eyebrow: "日期", title: title,
+                                 primary: lunar.isEmpty ? "内容已隐藏" : "农历\(lunar) · 内容已隐藏",
+                                 secondary: "隐私模式下只显示日期与农历")
+        }
+        let items = content.dayItems[day] ?? []
+        var primaryParts: [String] = []
+        if !lunar.isEmpty { primaryParts.append("农历\(lunar)") }
+        primaryParts.append(items.isEmpty ? "没有安排" : "共 \(items.count) 项")
+        var secondary = ""
+        if items.isEmpty {
+            secondary = content.canAdd ? "双击打开应用 · 按住 Option 点击日期可添加待办" : "双击打开应用查看这一天"
+        } else if items.count > 4 {
+            secondary = "还有 \(items.count - 4) 项，双击打开查看全部"
+        }
+        let rows = items.prefix(4).map { CardPeekModel.Row(kind: $0.kind, title: $0.title, trailing: $0.trailing) }
+        return CardPeekModel(kind: "", eyebrow: "日期", title: title,
+                             primary: primaryParts.joined(separator: " · "), secondary: secondary, rows: Array(rows))
+    }
+
+    private func summaryPeek() -> CardPeekModel {
+        let title = "\(content.month) \(content.day) 日 · \(content.weekday)"
+        if content.privateMode {
+            return CardPeekModel(kind: "", eyebrow: "今日速览", title: title,
+                                 primary: content.lunar.isEmpty ? "内容已隐藏" : "农历\(content.lunar) · 内容已隐藏",
+                                 secondary: "隐私模式下只显示日期与农历")
+        }
+        let visible = content.all.filter { item in
+            guard let mark = CardMark(rawValue: item.kind) else { return true }
+            return content.visibleKinds.contains(mark)
+        }
+        var countParts: [String] = []
+        if content.visibleKinds.contains(.todo) { countParts.append("待办 \(content.counts["todo"] ?? 0)") }
+        if content.visibleKinds.contains(.birthday) { countParts.append("生日 \(content.counts["birthday"] ?? 0)") }
+        if content.visibleKinds.contains(.event) { countParts.append("纪念日 \(content.counts["event"] ?? 0)") }
+        let primary = countParts.isEmpty ? "今天没有安排" : countParts.joined(separator: " · ")
+        let rows = visible.prefix(3).map { CardPeekModel.Row(kind: $0.kind, title: $0.title, trailing: $0.trailing) }
+        return CardPeekModel(kind: "", eyebrow: "今日速览", title: title,
+                             primary: primary, secondary: content.lunar.isEmpty ? "" : "农历\(content.lunar)",
+                             rows: Array(rows))
+    }
+
+    private func monthPeek() -> CardPeekModel {
+        let title = "\(content.year) 年 \(content.monthNumber) 月"
+        if content.privateMode {
+            return CardPeekModel(kind: "", eyebrow: "月历", title: title, primary: "内容已隐藏",
+                                 secondary: "隐私模式下只显示日期与农历")
+        }
+        let days = content.dayItems.keys.sorted()
+        let total = content.dayItems.values.reduce(0) { $0 + $1.count }
+        let primary = total == 0 ? "这个月还没有安排" : "\(days.count) 天有安排 · 共 \(total) 项"
+        let rows: [CardPeekModel.Row] = days.prefix(3).compactMap { day in
+            guard let first = content.dayItems[day]?.first, let list = content.dayItems[day] else { return nil }
+            return CardPeekModel.Row(kind: first.kind, title: "\(day) 日 · \(first.title)",
+                                     trailing: list.count > 1 ? "等 \(list.count) 项" : first.trailing)
+        }
+        return CardPeekModel(kind: "", eyebrow: "月历", title: title, primary: primary,
+                             secondary: total == 0 ? "双击打开应用查看整月" : "点具体日期看当天安排",
+                             rows: rows)
+    }
+
+    private func peekModel(for target: Target) -> CardPeekModel? {
+        switch target {
+        case .item(let key):
+            guard let item = content.all.first(where: { $0.pinKey == key }) ?? content.items.first(where: { $0.pinKey == key }) else { return nil }
+            return itemPeek(item)
+        case .date(let value):
+            return datePeek(value)
+        case .open:
+            if cardSize == .big, let item = featuredItem { return itemPeek(item) }
+            if cardSize == .month { return monthPeek() }
+            return summaryPeek()
+        default:
+            return nil
+        }
+    }
+
+    private func hidePeek(animated: Bool = true) {
+        peekTimer?.invalidate()
+        peekTimer = nil
+        if Self.activePeek === self { Self.activePeek = nil }
+        guard let panel = peekPanel else { peekToken = nil; return }
+        peekPanel = nil
+        peekToken = nil
+        let finish = {
+            panel.parent?.removeChildWindow(panel)
+            panel.orderOut(nil)
+        }
+        if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.14
+                panel.animator().alphaValue = 0
+            }, completionHandler: finish)
+        } else {
+            finish()
+        }
+    }
+
+    private func showPeek(for target: Target, at point: NSPoint) {
+        guard let window, let model = peekModel(for: target) else { return }
+        let token = peekToken(for: target)
+        if peekPanel != nil, peekToken == token {
+            hidePeek(animated: true)
+            return
+        }
+        if let other = Self.activePeek, other !== self { other.hidePeek(animated: false) }
+        hidePeek(animated: false)
+        Self.activePeek = self
+        let size = NSSize(width: CardPeekView.width, height: CardPeekView.height(for: model))
+        let view = CardPeekView(frame: NSRect(origin: .zero, size: size), model: model,
+                                palette: content.theme.palette(darkMode: dark), dark: dark)
+        let panel = CardPeekPanel(contentRect: NSRect(origin: .zero, size: size),
+                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.ignoresMouseEvents = true
+        panel.level = NSWindow.Level(rawValue: window.level.rawValue + 1)
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .transient]
+        panel.isReleasedWhenClosed = false
+        panel.contentView = view
+
+        let cardFrame = window.frame
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? cardFrame
+        let gap: CGFloat = 8
+        var x = cardFrame.midX - size.width / 2
+        x = min(max(visible.minX + 8, x), max(visible.minX + 8, visible.maxX - size.width - 8))
+        var y = cardFrame.maxY + gap
+        if y + size.height > visible.maxY {
+            y = cardFrame.minY - size.height - gap
+        }
+        if y < visible.minY + 8 {
+            y = min(max(visible.minY + 8, cardFrame.minY), max(visible.minY + 8, visible.maxY - size.height - 8))
+        }
+        let finalOrigin = NSPoint(x: x, y: y)
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        panel.setFrameOrigin(reduceMotion ? finalOrigin : NSPoint(x: x, y: y - 6))
+        panel.alphaValue = 0
+        peekPanel = panel
+        peekToken = token
+        window.addChildWindow(panel, ordered: .above)
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = reduceMotion ? 0 : 0.18
+            panel.animator().alphaValue = 1
+            if !reduceMotion { panel.animator().setFrameOrigin(finalOrigin) }
+        }
+        let timer = Timer(timeInterval: 5.2, repeats: false) { [weak self, weak panel] _ in
+            guard let self, let panel, self.peekPanel === panel else { return }
+            self.hidePeek(animated: true)
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        peekTimer = timer
+        _ = point
     }
 
     private final class AccessibleButton: NSAccessibilityElement {
@@ -1193,14 +1618,45 @@ final class CardView: NSView {
         }
     }
 
-    private func activate(_ target: Target) {
+    private func performOpen(_ target: Target) {
         switch target {
         case .open:
+            hidePeek(animated: false)
             if cardSize == .big, let item = featuredItem { onItem?(item) }
             else { onTap?() }
-        case .add: onAdd?(nil)
+        case .item(let key):
+            guard let item = content.all.first(where: { $0.pinKey == key }) ?? content.items.first(where: { $0.pinKey == key }) else { return }
+            hidePeek(animated: false)
+            onItem?(item)
+        case .date(let value):
+            hidePeek(animated: false)
+            onDay?(value)
+        default:
+            break
+        }
+    }
+
+    private func scheduleSingleClick(for target: Target, at point: NSPoint) {
+        pendingSingleClick?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingSingleClick = nil
+            self.showPeek(for: target, at: point)
+        }
+        pendingSingleClick = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: work)
+    }
+
+    private func activate(_ target: Target) {
+        switch target {
+        case .open, .item, .date:
+            performOpen(target)
+        case .add:
+            hidePeek(animated: false)
+            onAdd?(nil)
         case .complete(let id):
             guard completingID == nil else { return }
+            hidePeek(animated: false)
             completingID = id
             needsDisplay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak self] in
@@ -1208,12 +1664,13 @@ final class CardView: NSView {
                 self?.onComplete?(id)
             }
         case .rowPage(let direction):
+            hidePeek(animated: false)
             setRowOffset(rowOffset + direction * capacity)
-        case .monthStep(let direction): onMonthStep?(direction)
-        case .date(let value): onDay?(value)
-        case .item(let key):
-            if let item = content.items.first(where: { $0.pinKey == key }) { onItem?(item) }
+        case .monthStep(let direction):
+            hidePeek(animated: false)
+            onMonthStep?(direction)
         case .cycle:
+            hidePeek(animated: false)
             let options = nodeOptions
             guard options.count > 1, let current = featuredItem,
                   let index = options.firstIndex(where: { $0.pinKey == current.pinKey }) else {
@@ -1227,10 +1684,14 @@ final class CardView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
+        if let other = Self.activePeek, other !== self { other.hidePeek(animated: false) }
+        pendingSingleClick?.cancel()
+        pendingSingleClick = nil
         dragOrigin = window.convertPoint(toScreen: event.locationInWindow)
         windowOrigin = window.frame.origin
         pressed = hit(convert(event.locationInWindow, from: nil))
         moved = false
+        needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -1248,13 +1709,30 @@ final class CardView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { pressed = nil }
+        defer {
+            pressed = nil
+            needsDisplay = true
+        }
         guard moved else {
             let point = convert(event.locationInWindow, from: nil)
             let target = hit(point)
-            if pressed == target, event.clickCount == 1 {
-                if content.canAdd, event.modifierFlags.contains(.option), case .date(let date) = target { onAdd?(date) }
-                else { activate(target) }
+            guard pressed == target else { return }
+            if content.canAdd, event.modifierFlags.contains(.option), case .date(let date) = target {
+                hidePeek(animated: false)
+                onAdd?(date)
+                return
+            }
+            if event.clickCount >= 2 {
+                pendingSingleClick?.cancel()
+                pendingSingleClick = nil
+                performOpen(target)
+                return
+            }
+            switch target {
+            case .open, .item, .date:
+                scheduleSingleClick(for: target, at: point)
+            default:
+                activate(target)
             }
             return
         }

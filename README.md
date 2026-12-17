@@ -1,4 +1,4 @@
-**[▶ 打开菜鱼日历小助手全屏导览 · 25 项功能](https://cykx-ok.github.io/?tour=calendar_helper#lab)**　无需安装，点击菜单即可切换画面。
+**[▶ 打开菜鱼日历小助手全屏导览 · 27 项功能](https://cykx-ok.github.io/?tour=calendar_helper#lab)**　无需安装，点击菜单即可切换画面。
 
 [![菜鱼日历小助手功能预览，点击进入全屏导览](screenshots/github-tour.jpg)](https://cykx-ok.github.io/?tour=calendar_helper#lab)
 
@@ -22,15 +22,15 @@
 
 </div>
 
-> v3.15.0 大数字卡切换节点时数字与日期淡入上移（遵循系统「减少动态效果」）；「设置 → 数据 → 关于」改为读取真实版本号；三端主视觉与导览截图已按当前版本重制。
+> v3.16.0 桌面卡片改为**单击先看轻预览、双击再打开**：点某一行、日期或空白处会弹出贴近卡片的小浮层（不抢焦点、约 5 秒自动收起），先看具体日期、星期、农历、倒数和重复方式；双击才打开面板并定位。待办圆圈、+、换月、翻页仍是单击立即生效。浮层贴合卡片主题配色并遵循「减少动态效果」。
 
 ## 下载
 
-[macOS v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.16.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.16.0/calendar-helper-macos-v3.16.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0（需自签）](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 | 平台 | 下载 | 系统要求 |
 |---|---|---|
-| macOS | [DMG · v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) | macOS 13+ · Apple 芯片（M1 及以后） |
+| macOS | [DMG · v3.16.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.16.0/calendar-helper-macos-v3.16.0.dmg) | macOS 13+ · Apple 芯片（M1 及以后） |
 | Android | [APK · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) | Android 8.0+ |
 | iOS | [IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ |
 
@@ -55,6 +55,14 @@ macOS 请先退出旧版，再拖进「应用程序」；Android 保留兼容原
 - **纪念日**：记周年，也记第 100 天、第 520 天，或自己指定的里程碑。
 
 ### 桌面组件
+
+**macOS v3.16.0**：桌面卡片改为**单击先看轻预览、双击再打开**。点任意一行、月历某一格或卡片空白处，会在卡片旁弹出与主题配色一致的小浮层，不抢焦点、约 5 秒自动收起：待办/生日/纪念日先给出具体日期、星期、倒数与重复说明；月历日期显示农历、当天全部安排（最多 4 条，更多显示「还有 N 项」）；空白处给出当日待办/生日/纪念日计数、农历与最近三条，月历标题给出本月「N 天有安排 · 共 M 项」与前 3 天；大数字卡显示当前节点日期与倒数。再点一次收起，点另一张卡切换，右键菜单或刷新自动收起；双击打开面板并定位该条记录或日期。待办圆圈、+、换月、翻页、大数字「换一个」仍单击立即生效；按住 `⌥` 点月历日期保持快速添加。开启隐私模式时浮层只显示日期与农历；系统开启「减少动态效果」时不做滑入动画。交互参考了 Itsycal 的详情 popover、WallCal 的点击小面板和 seam 的悬浮预览，把「看一点」与「进页面」拆成两级。
+
+![宽卡单击生日行先看轻预览，再点空白处看今日速览；双击才打开面板](screenshots/mac-peek.gif)
+
+| 宽卡 · 生日轻预览 | 月历 · 日期轻预览 |
+|:---:|:---:|
+| <img src="screenshots/mac-peek-birthday.png" width="360" alt="宽卡单击妈妈 58 岁后显示 12 月 20 日周日 3 天后"> | <img src="screenshots/mac-peek-date.png" width="330" alt="月历单击 12 月 20 日显示农历十一月十二与当天安排"> |
 
 **macOS v3.15.0**：点「换一个」切换大数字节点时，数字、标题与日期以 0.26 秒缓动淡入上移；系统开启「减少动态效果」时直接切换。「设置 → 数据 → 关于」现在读取应用包里的真实版本号，不再写死旧版本。
 
@@ -221,15 +229,15 @@ bash ios/build.sh
 
 [Download](#downloads) · [Features](#features) · [Screenshots](#screenshots) · [Build from source](#build-from-source) · [Privacy and data](#privacy-and-data)
 
-> v3.15.0 adds a fade-and-rise transition when cycling Big Number nodes (respecting Reduce Motion), shows the real app version under Settings → Data → About, and refreshes the hero and tour screenshots.
+> v3.16.0 changes desktop cards to **single-click preview, double-click open**: clicking a row, date or empty area shows a lightweight popover next to the card (non-activating, auto-dismisses after ~5 s) with the exact date, weekday, lunar day, countdown and recurrence; double-click opens the panel on that item. Todo circles, +, month arrows and paging still act immediately on a single click. The popover matches the card palette and respects Reduce Motion.
 
 ### Downloads
 
-[macOS v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0 (self-signing required)](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
+[macOS v3.16.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.16.0/calendar-helper-macos-v3.16.0.dmg) · [Android v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) · [iOS v3.4.0 (self-signing required)](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa)
 
 | Platform | Download | Requirements |
 |---|---|---|
-| macOS | [DMG · v3.15.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.15.0/calendar-helper-macos-v3.15.0.dmg) | macOS 13+ · Apple Silicon (M1 or later) |
+| macOS | [DMG · v3.16.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.16.0/calendar-helper-macos-v3.16.0.dmg) | macOS 13+ · Apple Silicon (M1 or later) |
 | Android | [APK · v3.5.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.5.0/calendar-helper-android-v3.5.0.apk) | Android 8.0+ |
 | iOS | [IPA · v3.4.0](https://github.com/cykx-ok/calendar_helper/releases/download/v3.4.0/calendar-helper-ios-v3.4.0.ipa) | iOS 17+ |
 
@@ -254,6 +262,14 @@ Click the month title to expand the whole month; click a day to filter. A new ta
 - **Anniversaries** — yearly dates, plus day 100, day 520 or your own milestones.
 
 #### Desktop widgets
+
+**macOS v3.16.0:** Desktop cards now use **single-click preview, double-click open**. Click a row, a month-calendar cell or an empty area and a small popover in the card's theme palette appears beside it — non-activating, auto-dismissing after ~5 s. Todos, birthdays and anniversaries preview the exact date, weekday, countdown and recurrence; a calendar date shows the lunar day and all items that day (up to four, then “还有 N 项”); an empty area summarises today's todo/birthday/anniversary counts, lunar date and top three items; the month header shows “N days with plans · M items” plus the first three days; the Big Number card previews the current node. Click again to dismiss, click another card to switch; right-click or refresh closes it. Double-click opens the panel on that record or date. Todo circles, +, month arrows, paging and “换一个” still act immediately on one click; `⌥`-clicking a date still quick-adds. Privacy mode keeps only the date and lunar day in previews, and Reduce Motion skips the slide animation. The two-level interaction draws on Itsycal's detail popover, WallCal's small click panel and seam's hover preview, separating “a glance” from “open”.
+
+![Wide card single-click birthday preview, then today's summary; double-click opens the panel](screenshots/mac-peek.gif)
+
+| Wide card · birthday preview | Month calendar · date preview |
+|:---:|:---:|
+| <img src="screenshots/mac-peek-birthday.png" width="360" alt="Wide card previewing Mum's 58th birthday on 20 December, in 3 days"> | <img src="screenshots/mac-peek-date.png" width="330" alt="Month calendar previewing 20 December with lunar day and the day's items"> |
 
 **macOS v3.15.0:** When you cycle Big Number nodes, the number, title and date fade and rise in over 0.26 s; with Reduce Motion enabled the swap is instant. Settings → Data → About now reads the real bundle version instead of a hard-coded old number.
 

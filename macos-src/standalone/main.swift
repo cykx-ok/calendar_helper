@@ -1258,6 +1258,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         }
     }
 
+    private func todoDetailText(_ todo: [String: Any]) -> String {
+        var parts: [String] = []
+        let dueValue = todo["due"] as? String ?? ""
+        if let due = todoDueDate(todo) {
+            let calendar = Calendar.current
+            var text = "截止 \(calendar.component(.month, from: due)) 月 \(calendar.component(.day, from: due)) 日"
+            if dueValue.count > 10 {
+                text += String(format: " %02d:%02d", calendar.component(.hour, from: due), calendar.component(.minute, from: due))
+            }
+            parts.append(text)
+        } else {
+            parts.append("无日期")
+        }
+        switch todo["repeat"] as? String ?? "none" {
+        case "weekly": parts.append("每周重复")
+        case "monthly": parts.append("每月重复")
+        default: break
+        }
+        if todo["priority"] as? String == "high" { parts.append("高优先级") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func birthdayDetailText(_ item: [String: Any]) -> String {
+        let calendar = item["calendar"] as? String ?? "solar"
+        let monthValue = max(1, min(12, item["month"] as? Int ?? 1))
+        let dayValue = max(1, min(31, item["day"] as? Int ?? 1))
+        if calendar == "lunar" {
+            let monthName = lunarMonths[monthValue - 1]
+            let dayName = lunarDays[max(0, min(29, dayValue - 1))]
+            return "农历\(monthName)\(dayName) · 每年重复"
+        }
+        return "公历 \(monthValue) 月 \(dayValue) 日 · 每年重复"
+    }
+
+    private func eventDetailText(_ item: [String: Any]) -> String {
+        var parts: [String] = []
+        if let base = parseMonthDay(item["date"] as? String ?? "") {
+            let calendar = Calendar.current
+            parts.append("起始 \(calendar.component(.year, from: base)) 年 \(calendar.component(.month, from: base)) 月 \(calendar.component(.day, from: base)) 日")
+        }
+        if item["yearly"] as? Bool == true || (item["repeat"] as? String ?? "none") == "yearly" {
+            if let years = item["years"] as? Int, years > 0 { parts.append("\(years) 周年") } else { parts.append("每年重复") }
+        } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
+            parts.append("已过 \(since) 天")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     func populateCardMonth(_ content: inout CardContent, at page: Date) {
         let now = Date()
         let calendar = Calendar.current
@@ -1270,6 +1318,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
         content.lunar = settings["cardLunar"] as? Bool == false ? "" : lunarLabel(now)
         content.marks = [:]
         content.dayLabels = [:]
+        content.dayItems = [:]
         if let interval = calendar.dateInterval(of: .month, for: page) {
             content.firstColumn = (calendar.component(.weekday, from: interval.start) + 5) % 7
             content.dayCount = calendar.range(of: .day, in: .month, for: page)?.count ?? 0
@@ -1282,23 +1331,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                         ? (parts.leap ? "闰" : "") + lunarMonths[parts.month - 1] : lunarDays[parts.day - 1]
                 }
             }
-            func mark(_ date: Date?, _ kind: CardMark) {
+            let today = calendar.startOfDay(for: now)
+            func relativeTrailing(_ date: Date) -> String {
+                let diff = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: date)).day ?? 0
+                if diff == 0 { return "今天" }
+                if diff > 0 { return "\(diff) 天后" }
+                return ""
+            }
+            func record(_ date: Date?, _ kind: CardMark, title: String, trailing: String, detail: String) {
                 guard let date, date >= interval.start, date < interval.end else { return }
-                content.marks[calendar.component(.day, from: date), default: []].insert(kind)
+                let day = calendar.component(.day, from: date)
+                content.marks[day, default: []].insert(kind)
+                var entry = CardItem()
+                entry.title = title
+                entry.trailing = trailing
+                entry.kind = kind.rawValue
+                entry.detail = detail
+                content.dayItems[day, default: []].append(entry)
             }
             if !content.privateMode {
                 if settings["cardTodos"] as? Bool != false {
-                    for todo in todos where todo["done"] as? Bool != true { mark(todoDueDate(todo), .todo) }
+                    for todo in todos where todo["done"] as? Bool != true {
+                        guard let due = todoDueDate(todo) else { continue }
+                        let diff = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: due)).day ?? 0
+                        let timed = (todo["due"] as? String ?? "").count > 10
+                        let clock = timed ? String(format: " %02d:%02d", calendar.component(.hour, from: due), calendar.component(.minute, from: due)) : ""
+                        let trailing: String
+                        if diff < 0 { trailing = "逾期 \(-diff) 天" }
+                        else if diff == 0 { trailing = "今天\(clock)" }
+                        else { trailing = "\(diff) 天后" }
+                        record(due, .todo, title: todo["title"] as? String ?? "", trailing: trailing, detail: todoDetailText(todo))
+                    }
                 }
                 if settings["cardBirthdays"] as? Bool != false {
-                    for birthday in birthdays { mark(birthdayNext(birthday, from: interval.start), .birthday) }
+                    for birthday in birthdays {
+                        guard let next = birthdayNext(birthday, from: interval.start) else { continue }
+                        let name = birthday["name"] as? String ?? ""
+                        let year = birthday["year"] as? Int ?? 0
+                        let age = year > 0 ? max(0, calendar.component(.year, from: next) - year) : 0
+                        record(next, .birthday, title: age > 0 ? "\(name) \(age) 岁" : name,
+                               trailing: relativeTrailing(next), detail: birthdayDetailText(birthday))
+                    }
                 }
                 if settings["cardEvents"] as? Bool != false {
                     for event in events {
-                        mark(eventNext(event, from: interval.start), .event)
+                        let title = event["title"] as? String ?? ""
+                        if let next = eventNext(event, from: interval.start) {
+                            record(next, .event, title: title, trailing: relativeTrailing(next), detail: eventDetailText(event))
+                        }
                         if let base = parseMonthDay(event["date"] as? String ?? "") {
                             for offset in normalizedMilestones(event["milestones"]) {
-                                mark(calendar.date(byAdding: .day, value: offset, to: base), .event)
+                                record(calendar.date(byAdding: .day, value: offset, to: base), .event,
+                                       title: "\(title) 第 \(offset) 天", trailing: "", detail: eventDetailText(event))
                             }
                         }
                     }
@@ -1339,6 +1423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             let trailing: String
             let date: String
             let order: Int
+            let detail: String
         }
         var specials: [Special] = []
         for item in (raw["birthdays"] as? [[String: Any]]) ?? [] where showBirthdays {
@@ -1349,7 +1434,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                                     title: age > 0 ? "\(name) \(age) 岁" : name,
                                     trailing: days == 0 ? "今天" : "\(days) 天后",
                                     date: birthdayNext(item, from: now).map { compactDate($0, now: now) } ?? "",
-                                    order: days))
+                                    order: days, detail: birthdayDetailText(item)))
         }
         for item in (raw["events"] as? [[String: Any]]) ?? [] where showEvents {
             guard let title = item["title"] as? String, !title.isEmpty else { continue }
@@ -1379,12 +1464,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
                 specials.append(Special(kind: "event", id: item["id"] as? String ?? "", title: best.1,
                                         trailing: best.0 == 0 ? "今天" : "\(best.0) 天后",
                                         date: compactDate(when, now: now),
-                                        order: best.0))
+                                        order: best.0, detail: eventDetailText(item)))
             } else if let since = (item["sinceDays"] as? Int) ?? (item["elapsedDays"] as? Int), since > 0 {
                 specials.append(Special(kind: "event", id: item["id"] as? String ?? "", title: title,
                                         trailing: "已 \(since) 天",
                                         date: parseMonthDay(item["date"] as? String ?? "").map { compactDate($0, now: now) } ?? "",
-                                        order: 100000))
+                                        order: 100000, detail: eventDetailText(item)))
             }
         }
         // 三种来源统一成一条时间线：离今天越近越靠上，逾期的待办排最前。
@@ -1399,6 +1484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             item.trailing = special.trailing
             item.date = special.date
             item.order = special.order
+            item.detail = special.detail
             all.append(item)
         }
         for todo in ordered {
@@ -1411,6 +1497,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
             if trailing.isEmpty { trailing = "无日期" }
             item.trailing = trailing
             item.date = todoDueDate(todo).map { compactDate($0, now: now) } ?? ""
+            item.detail = todoDetailText(todo)
             item.order = todoDueDate(todo).map { days(now, $0) } ?? 9997
             if item.late && item.order >= 0 { item.order = -1 }
             all.append(item)
@@ -1629,6 +1716,35 @@ func dumpCardPreviews(_ arguments: [String]) {
     }
     exit(0)
 }
+func dumpPeekPreviews(_ arguments: [String]) {
+    guard let index = arguments.firstIndex(of: "--dump-peek-previews"), index + 1 < arguments.count else { return }
+    let dir = arguments[index + 1]
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    let models: [String: CardPeekModel] = [
+        "peek-birthday": CardPeekModel(kind: "birthday", eyebrow: "生日", title: "妈妈 58 岁",
+            primary: "12 月 20 日 · 周日 · 3 天后", secondary: "公历 12 月 20 日 · 每年重复"),
+        "peek-todo": CardPeekModel(kind: "todo", eyebrow: "待办", title: "交水电费",
+            primary: "12 月 16 日 · 周三 · 逾期 1 天", secondary: "截止 12 月 16 日 09:00", late: true),
+        "peek-date": CardPeekModel(kind: "", eyebrow: "日期", title: "12 月 20 日 · 周日",
+            primary: "农历十一月十二 · 共 1 项", secondary: "",
+            rows: [.init(kind: "birthday", title: "妈妈 58 岁", trailing: "3 天后")]),
+        "peek-month": CardPeekModel(kind: "", eyebrow: "月历", title: "2026 年 12 月",
+            primary: "8 天有安排 · 共 8 项", secondary: "点具体日期看当天安排",
+            rows: [.init(kind: "todo", title: "16 日 · 交水电费", trailing: "逾期 1 天"), .init(kind: "todo", title: "17 日 · 整理本周计划", trailing: "今天 09:30"), .init(kind: "todo", title: "18 日 · 预约周末展览", trailing: "1 天后")]),
+        "peek-summary": CardPeekModel(kind: "", eyebrow: "今日速览", title: "12 月 17 日 · 周四",
+            primary: "待办 5 · 生日 2 · 纪念日 2", secondary: "农历十一月初九",
+            rows: [.init(kind: "todo", title: "交水电费", trailing: "逾期 1 天"), .init(kind: "todo", title: "整理本周计划", trailing: "今天 09:30"), .init(kind: "todo", title: "预约周末展览", trailing: "明天 10:00")])
+    ]
+    for (name, model) in models {
+        for (suffix, dark) in [("dark", true), ("light", false)] {
+            if let data = CardView.peekPreview(model, dark: dark) {
+                try? data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(suffix).png"))
+            }
+        }
+    }
+    exit(0)
+}
+dumpPeekPreviews(CommandLine.arguments)
 dumpCardPreviews(CommandLine.arguments)
 
 let app = NSApplication.shared

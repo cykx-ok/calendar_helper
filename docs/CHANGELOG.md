@@ -1,5 +1,13 @@
 # 更新记录 · Changelog
 
+## 3.16.0 · 2026-12-17 · macOS
+
+- 桌面卡片改为「单击先看轻预览、双击打开详情」：行项、月历日期、月历标题、空白处和大数字节点都会弹出贴合卡片配色的非激活浮层（不抢焦点、约 5 秒自动收起、可再次单击收起）；待办圆圈、+、换月、翻页和大数字「换一个」仍是单击立即生效，`⌥` 点击日期仍快速添加。
+- 浮层给出具体日期、星期、农历、倒数、重复说明；月历日期列出当天全部安排（最多 4 条并提示剩余数量），空白处给出今日三类计数与最近三条，月历标题给出「N 天有安排 · 共 M 项」与前 3 天；隐私模式只保留日期与农历，遵循「减少动态效果」。
+- 轻预览交互参考 Itsycal 的详情 popover、WallCal 的点击小面板与 seam 的悬浮预览设计；导览增至 27 项并补充单击预览 GIF 与截图。
+- Desktop cards now separate a single-click preview from a double-click open. Rows, calendar dates, the month header, empty space and the Big Number node show a non-activating, palette-matched popover that auto-dismisses after ~5 s; todo circles, +, month arrows, paging and “换一个” still act on one click, and `⌥`-click still quick-adds.
+- Previews include exact dates, weekdays, lunar days, countdowns and recurrence; calendar dates list every item that day (up to four with a remainder note), empty space summarises today's counts and top three items, and the month header reports days/items plus the first three days. Privacy mode keeps only the date and lunar day; Reduce Motion is honoured.
+
 ## 3.15.0 · 2026-12-17 · macOS
 
 - 大数字卡点「换一个」切换节点时，数字、标题和日期以 0.26 秒缓动淡入上移；系统开启「减少动态效果」时直接切换。

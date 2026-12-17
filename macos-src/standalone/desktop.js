@@ -278,7 +278,7 @@ function createCardWorkspace({ byId, call, notify }, icon) {
   const root = document.createElement('div')
   root.id = 'card-workspace'
   root.innerHTML = `
-    <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle" aria-expanded="false">${icon('add')}<span>探索模板</span></button></div>
+    <div class="ws-hero"><div><p class="ws-kicker">CAIYU / DESKTOP</p><h3 id="workspace-title" tabindex="-1">组件工作台</h3><p>管理桌面上的每一张卡，或从模板开始。桌面卡片单击先看轻预览，双击打开对应内容。</p></div><button type="button" class="ws-primary" id="ws-gallery-toggle" aria-expanded="false">${icon('add')}<span>探索模板</span></button></div>
     <section class="ws-gallery" id="ws-gallery" hidden aria-label="模板库">
       <div class="ws-gallery-tools"><label class="ws-search">${icon('search')}<input id="ws-template-search" type="search" placeholder="搜索用途，如：生日、月历" aria-label="搜索模板或用途"><kbd>⌘ F</kbd></label><div class="ws-categories" role="group" aria-label="按推荐、内容或布局筛选">${[['all','全部'],['recommended','为你推荐'],['todo','待办'],['birthday','生日'],['event','纪念日'],['small','小卡'],['wide','宽卡'],['big','大数字'],['month','月历']].map(([key,label],index) => `<button type="button" data-template-filter="${key}" aria-pressed="${index===0}">${label}</button>`).join('')}</div></div>
       <div class="ws-results"><span id="ws-gallery-count" aria-live="polite"></span><span id="ws-gallery-feedback" role="status"></span><button type="button" id="ws-reset" hidden>清除筛选</button></div>
